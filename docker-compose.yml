@@ -1,6 +1,24 @@
-version: '3.9'
-
 services:
+  # 1. Base de Datos de Catálogos de Referencia (3NF) - AISLADA
+  catalog_db:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/catalog_db.Dockerfile
+    container_name: giragroup_catalog_db
+    environment:
+      POSTGRES_DB: giragroup_catalog_db
+      POSTGRES_USER: giragroup_user
+      POSTGRES_PASSWORD: giragroup_secret_2026
+    ports:
+      - "5433:5432" # Puerto 5433 en host para no colisionar con Postgres local en 5432
+    volumes:
+      - catalog_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U giragroup_user -d giragroup_catalog_db"]
+      interval: 5s
+      retries: 5
+
+  # 2. Base de Datos Data Warehouse (Esquema Constelación)
   db:
     image: postgres:16-alpine
     container_name: giragroup_db
@@ -29,8 +47,11 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      catalog_db:
+        condition: service_healthy
     volumes:
       - ./backend:/app
+      - ./pipeline:/app/pipeline
 
   pipeline:
     build:
@@ -40,6 +61,8 @@ services:
     env_file: .env
     depends_on:
       db:
+        condition: service_healthy
+      catalog_db:
         condition: service_healthy
     volumes:
       - ./pipeline:/app/pipeline
@@ -52,9 +75,15 @@ services:
     container_name: giragroup_web
     ports:
       - "5173:5173"
+    environment:
+      CI: "true"
+      VITE_API_TARGET: "http://api:8000"
     volumes:
       - ./frontend:/app
-      - /app/node_modules # Evita sobreescribir los módulos de node instalados en el contenedor
+      - web_node_modules:/app/node_modules
+    command: sh -c "pnpm config set confirmModulesPurge false && pnpm install && pnpm run dev --host"
 
 volumes:
+  catalog_postgres_data:
   postgres_data:
+  web_node_modules:

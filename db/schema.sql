@@ -22,18 +22,51 @@ CREATE TABLE public.users (
     username VARCHAR(100) UNIQUE NOT NULL DEFAULT 'sistema',
     hashed_password VARCHAR(255) NOT NULL DEFAULT '$placeholder$',
     role VARCHAR(50) DEFAULT 'admin',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    email VARCHAR(150) UNIQUE NOT NULL DEFAULT 'admin@giragroup.com',
+    phone VARCHAR(30),
+    is_active BOOLEAN DEFAULT TRUE,
+    is_mfa_enabled BOOLEAN DEFAULT TRUE,
+    otp_code_hash VARCHAR(255),
+    otp_expires_at TIMESTAMP WITH TIME ZONE,
+    failed_login_attempts INTEGER DEFAULT 0,
+    locked_until TIMESTAMP WITH TIME ZONE,
+    created_by_id INTEGER REFERENCES public.users(id),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE public.notifications (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES public.users(id),
+    role_target VARCHAR(50),
+    title VARCHAR(200) NOT NULL,
+    message TEXT NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    severity VARCHAR(20) NOT NULL,
+    is_read BOOLEAN DEFAULT FALSE,
+    link VARCHAR(255),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
 -- ==========================================
 -- 2. DIMENSIONES (DIM)
 -- ==========================================
 CREATE TABLE public.dim_tiempo (
-    id_tiempo SERIAL PRIMARY KEY,
-    gestion INTEGER NOT NULL DEFAULT 2026,
-    semestre INTEGER DEFAULT 1,
-    mes VARCHAR(20) DEFAULT 'Mayo'
+    id_tiempo       INTEGER PRIMARY KEY,         -- YYYYMMDD (ej: 20250315)
+    fecha           DATE NOT NULL UNIQUE,
+    gestion         INT NOT NULL,                -- 2022 .. 2027
+    semestre        INT NOT NULL,                -- 1, 2
+    trimestre       INT NOT NULL,                -- 1 .. 4
+    mes             INT NOT NULL,                -- 1 .. 12
+    nombre_mes      VARCHAR(20) NOT NULL,        -- 'Enero', 'Febrero'...
+    semana_iso      INT NOT NULL,                -- 1 .. 53
+    dia_mes         INT NOT NULL,                -- 1 .. 31
+    dia_semana      INT NOT NULL,                -- 1=Lunes .. 7=Domingo
+    nombre_dia      VARCHAR(20) NOT NULL,        -- 'Lunes', 'Martes'...
+    es_fin_semana   BOOLEAN NOT NULL,            -- TRUE si sábado o domingo
+    periodo_mes     VARCHAR(7) NOT NULL          -- '2026-01'
 );
+CREATE INDEX idx_dim_tiempo_fecha ON public.dim_tiempo(fecha);
+CREATE INDEX idx_dim_tiempo_periodo ON public.dim_tiempo(periodo_mes);
 
 CREATE TABLE public.dim_estudiante (
     id_estudiante SERIAL PRIMARY KEY,
@@ -71,9 +104,19 @@ CREATE TABLE public.dim_origen_documental (
 
 CREATE TABLE public.dim_categoria_financiera (
     id_categoria SERIAL PRIMARY KEY,
-    nombre_categoria VARCHAR(200) NOT NULL,
+    nombre_categoria VARCHAR(200) NOT NULL UNIQUE,
     tipo VARCHAR(50) -- 'INGRESO', 'EGRESO', 'RENTABILIDAD', 'EBITDA'
 );
+
+CREATE TABLE public.dim_meta (
+    id_meta SERIAL PRIMARY KEY,
+    categoria VARCHAR(50) NOT NULL,
+    id_tiempo INT REFERENCES public.dim_tiempo(id_tiempo) ON DELETE CASCADE,
+    monto_meta NUMERIC(14, 2),
+    tipo_programa VARCHAR(50)
+);
+CREATE INDEX idx_dim_meta_tiempo ON public.dim_meta(id_tiempo);
+CREATE INDEX idx_dim_meta_cat ON public.dim_meta(categoria);
 
 -- ==========================================
 -- 3. AUDITORÍA Y CALIDAD DE DATOS NLP
@@ -167,6 +210,21 @@ CREATE TABLE public.fact_rentabilidad (
     monto_meta NUMERIC(14, 2)
 );
 
+-- F. Pronósticos de Negocio (Forecasting)
+CREATE TABLE public.fact_forecast (
+    id_forecast SERIAL PRIMARY KEY,
+    caso_uso VARCHAR(50) NOT NULL,
+    id_tiempo INT REFERENCES public.dim_tiempo(id_tiempo) ON DELETE CASCADE,
+    valor_forecast NUMERIC(14, 2) NOT NULL,
+    ic_lower NUMERIC(14, 2),
+    ic_upper NUMERIC(14, 2),
+    metodo VARCHAR(30) NOT NULL DEFAULT 'HoltWinters',
+    horizonte_meses INT NOT NULL,
+    generado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_forecast_caso_tiempo UNIQUE (caso_uso, id_tiempo)
+);
+CREATE INDEX idx_fact_forecast_caso ON public.fact_forecast(caso_uso);
+
 -- ==========================================
 -- 5. HABILITAR SEGURIDAD (RLS)
 -- ==========================================
@@ -222,3 +280,34 @@ ALTER TABLE public.fact_rentabilidad ADD CONSTRAINT uq_fact_rentabilidad_categor
 ALTER TABLE public.fact_rendimiento_academico ADD CONSTRAINT uq_fact_rendimiento_estudiante_modulo UNIQUE (id_estudiante, id_modulo);
 ALTER TABLE public.fact_situacion_financiera ADD CONSTRAINT uq_fact_situacion_financiera_estudiante_tiempo UNIQUE (id_estudiante, id_tiempo);
 ALTER TABLE public.fact_cobranzas_proyectadas ADD CONSTRAINT uq_fact_cobranzas_proyectadas_estudiante_tiempo UNIQUE (id_estudiante, id_tiempo);
+
+-- ==========================================
+-- 8. TABLAS DE STAGING Y TRAZABILIDAD (DATAOPS SPRINT 2)
+-- ==========================================
+CREATE TABLE IF NOT EXISTS public.staging_registros_crudos (
+    id SERIAL PRIMARY KEY,
+    id_documento INTEGER REFERENCES public.dim_origen_documental(id_documento) ON DELETE CASCADE,
+    hoja VARCHAR(200),
+    bloque_id INTEGER,
+    categoria VARCHAR(50),
+    texto_plano TEXT,
+    n_filas INTEGER,
+    fila_inicio INTEGER,
+    fila_fin INTEGER,
+    es_ruido BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_staging_doc_id ON public.staging_registros_crudos(id_documento);
+
+CREATE TABLE IF NOT EXISTS public.log_pipeline_ingesta (
+    id SERIAL PRIMARY KEY,
+    id_documento INTEGER REFERENCES public.dim_origen_documental(id_documento) ON DELETE CASCADE,
+    etapa VARCHAR(50) NOT NULL,
+    nivel VARCHAR(10) NOT NULL,
+    modulo VARCHAR(100),
+    mensaje TEXT NOT NULL,
+    tiempo_ms INTEGER,
+    metadata JSONB,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_log_pipeline_doc ON public.log_pipeline_ingesta(id_documento);
