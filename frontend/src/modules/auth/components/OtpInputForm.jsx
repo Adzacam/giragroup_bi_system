@@ -6,6 +6,7 @@ export default function OtpInputForm({
   otp,
   onOtpChange,
   onOtpKeyDown,
+  onOtpPaste,
   otpRefs,
   onSubmit,
   onBack,
@@ -28,12 +29,18 @@ export default function OtpInputForm({
             display: 'flex',
             alignItems: 'center',
             color: 'var(--color-ink-black)',
+            padding: '4px',
+            borderRadius: '6px',
+            transition: 'background-color 0.2s',
           }}
+          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--color-mist-gray)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
           title="Regresar a credenciales"
+          aria-label="Regresar a credenciales"
         >
           <ArrowLeft size={16} />
         </button>
-        <span>Verificación 2FA para <strong>{email}</strong></span>
+        <span>Verificación 2FA para <strong style={{ color: 'var(--color-ink-black)' }}>{email}</strong></span>
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
@@ -42,20 +49,32 @@ export default function OtpInputForm({
             key={i}
             ref={(el) => (otpRefs.current[i] = el)}
             type="text"
+            inputMode="numeric"
             maxLength={1}
             value={digit}
             onChange={(e) => onOtpChange(i, e.target.value)}
             onKeyDown={(e) => onOtpKeyDown(i, e)}
+            onPaste={onOtpPaste}
+            onFocus={(e) => {
+              e.target.style.borderColor = 'var(--color-gira-gold, #D99B26)';
+              e.target.style.boxShadow = '0 0 0 3px rgba(217, 155, 38, 0.2)';
+            }}
+            onBlur={(e) => {
+              e.target.style.boxShadow = 'none';
+              if (!digit) e.target.style.borderColor = 'var(--color-border)';
+            }}
             style={{
               width: '52px',
               height: '60px',
               textAlign: 'center',
               fontSize: '26px',
               fontFamily: 'var(--font-mono)',
-              borderRadius: 'var(--radius-inputs)',
-              border: '1px solid var(--color-border)',
+              borderRadius: 'var(--radius-inputs, 16px)',
+              border: digit ? '1.5px solid var(--color-gira-gold, #D99B26)' : '1px solid var(--color-border)',
               background: 'var(--color-fog-white)',
+              color: 'var(--color-ink-black)',
               outline: 'none',
+              transition: 'border-color 0.2s, box-shadow 0.2s',
             }}
             disabled={isLoading || otpTimeLeft <= 0}
             autoFocus={i === 0}
@@ -80,10 +99,11 @@ export default function OtpInputForm({
           style={{
             background: 'none',
             border: 'none',
-            color: resendCooldown > 0 ? 'var(--color-ash-gray)' : 'var(--color-ink-black)',
+            color: resendCooldown > 0 ? 'var(--color-ash-gray)' : 'var(--color-sienna-brown, #D99B26)',
             cursor: resendCooldown > 0 ? 'not-allowed' : 'pointer',
             textDecoration: 'underline',
             fontSize: '12.5px',
+            fontWeight: 500,
           }}
         >
           {resendCooldown > 0 ? `Reenviar en ${resendCooldown}s` : 'Reenviar código'}
@@ -95,9 +115,14 @@ export default function OtpInputForm({
         disabled={isLoading || otp.some((d) => !d) || otpTimeLeft <= 0}
         className="btn-pill-dark"
         style={{
+          display: 'flex',
+          alignItems: 'center',
           justifyContent: 'center',
+          gap: '8px',
+          width: '100%',
           padding: '13px 24px',
           fontSize: '15px',
+          cursor: isLoading || otp.some((d) => !d) || otpTimeLeft <= 0 ? 'not-allowed' : 'pointer',
           opacity: isLoading || otp.some((d) => !d) || otpTimeLeft <= 0 ? 0.6 : 1,
         }}
       >

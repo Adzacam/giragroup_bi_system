@@ -65,7 +65,7 @@ class TestInvarianteSpansYOffsets:
             "categoria": "academico",
             "texto_plano": (
                 "POS - ACTAS | CÉDULA DE IDENTIDAD | APELLIDO PATERNO | NOMBRES | MÓDULO 1 | ESTADO\n"
-                "POS-5381 | 9275763 | ABREGO | ROMEO GUNNAR | 95 | Aprobado"
+                "POS-5381 | 3057681 | ABREGO | ROMEO GUNNAR | 95 | Aprobado"
             )
         }
         res = formatear_documento(doc)
@@ -105,7 +105,7 @@ class TestInvarianteSpansYOffsets:
             "categoria": "financiero",
             "texto_plano": (
                 "Fecha de Facturación | N° de Factura | NIT | Razón Social | Concepto | Monto\n"
-                "2025-10-13 00:00:00 | 8634 | 4058077 | SILVIA SANCHEZ | CUOTA POSTGRADO | 848"
+                "2025-10-13 00:00:00 | 8634 | 5440042 | SILVIA SANCHEZ | CUOTA POSTGRADO | 848"
             )
         }
         res = formatear_documento(doc)
@@ -125,7 +125,7 @@ class TestInvarianteSpansYOffsets:
             "categoria": "comercial",
             "texto_plano": (
                 "MARCA TEMPORAL | NUMEROPROYECTO | ASESOR | CI | NOMBRES | PATERNO\n"
-                "2023-04-14 19:44:33 | POS-4403 | PATRICIA DEL CASTILLO | 6680387 | CLAUDIA | BARYNA"
+                "2023-04-14 19:44:33 | POS-4403 | PATRICIA DEL CASTILLO | 8418548 | CLAUDIA | BARYNA"
             )
         }
         res = formatear_documento(doc)

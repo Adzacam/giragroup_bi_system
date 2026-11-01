@@ -26,12 +26,20 @@ INCONSISTENCIAS_LOG_PATH = OUTPUT_DIR / "inconsistencias_sprint3.jsonl"
 # Configuración de Modelos NLP
 MODELO_BETO_BASE = "dccuchile/bert-base-spanish-wwm-cased"
 MODELO_BETO_NER = "mrm8488/bert-spanish-cased-finetuned-ner"
-MODELO_BETO_NOMBRE = MODELO_BETO_NER  # Por defecto usar el fine-tuned para NER en español
 MODELO_BETO_CACHE_DIR = BASE_DIR / "pipeline" / "semantic" / "beto_local"
+MODELO_BETO_NOMBRE = str(MODELO_BETO_CACHE_DIR)  # Ruta de beto_local (checkpoint local)
+MODELO_BETO_FALLBACK = MODELO_BETO_NER           # Respaldo si falla la carga local
 
 
-# Umbrales únicos de confianza probabilística
+# Umbrales únicos de lectura base y de índice del registro (#3, #6)
 # REGLA: No duplicar ni hardcodear estos valores en otros módulos.
+COMPUERTA_LECTURA_MODELO = 0.70        # Compuerta mínima de lectura base por entidad para recibir bonos
+COMPUERTA_LECTURA_MODELO_PCT = 70      # Compuerta en escala 0-100
+UMBRAL_INDICE_REGISTRO = 85            # Umbral de corte del índice final del registro (0-100) para pase directo al DW
+UMBRAL_INDICE_REGISTRO_DEC = 0.85      # Umbral de corte en escala 0-1
+TOPE_INDICE_BONIFICADO = 99            # Tope máximo para índice con bonos acumulativos (0-100)
+TOPE_INDICE_BONIFICADO_DEC = 0.99      # Tope máximo en escala 0-1
+
 UMBRAL_CONFIANZA_ALTO = 0.85     # Aceptación automática directa
 UMBRAL_CONFIANZA = UMBRAL_CONFIANZA_ALTO  # Alias canónico
 UMBRAL_CONFIANZA_MEDIO = 0.60    # Requiere revisión / flag activo
@@ -46,7 +54,9 @@ RAPIDFUZZ_LOW = 60.0
 # Rangos y umbrales de dominio académico
 NOTA_MINIMA_VALIDA = 0.0
 NOTA_MAXIMA_VALIDA = 100.0
-NOTA_APROBACION_MINIMA = 51.0
+# Reglamento GiraGroup: se aprueba con nota >= 70 (base 100); bajo 70 es reprobado
+NOTA_APROBACION = 70.0
+NOTA_APROBACION_MINIMA = NOTA_APROBACION  # alias histórico
 ASISTENCIA_MINIMA_VALIDA = 0.0
 ASISTENCIA_MAXIMA_VALIDA = 100.0
 UMBRAL_DESERCION_INCUMPLIMIENTO_PCT = 30.0

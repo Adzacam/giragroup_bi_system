@@ -13,13 +13,13 @@ DB_PASSWORD = os.getenv("DB_PASSWORD", "giragroup_password")
 USERS = [
     {
         "username": "admin_general",
-        "email": "admin.general@giragroup.bo",
+        "email": "admin_general@giragroup.local",
         "role": "ADMIN",
         "password": "demo-cambiar-clave",
     },
     {
         "username": "auditor_dataops",
-        "email": "auditor.dataops@giragroup.bo",
+        "email": "auditor_dataops@giragroup.local",
         "role": "AUDITOR_CALIDAD",
         "password": "demo-cambiar-clave",
     },
@@ -31,8 +31,14 @@ USERS = [
     },
     {
         "username": "analista_fin",
-        "email": "analista.finanzas@giragroup.bo",
+        "email": "analista_fin@giragroup.local",
         "role": "ANALISTA_FINANCIERO",
+        "password": "demo-cambiar-clave",
+    },
+    {
+        "username": "analista_mkt",
+        "email": "analista.marketing@giragroup.bo",
+        "role": "ANALISTA_MARKETING",
         "password": "demo-cambiar-clave",
     },
 ]
@@ -79,13 +85,7 @@ def seed():
             cur.execute("""
                 INSERT INTO public.users (username, email, role, hashed_password, is_active, is_mfa_enabled, failed_login_attempts)
                 VALUES (%s, %s, %s, %s, TRUE, TRUE, 0)
-                ON CONFLICT (email) DO UPDATE 
-                SET role = EXCLUDED.role,
-                    hashed_password = EXCLUDED.hashed_password,
-                    is_active = TRUE,
-                    is_mfa_enabled = TRUE,
-                    failed_login_attempts = 0,
-                    locked_until = NULL;
+                ON CONFLICT (email) DO NOTHING;
             """, (user_data["username"], user_data["email"], user_data["role"], hashed))
             print(f"Seeded user: {user_data['email']} ({user_data['role']})")
             

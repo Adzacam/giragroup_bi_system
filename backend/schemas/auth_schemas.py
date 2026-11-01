@@ -31,7 +31,7 @@ class OTPVerifyRequest(BaseModel):
 
 class TokenResponse(BaseModel):
     access_token: str
-    refresh_token: str
+    refresh_token: Optional[str] = None
     token_type: str
     device_token: Optional[str] = None
     user: UserPublic
@@ -41,3 +41,9 @@ class ChangePasswordRequest(BaseModel):
     new_password: str
     confirm_password: str
 
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+class ForgotPasswordResponse(BaseModel):
+    message: str
+    status: str = "success"

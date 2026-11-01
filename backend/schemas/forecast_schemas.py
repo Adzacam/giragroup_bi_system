@@ -53,7 +53,7 @@ class ProyeccionMetaItem(BaseModel):
 
 class ForecastMetasData(BaseModel):
     """Cuerpo de datos para proyección de metas financieras."""
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
 
     caso_uso: str
     granularidad: str = Field(..., description="'MENSUAL' o 'ANUAL'")
@@ -62,6 +62,9 @@ class ForecastMetasData(BaseModel):
     horizonte_meses: Optional[int] = Field(None, ge=1, le=6)
     pendiente_anual_bs: Optional[float] = None
     cagr_historico_pct: Optional[float] = None
+    banda_operativa_pct: Optional[float] = None
+    banda_min_bs: Optional[float] = None
+    banda_max_bs: Optional[float] = None
     nota_metodologica: Optional[str] = None
     rmse: Optional[float] = None
     aic: Optional[float] = None
@@ -74,3 +77,35 @@ class ForecastMetasResponse(BaseModel):
 
     status: str = Field("success")
     data: ForecastMetasData
+
+
+class MatrizViabilidadItem(BaseModel):
+    """Elemento individual de la Matriz de Viabilidad de Programas (Marketing)."""
+    programa: str
+    tipo: str
+    total_historico: int
+    inscritos_2025: int
+    inscritos_2026: int
+    cagr_pct: float
+    proyeccion_6m: int
+    tendencia_ols: str
+    decision_sugerida: str
+    badge_color: str
+    justificacion: str
+
+
+class MatrizViabilidadResponse(BaseModel):
+    status: str = "success"
+    total_programas: int
+    data: List[MatrizViabilidadItem]
+
+
+class AnaliticaMacroResponse(BaseModel):
+    status: str = "success"
+    fecha_calculo_iso: str
+    horizonte_meses: int
+    caso1_demanda_global: dict
+    caso2_demanda_programa: dict
+    caso3_metas_mensuales: dict
+    caso4_metas_anuales: dict
+

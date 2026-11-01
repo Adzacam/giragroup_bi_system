@@ -11,7 +11,7 @@ requires-python = ">=3.12"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", "backend"]
 addopts = "-ra"
 filterwarnings = [
     "ignore::UserWarning:openpyxl",
@@ -19,5 +19,9 @@ filterwarnings = [
 ]
 markers = [
     "sprint2: Pruebas de ingesta, detección de bloques tabulares y categorización universal (Sprint 2)",
-    "sprint3: Pruebas de PLN, BETO NER, catálogos 3NF, RapidFuzz, calidad y auditoría (Sprint 3)"
+    "sprint3: Pruebas de PLN, BETO NER, catálogos 3NF, RapidFuzz, calidad y auditoría (Sprint 3)",
+    "readiness_live: Puertas de producción contra la pila Docker en marcha (requieren variables READINESS_*)"
 ]
+
+[tool.coverage.run]
+omit = ["backend/tests_root/*", "backend/test_upload.py"]

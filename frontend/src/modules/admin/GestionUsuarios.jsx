@@ -8,18 +8,11 @@ import useKineticScroll from '../../hooks/useKineticScroll';
 import ProfileModal from '../../components/profile/ProfileModal';
 import { sileoToast } from '../../services/sileoToast';
 
-const FALLBACK_USERS = [
-  { id: 1, username: 'admin_general', email: 'admin.general@giragroup.bo', role: 'ADMIN', is_active: true },
-  { id: 2, username: 'auditor_dataops', email: 'auditor.dataops@giragroup.bo', role: 'AUDITOR_CALIDAD', is_active: true },
-  { id: 3, username: 'dir_academica', email: 'direccion.academica@giragroup.bo', role: 'DIRECTOR_ACADEMICO', is_active: true },
-  { id: 4, username: 'analista_fin', email: 'analista.finanzas@giragroup.bo', role: 'ANALISTA_FINANCIERO', is_active: true },
-];
-
 export default function GestionUsuarios() {
   useKineticScroll();
   const { user: currentUser } = useAuth();
 
-  const [users, setUsers] = useState(FALLBACK_USERS);
+  const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -113,6 +106,8 @@ export default function GestionUsuarios() {
         return { bg: '#e0f2fe', color: '#0369a1', label: 'Director Académico' };
       case 'ANALISTA_FINANCIERO':
         return { bg: '#dcfce7', color: 'var(--color-alert-green)', label: 'Analista Finanzas' };
+      case 'ANALISTA_MARKETING':
+        return { bg: '#fef3c7', color: '#b45309', label: 'Analista Marketing' };
       default:
         return { bg: 'var(--color-mist-gray)', color: 'var(--color-ink-black)', label: role };
     }
@@ -419,6 +414,7 @@ export default function GestionUsuarios() {
                   <option value="AUDITOR_CALIDAD">AUDITOR_CALIDAD (DataOps &amp; Pipeline)</option>
                   <option value="DIRECTOR_ACADEMICO">DIRECTOR_ACADEMICO (Retención &amp; Curricular)</option>
                   <option value="ANALISTA_FINANCIERO">ANALISTA_FINANCIERO (Cobranzas &amp; Flujo)</option>
+                  <option value="ANALISTA_MARKETING">ANALISTA_MARKETING (Comercial &amp; Demanda)</option>
                   <option value="ADMIN">ADMIN (Acceso Total)</option>
                 </select>
               </div>

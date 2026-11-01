@@ -21,8 +21,8 @@ from pipeline.ingesta import (
 )
 
 
-CORPUS_DIR = os.path.join(
-    os.path.dirname(__file__), "..", "uploads", "data"
+CORPUS_DIR = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "..", "uploads", "data")
 )
 
 
@@ -33,7 +33,7 @@ class TestClasificarBloque:
         cat1 = clasificar_bloque("Base centralizada Académica ARCA (1).xlsx", "ACTAS DE NOTAS")
         assert cat1 == "academico"
 
-        cat2 = clasificar_bloque("Evaluación Elena y Ramiro.xlsx", "DIP. EXP DOC. X MODULO")
+        cat2 = clasificar_bloque("Evaluación Jose y Callisaya.xlsx", "DIP. EXP DOC. X MODULO")
         assert cat2 == "academico"
 
     def test_clasificacion_financiera(self):

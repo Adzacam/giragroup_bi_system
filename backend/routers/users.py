@@ -1,17 +1,20 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only
 from typing import List
 
 from core.database import get_db
 from models.user import User
 from schemas.user_schemas import UserCreate, UserUpdate, UserResponse
-from core.security import get_current_user, require_roles, get_password_hash
+from core.security import get_current_user, require_roles, get_password_hash, invalidate_user_cache
 
 router = APIRouter(prefix="/api/v1/users", tags=["Usuarios"])
 
 @router.get("", response_model=List[UserResponse])
 def get_users(db: Session = Depends(get_db), current_user: User = Depends(require_roles(["ADMIN"]))):
-    return db.query(User).all()
+    return db.query(User).options(
+        load_only(User.id, User.username, User.email, User.phone, User.role, User.is_active, User.created_by_id)
+    ).all()
+
 
 @router.post("", response_model=UserResponse)
 def create_user(user_in: UserCreate, db: Session = Depends(get_db), current_user: User = Depends(require_roles(["ADMIN"]))):
@@ -49,6 +52,7 @@ def update_user(user_id: int, user_in: UserUpdate, db: Session = Depends(get_db)
         user.is_active = user_in.is_active
         
     db.commit()
+    invalidate_user_cache(user_id)
     db.refresh(user)
     return user
 
@@ -68,4 +72,5 @@ def delete_user(user_id: int, db: Session = Depends(get_db), current_user: User 
             
     db.delete(user)
     db.commit()
+    invalidate_user_cache(user_id)
     return None

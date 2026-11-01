@@ -21,17 +21,18 @@ export const USER_ROLES = {
   AUDITOR_CALIDAD: 'AUDITOR_CALIDAD',
   DIRECTOR_ACADEMICO: 'DIRECTOR_ACADEMICO',
   ANALISTA_FINANCIERO: 'ANALISTA_FINANCIERO',
+  ANALISTA_MARKETING: 'ANALISTA_MARKETING',
 };
 
 export const DEMO_ACCOUNTS = [
   { 
-    label: 'Administrador del Sistema', 
-    email: 'admin.general@giragroup.bo', 
+    label: 'Administrador del Sistema / Comité Directivo', 
+    email: 'admin_general@giragroup.local', 
     role: USER_ROLES.ADMIN 
   },
   { 
     label: 'Auditor de Calidad (DataOps)', 
-    email: 'auditor.dataops@giragroup.bo', 
+    email: 'auditor_dataops@giragroup.local', 
     role: USER_ROLES.AUDITOR_CALIDAD 
   },
   { 
@@ -41,8 +42,13 @@ export const DEMO_ACCOUNTS = [
   },
   { 
     label: 'Analista Financiero', 
-    email: 'analista.finanzas@giragroup.bo', 
+    email: 'analista_fin@giragroup.local', 
     role: USER_ROLES.ANALISTA_FINANCIERO 
+  },
+  { 
+    label: 'Analista de Marketing (Área Comercial)', 
+    email: 'analista.marketing@giragroup.bo', 
+    role: USER_ROLES.ANALISTA_MARKETING 
   },
 ];
 

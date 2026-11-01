@@ -7,17 +7,42 @@ y desambiguación de entidades académicas y financieras con agregación de subt
 (wordpiece aggregation) y telemetría de inferencia.
 """
 
+import os
 import re
 import time
 import logging
 from typing import List, Dict, Any, Optional, Union
 
-import torch
-from transformers import pipeline
+try:
+    import torch
+    from transformers import pipeline
+except (ImportError, Exception):
+    torch = None
+    pipeline = None
+
+
+def configurar_hilos_torch() -> None:
+    """
+    Sin límite, PyTorch abre un hilo por núcleo del host (24 en WSL) aunque el contenedor
+    disponga de menos CPU, y los hilos compiten entre sí: medido 1 162 ms por forward
+    con 24 hilos frente a 53 ms con 4. TORCH_NUM_THREADS ajusta el valor por entorno.
+    """
+    if torch is None:
+        return
+    torch.set_num_threads(int(os.getenv("TORCH_NUM_THREADS", "4")))
+    try:
+        torch.set_num_interop_threads(1)
+    except RuntimeError:
+        pass  # solo se puede fijar antes del primer trabajo paralelo
+
+
+configurar_hilos_torch()
 
 from pipeline.config import (
     MODELO_BETO_NOMBRE,
     MODELO_BETO_BASE,
+    MODELO_BETO_NER,
+    MODELO_BETO_FALLBACK,
     DEFAULT_BATCH_SIZE,
     UMBRAL_CONFIANZA_ALTO,
     UMBRAL_CONFIANZA_MEDIO,
@@ -82,11 +107,12 @@ class BetoNEREngine:
         self.gazetteer = gazetteer or CatalogoGazetteer()
         self.telemetria = PerformanceLogger()
         
+        has_cuda = torch is not None and torch.cuda.is_available()
         if device is None:
-            self.device_id = 0 if torch.cuda.is_available() else -1
+            self.device_id = 0 if has_cuda else -1
             self.dispositivo_nombre = f"cuda:{self.device_id}" if self.device_id >= 0 else "cpu"
         elif isinstance(device, str):
-            if "cuda" in device.lower() and torch.cuda.is_available():
+            if "cuda" in device.lower() and has_cuda:
                 self.device_id = 0
                 self.dispositivo_nombre = "cuda:0"
             else:
@@ -94,7 +120,7 @@ class BetoNEREngine:
                 self.dispositivo_nombre = "cpu"
         else:
             self.device_id = int(device)
-            self.dispositivo_nombre = f"cuda:{self.device_id}" if self.device_id >= 0 else "cpu"
+            self.dispositivo_nombre = f"cuda:{self.device_id}" if (self.device_id >= 0 and has_cuda) else "cpu"
 
         self._nlp_pipeline = None
         if auto_load:
@@ -106,6 +132,11 @@ class BetoNEREngine:
         if self._nlp_pipeline is not None:
             return
 
+        if pipeline is None:
+            logger.info("Torch/Transformers no están disponibles en el entorno. Operando en modo semántico por reglas y gazetteer.")
+            self._nlp_pipeline = None
+            return
+
         t0 = time.time()
         logger.info(f"Cargando modelo NER '{self.model_name}' en dispositivo '{self.dispositivo_nombre}'...")
         try:
@@ -115,6 +146,13 @@ class BetoNEREngine:
                 aggregation_strategy="simple",
                 device=self.device_id
             )
+            # BETO_INT8=1: cuantización dinámica int8 de las capas lineales (solo CPU).
+            # Opt-in: validar el F1 sobre data/test_gold_real.jsonl antes de activarla.
+            if os.getenv("BETO_INT8", "0") == "1" and self.device_id < 0:
+                self._nlp_pipeline.model = torch.ao.quantization.quantize_dynamic(
+                    self._nlp_pipeline.model, {torch.nn.Linear}, dtype=torch.qint8
+                )
+                logger.info("Modelo NER cuantizado a int8 (BETO_INT8=1).")
             duracion = time.time() - t0
             logger.info(f"Modelo cargado exitosamente en {duracion:.2f}s.")
         except Exception as e:
@@ -124,7 +162,7 @@ class BetoNEREngine:
             try:
                 self._nlp_pipeline = pipeline(
                     "ner",
-                    model=MODELO_BETO_BASE,
+                    model=MODELO_BETO_FALLBACK,
                     aggregation_strategy="simple",
                     device=self.device_id
                 )
@@ -150,13 +188,27 @@ class BetoNEREngine:
         t_inicio = time.perf_counter()
 
         # 1. Inferencia con Modelo BETO si está disponible
-        entidades_beto = []
+        predicciones = None
         if self._nlp_pipeline is not None:
             try:
                 predicciones = self._nlp_pipeline(texto_limpio)
-                entidades_beto = self._procesar_predicciones_beto(texto_limpio, predicciones)
             except Exception as err:
                 logger.error(f"Error durante inferencia BETO sobre '{texto_limpio[:50]}...': {err}")
+        return self._construir_resultado(texto_limpio, predicciones, t_inicio)
+
+    def _construir_resultado(
+        self,
+        texto_limpio: str,
+        predicciones: Optional[List[Dict[str, Any]]],
+        t_inicio: float
+    ) -> ResultadoInferenciaNER:
+        """Reglas, consolidación y gazetteer sobre las predicciones de BETO de una oración."""
+        entidades_beto = []
+        if predicciones is not None:
+            try:
+                entidades_beto = self._procesar_predicciones_beto(texto_limpio, predicciones)
+            except Exception as err:
+                logger.error(f"Error procesando predicciones BETO de '{texto_limpio[:50]}...': {err}")
 
         # 2. Extracción complementaria con reglas semánticas de dominio (regex)
         entidades_reglas = self._extraer_entidades_por_reglas(texto_limpio)
@@ -194,8 +246,26 @@ class BetoNEREngine:
         resultados: List[ResultadoInferenciaNER] = []
         for i in range(0, len(textos), batch_size):
             chunk = textos[i : i + batch_size]
+            validos = [str(t).strip() for t in chunk if t and str(t).strip()]
+            # Un solo forward por bloque: con lotes el costo baja a ~17 ms/oración (frente a ~53 ms sueltas)
+            por_texto: Dict[str, Any] = {}
+            if self._nlp_pipeline is not None and validos:
+                t_lote = time.perf_counter()
+                try:
+                    salida = self._nlp_pipeline(validos, batch_size=len(validos))
+                    por_texto = dict(zip(validos, salida))
+                except Exception as err:
+                    logger.error(f"Error durante inferencia BETO por lote: {err}")
+                t_por_oracion = (time.perf_counter() - t_lote) / len(validos)
             for t in chunk:
-                resultados.append(self.extraer_entidades(t))
+                if not t or not str(t).strip():
+                    resultados.append(self.extraer_entidades(t))
+                    continue
+                limpio = str(t).strip()
+                # El tiempo de cada oración incluye su parte proporcional del forward compartido
+                resultados.append(self._construir_resultado(
+                    limpio, por_texto.get(limpio), time.perf_counter() - (t_por_oracion if por_texto else 0.0)
+                ))
 
         t_total_ms = (time.perf_counter() - t_inicio) * 1000.0
         try:
@@ -234,9 +304,17 @@ class BetoNEREngine:
             if not palabra or len(palabra) < 2:
                 continue
 
-            # Desambiguación semántica de entidades PER
+            # Soporte nativo para etiquetas de BETO GiraGroup fine-tuned y fallback CoNLL
             tipo_final = TipoEntidad.OTRO
-            if etiqueta == "PER":
+            if etiqueta == "PER_ESTUDIANTE":
+                tipo_final = TipoEntidad.ESTUDIANTE
+            elif etiqueta == "PER_DOCENTE":
+                tipo_final = TipoEntidad.DOCENTE
+            elif etiqueta == "MODULO":
+                tipo_final = TipoEntidad.MODULO
+            elif etiqueta == "PROGRAMA":
+                tipo_final = TipoEntidad.PROGRAMA
+            elif etiqueta == "PER":
                 tipo_final = self._desambiguar_persona(texto, start, end)
             elif etiqueta in ("MISC", "ORG"):
                 palabra_limpia = palabra.strip().upper()
@@ -464,6 +542,50 @@ class BetoNEREngine:
                     origen="REGEX_SEMANTICO"
                 )
             )
+
+        # 8. Personas y Programas (Extracción semántica complementaria / fallback cuando BETO está offline)
+        if self._nlp_pipeline is None:
+            # Docentes por proximidad sintáctica
+            for m in re.finditer(r'\b(?:[Ee]l\s+docente|[Dd]ocente|[Pp]rofesor)\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+){1,3})', texto):
+                val = m.group(1).strip()
+                entidades.append(
+                    EntidadExtraida(
+                        tipo=TipoEntidad.DOCENTE,
+                        valor=val,
+                        start_char=m.start(1),
+                        end_char=m.start(1) + len(val),
+                        score=0.93,
+                        origen="REGEX_SEMANTICO"
+                    )
+                )
+
+            # Estudiantes por proximidad sintáctica
+            for m in re.finditer(r'\b(?:(?:al|el|para\s+el)\s+estudiante|[Ee]studiante|[Aa]lumno)\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+){1,3})', texto):
+                val = m.group(1).strip()
+                entidades.append(
+                    EntidadExtraida(
+                        tipo=TipoEntidad.ESTUDIANTE,
+                        valor=val,
+                        start_char=m.start(1),
+                        end_char=m.start(1) + len(val),
+                        score=0.93,
+                        origen="REGEX_SEMANTICO"
+                    )
+                )
+
+            # Programas por prefijo canónico (Diplomado, Experto, Curso, Maestría)
+            for m in re.finditer(r'\b(?:programa\s+)?((?:Diplomado|Experto|Curso|Maestr[ií]a)\s+en\s+[A-Za-zÁÉÍÓÚáéíóúñÑ\s]+?)(?=\s*\(|\s*con|\s*,|\s*\.|$)', texto, re.IGNORECASE):
+                val = m.group(1).strip()
+                entidades.append(
+                    EntidadExtraida(
+                        tipo=TipoEntidad.PROGRAMA,
+                        valor=val,
+                        start_char=m.start(1),
+                        end_char=m.start(1) + len(val),
+                        score=0.92,
+                        origen="REGEX_SEMANTICO"
+                    )
+                )
 
         return entidades
 
