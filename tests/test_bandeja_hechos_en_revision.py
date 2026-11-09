@@ -37,7 +37,7 @@ def dw(monkeypatch):
     monkeypatch.setattr(dataops, "_evaluar_documentos_lote", lambda *a, **k: None)
     s.add_all([
         DimOrigenDocumental(id_documento=1, nombre_archivo="ARCA_lote1387_860_filas.xlsx", tipo_fuente="ACTA"),
-        DimEstudiante(id_estudiante=1, nombre_completo="TANIA VELASCO ROCIO", ci="7067367", codigo_estudiante="E1"),
+        DimEstudiante(id_estudiante=1, nombre_completo="CLAUDIA MENDOZA APAZA", ci="7836800", codigo_estudiante="E1"),
         DimModulo(id_modulo=1, nombre_modulo="POS-5379 · Módulo 1"),
         DimTiempo(id_tiempo=20241201, gestion=2024, fecha=date(2024, 12, 1)),
         FactRendimientoAcademico(id_hecho_aca=1, id_estudiante=1, id_modulo=1, id_documento=1, id_tiempo=20241201, nota_final=90,
@@ -157,10 +157,10 @@ def test_aprobar_entidad_de_acta_carga_las_notas_reales_y_no_inventa_75(dw):
     from models.staging_entidad import StagingEntidadNoResuelta
     from routers import dataops
 
-    linea = ("N°: 2 | POS - ACTAS: 5314 | CÉDULA DE IDENTIDAD: 1778182 | MES INICO: 11 | AÑO INCIO: 2024 | "
+    linea = ("N°: 2 | POS - ACTAS: 5314 | CÉDULA DE IDENTIDAD: 3663794 | MES INICO: 11 | AÑO INCIO: 2024 | "
              "APELLIDO MATERNO: CAYO | NOMBRES: EDGAR | MÓDULO 1: 83 | MÓDULO 2: 70")
     dw.add(StagingEntidadNoResuelta(id_staging=50, id_documento=1, tipo_entidad="ESTUDIANTE", texto_original=linea[:250],
-                                    ci_temporal="1778182", mejor_candidato="EDGAR CAYO", motivo="BAJA_CONFIANZA_IA",
+                                    ci_temporal="3663794", mejor_candidato="EDGAR CAYO", motivo="BAJA_CONFIANZA_IA",
                                     resuelto=False, payload_json={"raw_line": linea}))
     dw.commit()
     antes = {h.id_hecho_aca for h in dw.query(FactRendimientoAcademico).all()}

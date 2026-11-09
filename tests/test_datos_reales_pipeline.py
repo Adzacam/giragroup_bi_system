@@ -216,8 +216,8 @@ class TestNotaFueraDeRango:
     def test_valor_fuera_de_0_100_no_es_nota(self):
         # ARCA real: un CI pegado en MÓDULO 4 desbordaba nota_final numeric(5,2) y abortaba la consolidación
         regs = registros_academicos(_campos(
-            "POS - ACTAS: 5283 | CÉDULA DE IDENTIDAD: 21901847 | MES INICO: 10 | AÑO INCIO: 2024 | NOMBRES: JHONNY | "
-            "MÓDULO 1: 100 | MÓDULO 2: 94 | MÓDULO 4: 4459128"))
+            "POS - ACTAS: 5283 | CÉDULA DE IDENTIDAD: 51812099 | MES INICO: 10 | AÑO INCIO: 2024 | NOMBRES: JHONNY | "
+            "MÓDULO 1: 100 | MÓDULO 2: 94 | MÓDULO 4: 9791587"))
         assert [r["nota_final"] for r in regs] == [100.0, 94.0]
         assert all(r["requiere_revision"] for r in regs)
 

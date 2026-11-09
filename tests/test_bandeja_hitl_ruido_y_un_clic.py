@@ -59,8 +59,8 @@ def test_coincidencia_parcial_wratio_no_es_un_clic(texto, candidato):
 
 
 @pytest.mark.parametrize("texto, candidato", [
-    ("TANIA VELASCO ROCIO", "Tania Velasco Rocio"),
-    ("Caero Foronda Nataly", "TANIA VELASCO ROCIO"),
+    ("CLAUDIA MENDOZA APAZA", "Claudia Mendoza Apaza"),
+    ("Caero Foronda Nataly", "CLAUDIA MENDOZA APAZA"),
     ("Ana Lucia Torrez Rojas", "Ana Lucía Torrez Rojas"),
 ])
 def test_mismo_nombre_completo_es_un_clic(texto, candidato):
@@ -100,7 +100,7 @@ def test_confirm_descarta_fila_de_estados_y_no_la_manda_a_revision(sqlite_dw, mo
     from models.staging_registro import StagingRegistroCrudo
     from routers import dataops
 
-    monkeypatch.setattr(dataops, "obtener_indices", lambda lineas: [0.80] * len(lineas))  # banda de revisión
+    monkeypatch.setattr(dataops, "obtener_indices", lambda lineas, **kw: [0.80] * len(lineas))  # banda de revisión
     sqlite_dw.add(DimOrigenDocumental(id_documento=1, nombre_archivo="BD_Cobranzas_giraGroup.xlsx", tipo_fuente="COBRANZA"))
     sqlite_dw.add(StagingRegistroCrudo(id=1, id_documento=1, hoja="ESTADOS", bloque_id=1, categoria="financiero", es_ruido=False,
                                        texto_plano="Estado académico: Aprobado | Estado reprobado: Aprobado | Estado ARCA: Titulado"))
@@ -117,15 +117,15 @@ def test_confirm_descarta_fila_de_estados_y_no_la_manda_a_revision(sqlite_dw, mo
 
 
 # ── Un clic: nombre extraído vs nombre del candidato (casos reales de la bandeja del lote) ──
-LINEA_STAGING_EDGAR = ("N°: 2 | POS - ACTAS: 5314 | CÉDULA DE IDENTIDAD: 1778182 | MES INICO: 11 | AÑO INCIO: 2024 | "
+LINEA_STAGING_EDGAR = ("N°: 2 | POS - ACTAS: 5314 | CÉDULA DE IDENTIDAD: 3663794 | MES INICO: 11 | AÑO INCIO: 2024 | "
                        "APELLIDO MATERNO: CAYO | NOMBRES: EDGAR | MÓDULO 1: 83 | MÓDULO 2: 70")
-DISCORDANTE = "CI: 1012469 | Nombre: PEDRO PAULA HUGO RAMIREZ (Discordante con: QUISBERT FERNANDO LORENA FABIOLA)"
+DISCORDANTE = "CI: 8203388 | Nombre: SERGIO VILLCA ZAMBRANA LUIS (Discordante con: BLANCO MAMANI CARLOS WALTER)"
 
 
 def test_nombre_extraido_de_cada_tipo_de_caso():
     from services.sugerencia_hitl import nombre_extraido
     assert nombre_extraido(LINEA_STAGING_EDGAR) == "EDGAR CAYO"
-    assert nombre_extraido(DISCORDANTE) == "PEDRO PAULA HUGO RAMIREZ"
+    assert nombre_extraido(DISCORDANTE) == "SERGIO VILLCA ZAMBRANA LUIS"
     assert nombre_extraido("JUAN PEREZ (Programa entrante: POS-5295)") == "JUAN PEREZ"
 
 
@@ -141,7 +141,7 @@ def test_un_clic_compara_nombre_extraido_y_no_la_linea_completa(sqlite_dw, monke
                                  mejor_candidato="EDGAR CAYO", motivo="BAJA_CONFIANZA_IA", resuelto=False,
                                  payload_json={"raw_line": LINEA_STAGING_EDGAR}),
         StagingEntidadNoResuelta(id_staging=2, id_documento=1, tipo_entidad="ESTUDIANTE", texto_original=DISCORDANTE,
-                                 mejor_candidato="QUISBERT FERNANDO LORENA FABIOLA", motivo="CI_NOMBRE_DISCORDANTE", resuelto=False),
+                                 mejor_candidato="BLANCO MAMANI CARLOS WALTER", motivo="CI_NOMBRE_DISCORDANTE", resuelto=False),
     ])
     sqlite_dw.commit()
 

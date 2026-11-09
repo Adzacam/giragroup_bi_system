@@ -119,21 +119,14 @@ CREATE TABLE public.dim_estudiante (
     nivel_academico VARCHAR(100),
     edad INTEGER,
     ocupacion VARCHAR(100),
-    estado_civil VARCHAR(50)
+    estado_civil VARCHAR(50),
+    fk_estado CHAR(1) DEFAULT 'A'  -- A: CI exacta; B: vinculado sin CI exacta (fuzzy o miembro nuevo con TEMP-hash); C: sin vincular (solo en stg_entidad_no_resuelta, nunca en dim_* ni en hechos)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_dim_estudiante_ci_numero 
 ON public.dim_estudiante (ci_numero) 
 WHERE deprecado = FALSE AND ci_numero IS NOT NULL AND length(ci_numero) >= 5;
 
--- Catálogos canónicos de docentes y módulos (migración 002): dim_docente y dim_modulo los referencian
-CREATE TABLE public.cat_docente (
-    id_docente SERIAL PRIMARY KEY,
-    codigo_docente VARCHAR(50),
-    nombre_canonico VARCHAR(200) NOT NULL,
-    area VARCHAR(100) DEFAULT 'Académico',
-    nombre_completo VARCHAR(200)
-);
-
+-- Catálogo canónico de módulos (migración 002): dim_modulo lo referencia (cat_docente se eliminó: migración 011)
 CREATE TABLE public.cat_modulo (
     id_modulo SERIAL PRIMARY KEY,
     codigo_modulo VARCHAR(50),
@@ -146,7 +139,7 @@ CREATE TABLE public.dim_docente (
     id_docente SERIAL PRIMARY KEY,
     nombre_completo VARCHAR(200) NOT NULL DEFAULT 'Docente Generico',
     area_especialidad VARCHAR(200) DEFAULT 'Generico',
-    id_cat_docente INT REFERENCES public.cat_docente(id_docente) ON DELETE SET NULL
+    fk_estado CHAR(1) DEFAULT 'A'  -- A: CI exacta; B: vinculado sin CI exacta (fuzzy o miembro nuevo con TEMP-hash); C: sin vincular (solo en stg_entidad_no_resuelta, nunca en dim_* ni en hechos)
 );
 
 CREATE TABLE public.dim_modulo (
@@ -222,8 +215,10 @@ CREATE TABLE public.fact_rendimiento_academico (
     incumplimiento_actividades_pct NUMERIC(5, 2) DEFAULT 0.00,
     nivel_confianza_ia NUMERIC(5, 4),
     requiere_revision BOOLEAN DEFAULT FALSE,
-    fk_estado VARCHAR(1) DEFAULT 'A',
+    fk_estado VARCHAR(1) DEFAULT 'A',  -- vínculo del estudiante: A: CI exacta, B: sin CI exacta (C no se persiste: sin vincular = staging)
     estado_academico VARCHAR(50),
+    estado_tutoria VARCHAR(50),
+    estado_arca VARCHAR(50),
     tipo_alerta VARCHAR(30),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -244,7 +239,7 @@ CREATE TABLE public.fact_situacion_financiera (
     tipo_alerta VARCHAR(30) DEFAULT 'NORMAL',
     nivel_confianza_ia NUMERIC(5, 4) DEFAULT 1.0000,
     requiere_revision BOOLEAN DEFAULT FALSE,
-    fk_estado VARCHAR(1) DEFAULT 'A',
+    fk_estado VARCHAR(1) DEFAULT 'A',  -- vínculo del estudiante: A: CI exacta, B: sin CI exacta (C no se persiste: sin vincular = staging)
     fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -266,7 +261,13 @@ CREATE TABLE public.fact_evaluacion_docente (
     id_tiempo INTEGER REFERENCES public.dim_tiempo(id_tiempo) ON DELETE CASCADE,
     pregunta_bloque VARCHAR(500),
     puntuacion NUMERIC(4, 2),
-    comentario VARCHAR(1000)
+    comentario VARCHAR(1000),
+    tipo_pregunta VARCHAR(20),
+    escala_max INTEGER,
+    clave_respuesta VARCHAR(64) UNIQUE,
+    id_documento INTEGER REFERENCES public.dim_origen_documental(id_documento) ON DELETE SET NULL,
+    requiere_revision BOOLEAN DEFAULT FALSE,
+    motivo_revision VARCHAR(300)
 );
 
 -- D. Marketing y Embudo Comercial
@@ -287,8 +288,61 @@ CREATE TABLE public.fact_rentabilidad (
     id_tiempo INTEGER REFERENCES public.dim_tiempo(id_tiempo) ON DELETE CASCADE,
     id_categoria INTEGER REFERENCES public.dim_categoria_financiera(id_categoria) ON DELETE CASCADE,
     monto_ejecutado NUMERIC(14, 2),
-    monto_meta NUMERIC(14, 2)
+    monto_meta NUMERIC(14, 2),
+    id_documento INTEGER REFERENCES public.dim_origen_documental(id_documento) ON DELETE SET NULL
 );
+
+-- E2. Costos por programa (grano: un POS; fact_rentabilidad es mensual por categoría)
+CREATE TABLE public.fact_costo_programa (
+    id_hecho_costo SERIAL PRIMARY KEY,
+    id_modulo INTEGER NOT NULL UNIQUE REFERENCES public.dim_modulo(id_modulo) ON DELETE CASCADE,
+    id_documento INTEGER REFERENCES public.dim_origen_documental(id_documento) ON DELETE SET NULL,
+    egreso_anterior NUMERIC(14, 2),
+    egreso_real NUMERIC(14, 2),
+    ingreso NUMERIC(14, 2),
+    rentabilidad NUMERIC(14, 2),
+    requiere_revision BOOLEAN DEFAULT FALSE,
+    motivo_revision VARCHAR(300),
+    actualizado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- E3. Docente(s) de cada módulo (hoja MODULOS)
+CREATE TABLE IF NOT EXISTS public.bridge_modulo_docente (
+    id_asignacion SERIAL PRIMARY KEY,
+    id_modulo INTEGER NOT NULL REFERENCES public.dim_modulo(id_modulo) ON DELETE CASCADE,
+    id_docente INTEGER NOT NULL REFERENCES public.dim_docente(id_docente) ON DELETE CASCADE,
+    id_documento INTEGER REFERENCES public.dim_origen_documental(id_documento) ON DELETE SET NULL,
+    tipo_docente VARCHAR(30),
+    grado_academico VARCHAR(50),
+    horas_modulo NUMERIC(6, 2),
+    pago_docente NUMERIC(12, 2),
+    fecha_inicio DATE,
+    fecha_fin DATE,
+    CONSTRAINT uq_bridge_modulo_docente UNIQUE (id_modulo, id_docente)
+);
+CREATE INDEX IF NOT EXISTS idx_bridge_mod_doc_modulo ON public.bridge_modulo_docente (id_modulo);
+CREATE INDEX IF NOT EXISTS idx_bridge_mod_doc_docente ON public.bridge_modulo_docente (id_docente);
+
+-- E4. Convenios con instituciones (techos)
+CREATE TABLE IF NOT EXISTS public.fact_techo_convenio (
+    id_hecho_techo SERIAL PRIMARY KEY,
+    id_modulo INTEGER NOT NULL REFERENCES public.dim_modulo(id_modulo) ON DELETE CASCADE,
+    id_tiempo INTEGER REFERENCES public.dim_tiempo(id_tiempo) ON DELETE SET NULL,
+    id_documento INTEGER REFERENCES public.dim_origen_documental(id_documento) ON DELETE SET NULL,
+    clave_convenio VARCHAR(40) NOT NULL UNIQUE,
+    institucion VARCHAR(200) NOT NULL,
+    id_convenio_catalogo INTEGER,
+    monto_convenio NUMERIC(14, 2),
+    n_inscritos INTEGER,
+    gestion INTEGER,
+    fecha_inicio DATE,
+    fecha_fin DATE,
+    requiere_revision BOOLEAN DEFAULT FALSE,
+    motivo_revision VARCHAR(300),
+    actualizado_en TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_fact_techo_modulo ON public.fact_techo_convenio (id_modulo);
+CREATE INDEX IF NOT EXISTS idx_fact_techo_institucion ON public.fact_techo_convenio (institucion);
 
 -- F. Pronósticos de Negocio (Forecasting)
 CREATE TABLE public.fact_forecast (
@@ -340,7 +394,7 @@ CREATE TABLE IF NOT EXISTS public.stg_entidad_no_resuelta (
     ci_temporal VARCHAR(150),
     mejor_candidato TEXT,
     score_fuzzy NUMERIC(5, 2),
-    fk_estado VARCHAR(1) DEFAULT 'C',
+    fk_estado VARCHAR(1) DEFAULT 'C',  -- C: sin vincular (toda fila de staging)
     nivel_confianza NUMERIC(5, 4),
     resuelto BOOLEAN DEFAULT FALSE,
     resuelto_por INT REFERENCES public.users(id) ON DELETE SET NULL,
@@ -353,9 +407,11 @@ CREATE TABLE IF NOT EXISTS public.stg_entidad_no_resuelta (
     lock_usuario_id INT REFERENCES public.users(id) ON DELETE SET NULL,
     lock_expira TIMESTAMP,
     version INT DEFAULT 1,
+    clave_origen VARCHAR(32),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_stg_entidad_doc ON public.stg_entidad_no_resuelta(id_documento);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_stg_entidad_clave_origen ON public.stg_entidad_no_resuelta(clave_origen);
 
 CREATE TABLE IF NOT EXISTS public.log_inconsistencias (
     id_inconsistencia SERIAL PRIMARY KEY,
@@ -481,3 +537,16 @@ CREATE INDEX IF NOT EXISTS idx_stg_no_resuelta_tipo ON public.stg_entidad_no_res
 CREATE INDEX IF NOT EXISTS idx_stg_no_resuelta_motivo ON public.stg_entidad_no_resuelta (motivo);
 CREATE INDEX IF NOT EXISTS idx_stg_no_resuelta_estado_res ON public.stg_entidad_no_resuelta (estado_resolucion);
 CREATE INDEX IF NOT EXISTS idx_stg_no_resuelta_lock ON public.stg_entidad_no_resuelta (lock_usuario_id, lock_expira);
+
+-- Indices covering para agregaciones rapidas de KPIs y Alertas:
+CREATE INDEX IF NOT EXISTS idx_fact_rend_tiempo_modulo_cov ON public.fact_rendimiento_academico (id_tiempo, id_modulo) INCLUDE (id_estudiante, nota_final, asistencia_pct, incumplimiento_actividades_pct, nivel_confianza_ia, requiere_revision);
+CREATE INDEX IF NOT EXISTS idx_fact_fin_tiempo_modulo_cov ON public.fact_situacion_financiera (id_tiempo, id_modulo) INCLUDE (id_estudiante, monto_pagado, monto_deuda, cuotas_impagas, estado_cartera);
+CREATE INDEX IF NOT EXISTS idx_log_ingesta_etapa_id_desc ON public.log_pipeline_ingesta (etapa, id DESC);
+
+-- Idempotencia por fila de origen (hash de archivo + hoja + fila + contenido): reprocesar un archivo no duplica hechos acumulativos
+CREATE TABLE IF NOT EXISTS public.carga_fila_origen (
+    clave VARCHAR(64) PRIMARY KEY,
+    id_documento INTEGER,
+    tabla VARCHAR(40),
+    creado_en TIMESTAMP DEFAULT NOW()
+);

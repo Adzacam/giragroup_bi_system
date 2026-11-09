@@ -16,7 +16,7 @@ from datetime import datetime, date
 from pathlib import Path
 from typing import Dict, Any, Optional, Tuple, List
 from sqlalchemy.orm import Session
-from sqlalchemy import select, func
+from sqlalchemy import select, func, text
 
 from models.dim_estudiante import DimEstudiante
 from models.dim_docente import DimDocente
@@ -26,6 +26,10 @@ from models.dim_origen import DimOrigenDocumental
 from models.dim_categoria_financiera import DimCategoriaFinanciera
 from models.fact_rendimiento import FactRendimientoAcademico
 from models.fact_financiero import FactSituacionFinanciera
+from models.fact_costo_programa import FactCostoPrograma
+from models.bridge_modulo_docente import BridgeModuloDocente
+from models.fact_techo_convenio import FactTechoConvenio
+from models.log_inconsistencia import LogInconsistencia
 from models.staging_entidad import StagingEntidadNoResuelta
 from models.catalogos import CatInstitucion
 from pipeline.config import NOTA_APROBACION
@@ -114,6 +118,58 @@ def calcular_tipo_alerta_financiera(cuotas_impagas: Optional[int]) -> str:
     return "NORMAL"
 
 
+# Títulos y grados que acompañan al nombre del docente ('Fabian Mendivil Mgr.', 'Lic. Ana Pérez'): no son parte
+# del nombre; sin quitarlos, la misma persona queda como dos docentes
+_TITULOS_GRADO = {
+    "MGR": "Magister", "MG": "Magister", "MSC": "Magister", "MAGISTER": "Magister", "MBA": "Magister",
+    "DR": "Doctor", "DRA": "Doctor", "PHD": "Doctor", "DOCTOR": "Doctor",
+    "LIC": "Licenciado", "LICDA": "Licenciado", "LICENCIADO": "Licenciado", "LICENCIADA": "Licenciado",
+    "ING": "Ingeniero", "INGENIERO": "Ingeniero", "INGENIERA": "Ingeniero",
+    "ARQ": "Arquitecto", "ABG": "Abogado", "ABOG": "Abogado",
+    "MGT": "Magister", "ESP": "Especialista", "ECO": "Economista", "AUD": "Auditor",
+    "CONT": "Contador", "CAP": "Capitan", "CNL": "Coronel", "MPM": "Magister", "INVITADO": None,
+}
+_RE_PARENTESIS = re.compile(r"\([^)]*\)")
+
+
+def separar_grado(nombre: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
+    """'Fabian Mendivil Mgr.' -> ('Balboa Yujra', 'Magister'). Quita títulos al inicio o al final."""
+    if not nombre:
+        return nombre, None
+    # 'Marco Gustavo (La Roberto)' -> 'Ana Quiroz'; 'A / B' (dos docentes) -> 'A'; 'Abog.Ing. X' -> 'Abog. Ing. X'
+    texto = _RE_PARENTESIS.sub(" ", nombre).split(" / ")[0]
+    texto = re.sub(r"\.(?=[A-Za-zÁÉÍÓÚÑáéíóúñ])", ". ", texto).replace(" - ", " ")
+    texto = re.sub(r"\bM\.?\s*Sc\b\.?", "MSc", texto, flags=re.I)
+    tokens = [t.strip(".,;:-\"'") for t in texto.replace(",", " ").split()]
+    tokens = [t for t in tokens if t]
+    grado = None
+
+    def _clave(t: str) -> str:
+        return t.replace(".", "").upper()
+
+    while tokens and _clave(tokens[0]) in _TITULOS_GRADO:
+        titulo = _TITULOS_GRADO[_clave(tokens.pop(0))]  # pop siempre, aunque ya haya grado
+        grado = grado or titulo
+    while tokens and _clave(tokens[-1]) in _TITULOS_GRADO:
+        titulo = _TITULOS_GRADO[_clave(tokens.pop())]
+        grado = grado or titulo
+    return (" ".join(tokens) or None), grado
+
+
+def es_nombre_persona(nombre: Optional[str]) -> bool:
+    """
+    Al menos dos palabras con letras ('Claudia Heredia'). Descarta valores que no son personas y que llegaban a
+    dim_docente desde columnas mal alineadas: una sola palabra ('AFEDES', 'España') o una tira de siglas en
+    mayúsculas ('RODRIGO MONTANO PACHECO DANIEL ALBERTO'). Un nombre real en mayúsculas ('JUAN PEREZ') sí pasa.
+    """
+    palabras = [t for t in (nombre or "").split() if re.search(r"[A-Za-zÁÉÍÓÚÑáéíóúñ]{2,}", t)]
+    if len(palabras) < 2:
+        return False
+    siglas = (len(palabras) >= 5 and all(t.isupper() for t in palabras)
+              and sum(len(t) for t in palabras) / len(palabras) <= 4)
+    return not siglas
+
+
 def _tokens_nombre(nombre: str) -> set:
     sin_tildes = "".join(c for c in unicodedata.normalize("NFD", nombre or "") if unicodedata.category(c) != "Mn")
     return set(sin_tildes.upper().split())
@@ -123,6 +179,17 @@ def _es_nombre_incompleto(guardado: str, entrante: str) -> bool:
     """True si el nombre guardado es un subconjunto estricto del entrante ('ROBERTO JOSE' ⊂ 'ROBERTO JOSE VARGAS')."""
     t_guardado, t_entrante = _tokens_nombre(guardado), _tokens_nombre(entrante)
     return bool(t_guardado) and t_guardado < t_entrante
+
+
+def _es_variante_de_nombre(guardado: str, entrante: str) -> bool:
+    """Misma persona con distinta escritura: placeholder de la dimensión ('Estudiante CI 123') o token_set_ratio >= 85 tras
+    normalizar y quitar títulos, con al menos un apellido/nombre (token de 3+ letras) en común."""
+    from rapidfuzz import fuzz
+    from pipeline.normalization.person_resolver import quitar_titulos, _tokens
+    if re.match(r"^\s*estudiante\s+ci\b", guardado or "", re.I) or re.match(r"^\s*estudiante\s+ci\b", entrante or "", re.I):
+        return True  # un lado es el marcador generado desde la CI: no trae otro nombre con el que discrepar
+    a, b = quitar_titulos(guardado or ""), quitar_titulos(entrante or "")
+    return bool(set(_tokens(a)) & set(_tokens(b))) and fuzz.token_set_ratio(a, b) >= 85
 
 
 def _fuzzy_best_match(query_str: str, candidates: list):
@@ -155,6 +222,121 @@ class DWLoaderService:
 
     def __init__(self, db: Session):
         self.db = db
+        # Memoria de una consolidación (una instancia por petición): con 100 mil filas, las mismas búsquedas
+        # de módulo, tiempo y docente se repetían decenas de miles de veces contra la base
+        self._modulo_por_pos: Dict[str, int] = {}
+        self._tiempos: set = set()
+        self._docente_por_modulo: Dict[int, Optional[int]] = {}
+        self._est_nombres: Optional[list] = None  # [(id_estudiante, nombre)] cargado una vez por instancia
+        self._mod_por_nombre: Optional[Dict[str, int]] = None  # nombre normalizado (minúsculas) -> id_modulo, una carga por instancia
+        self._mod_nombre_id: Dict[str, int] = {}  # nombre exacto -> id_modulo (para el fuzzy)
+        self._memo_modulo_nombre: Dict[str, Optional[int]] = {}
+        self.diferir_eval = False  # True: la evaluación docente se inserta en bloque al llamar finalizar_cargas()
+        self._eval_pendientes: Dict[str, Dict[str, Any]] = {}
+        self._cache_base_programa: Dict[Any, Optional[str]] = {}
+        self._cache_docente_programa: Dict[Any, Optional[int]] = {}
+        self._cache_tiempo_programa: Dict[Any, Optional[int]] = {}
+        self._cache_estudiante: Dict[Any, Tuple[Optional[int], str]] = {}
+
+    def _candidatos_estudiante_fuzzy(self, nombre_clean: str):
+        """[(DimEstudiante, ratio)] con token_sort_ratio >= 90, mayor primero. La lista de nombres se carga una sola vez
+        por consolidación y la búsqueda es vectorizada (antes: ORM completo + una llamada fuzzy por estudiante y por fila)."""
+        from rapidfuzz import fuzz, process
+        if self._est_nombres is None:
+            self._est_nombres = [(r[0], r[1]) for r in self.db.query(
+                DimEstudiante.id_estudiante, DimEstudiante.nombre_completo
+            ).filter(DimEstudiante.deprecado == False, DimEstudiante.nombre_completo.isnot(None)).all()]
+        if not self._est_nombres:
+            return []
+        hits = process.extract(nombre_clean, [n for _, n in self._est_nombres], scorer=fuzz.token_sort_ratio,
+                               score_cutoff=90.0, limit=None)
+        out = []
+        for _, ratio, idx in hits:
+            e = self.db.get(DimEstudiante, self._est_nombres[idx][0])
+            if e is not None and not e.deprecado:
+                out.append((e, round(ratio, 2)))
+        return out
+
+    def _desempatar_homonimos(self, candidatos, ci, programa, modulo, fecha):
+        """Entre >=2 candidatos con el mismo nombre elige uno solo si, aplicando en orden CI parcial, programa, módulo y
+        mes del registro (cada criterio solo estrecha si algún candidato lo cumple), queda exactamente uno. Si no, None (HITL)."""
+        pool = [e for e, _ in candidatos]
+
+        def estrechar(pred):
+            nonlocal pool
+            sel = [e for e in pool if pred(e)]
+            if sel:
+                pool = sel
+
+        def norm(t):
+            return re.sub(r"[^a-z0-9]+", " ", unicodedata.normalize("NFD", str(t or "")).encode("ascii", "ignore").decode().lower()).strip()
+
+        digitos = re.sub(r"\D", "", ci or "") if ci and "TEMP" not in ci else ""
+        if len(digitos) >= 3:
+            estrechar(lambda e: bool(e.ci_numero) and (e.ci_numero.endswith(digitos) or e.ci_numero.startswith(digitos)))
+        if len(pool) > 1 and programa:
+            p = norm(programa)
+            estrechar(lambda e: bool(p) and bool(norm(e.programa_origen)) and (p in norm(e.programa_origen) or norm(e.programa_origen) in p))
+        ids = [e.id_estudiante for e in pool]
+        if len(pool) > 1 and modulo:
+            m = f"%{modulo.strip()}%"
+            con = {r[0] for r in self.db.query(FactRendimientoAcademico.id_estudiante).join(
+                DimModulo, FactRendimientoAcademico.id_modulo == DimModulo.id_modulo).filter(
+                FactRendimientoAcademico.id_estudiante.in_(ids), DimModulo.nombre_modulo.ilike(m)).all()}
+            estrechar(lambda e: e.id_estudiante in con)
+        periodo = str(fecha)[:7] if fecha and re.match(r"\d{4}-\d{2}", str(fecha)) else None
+        if len(pool) > 1 and periodo:
+            ids = [e.id_estudiante for e in pool]
+            con = {r[0] for r in self.db.query(FactRendimientoAcademico.id_estudiante).join(
+                DimTiempo, FactRendimientoAcademico.id_tiempo == DimTiempo.id_tiempo).filter(
+                FactRendimientoAcademico.id_estudiante.in_(ids), DimTiempo.periodo_mes == periodo).all()}
+            estrechar(lambda e: e.id_estudiante in con)
+        return pool[0] if len(pool) == 1 else None
+
+    @staticmethod
+    def _prioridad_fuente(nombre_archivo: Optional[str]) -> int:
+        """Precedencia de fuentes para la recaudación mensual: 'EJECUTADO VS META' es la fuente de referencia (2); el resto,
+        p. ej. la hoja 'Gestiones' de 'BD Egresos' (corte parcial del mismo dato), tiene prioridad 1."""
+        return 2 if "EJECUTADO VS META" in (nombre_archivo or "").upper() else 1
+
+    def _nombre_documento(self, id_documento: Optional[int]) -> Optional[str]:
+        if not id_documento:
+            return None
+        return self.db.query(DimOrigenDocumental.nombre_archivo).filter(DimOrigenDocumental.id_documento == id_documento).scalar()
+
+    def _base_programa(self, id_modulo: Optional[int]) -> Optional[str]:
+        """'POS-5887' de un módulo 'POS-5887-M01' (o del propio programa); None si no se sabe."""
+        if not id_modulo:
+            return None
+        if id_modulo not in self._cache_base_programa:
+            pos = self.db.query(DimModulo.pos_code).filter(DimModulo.id_modulo == id_modulo).scalar()
+            m = re.match(r"(POS-\d+)", pos or "")
+            self._cache_base_programa[id_modulo] = m.group(1) if m else None
+        return self._cache_base_programa[id_modulo]
+
+    def _docente_del_programa(self, id_modulo: Optional[int]) -> Optional[int]:
+        """Docente de un programa cuando la encuesta no nombra módulo ni docente: el único de bridge_modulo_docente en
+        los módulos 'POS-xxxx-Mnn' de ese programa. None si no hay ninguno o hay varios (no se adivina)."""
+        base = self._base_programa(id_modulo)
+        if not base:
+            return None
+        if base not in self._cache_docente_programa:
+            docs = {r[0] for r in self.db.query(BridgeModuloDocente.id_docente).join(
+                DimModulo, BridgeModuloDocente.id_modulo == DimModulo.id_modulo).filter(
+                DimModulo.pos_code.like(f"{base}-M%")).all()}
+            self._cache_docente_programa[base] = next(iter(docs)) if len(docs) == 1 else None
+        return self._cache_docente_programa[base]
+
+    def _tiempo_del_programa(self, id_modulo: Optional[int]) -> Optional[int]:
+        """Último período con actas del programa (fact_rendimiento_academico): fecha de apoyo para encuestas sin fecha."""
+        base = self._base_programa(id_modulo)
+        if not base:
+            return None
+        if base not in self._cache_tiempo_programa:
+            self._cache_tiempo_programa[base] = self.db.query(func.max(FactRendimientoAcademico.id_tiempo)).join(
+                DimModulo, FactRendimientoAcademico.id_modulo == DimModulo.id_modulo).filter(
+                DimModulo.pos_code.like(f"{base}%")).scalar()
+        return self._cache_tiempo_programa[base]
 
     def _resolver_id_institucion(self, institucion: Optional[str]) -> Optional[int]:
         if not institucion:
@@ -179,12 +361,24 @@ class DWLoaderService:
         institucion: Optional[str] = "GiraGroup Posgrado",
         programa: Optional[str] = None,
         forzar_resolucion_humana: bool = False,
+        modulo: Optional[str] = None,
+        fecha: Optional[Any] = None,
     ) -> Tuple[Optional[int], str]:
         """
         Retorna (id_estudiante, fk_estado).
-        fk_estado: 'A' (directo CI), 'B' (fuzzy rescatado/TEMP), 'C' (derivado a HITL/staging).
+        fk_estado: 'A' (CI exacta), 'B' (vinculado sin CI exacta: fuzzy rescatado o miembro nuevo TEMP), 'C' (sin vincular: derivado a staging/HITL, id None).
         Alineado por ci_numero normalizado, institución y detección de homonimia por programa.
         """
+        # Un "nombre" sin letras ('123456789 123456789') es un relleno de formulario, no una persona; y un CI de
+        # relleno (dígitos en secuencia o repetidos: '123456789', '0000000') no identifica a nadie.
+        if nombre and not re.search(r"[A-Za-zÁÉÍÓÚÑáéíóúñ]", nombre):
+            nombre = None
+        if nombre and re.fullmatch(r"\s*[^@\s]+@[^@\s]+\.[A-Za-z]{2,}\s*", nombre):
+            nombre = None  # un correo no es un nombre de persona
+        if nombre and (re.search(r"\d", nombre) or re.match(r"^[^:]{1,40}:\s", nombre.strip())):
+            nombre = None  # 'TOTAL GASTOS: Bs. 2170', 'PROYECTO (POS): 5510', 'Fecha Inicio - Mes: ago': celdas de planilla, no personas
+        if ci and re.sub(r"\D", "", ci) in ("123456789", "1234567", "12345678") or (ci and len(set(re.sub(r"\D", "", ci))) == 1):
+            ci = None
         if not ci and not nombre:
             return None, "C"
 
@@ -218,7 +412,15 @@ class DWLoaderService:
                 # Regla CI_NOMBRE_DISCORDANTE: si el nombre no coincide léxicamente (WRatio < 70) -> HITL
                 elif not forzar_resolucion_humana and nombre and est.nombre_completo:
                     match_ratio = _fuzzy_best_match(nombre.strip(), [est.nombre_completo])[1] or 0.0
-                    if match_ratio < 70.0:
+                    if match_ratio < 70.0 and _es_variante_de_nombre(est.nombre_completo, nombre):
+                        # CI exacta y apellido coincidente: variante de escritura, no un conflicto; queda en el log
+                        self.db.add(LogInconsistencia(
+                            id_documento=doc_id, campo_afectado="nombre_completo", valor_recibido=nombre.strip()[:2000],
+                            valor_esperado=est.nombre_completo, tipo_regla="CI_NOMBRE_VARIANTE", severidad="BAJA",
+                            estado_resolucion="REGISTRADO", descripcion=f"CI {ci_clean}: nombre resuelto automáticamente (variante)"))
+                        if re.match(r"^\s*estudiante\s+ci\b", est.nombre_completo or "", re.I):
+                            est.nombre_completo = nombre.strip()  # el nombre guardado era un marcador
+                    elif match_ratio < 70.0:
                         stg = StagingEntidadNoResuelta(
                             id_documento=doc_id,
                             tipo_entidad="ESTUDIANTE",
@@ -261,24 +463,20 @@ class DWLoaderService:
             )
             self.db.add(nuevo_est)
             self.db.flush()
+            if self._est_nombres is not None:
+                self._est_nombres.append((nuevo_est.id_estudiante, nuevo_est.nombre_completo))
             return nuevo_est.id_estudiante, "A"
 
         # Caso 2: CI sintético o ausente -> Búsqueda con RapidFuzz para homonimia
         if nombre:
             nombre_clean = nombre.strip()
-            estudiantes = self.db.query(DimEstudiante).filter(
-                DimEstudiante.deprecado == False
-            ).all()
-            candidatos_validos = []
-            if estudiantes:
-                for e in estudiantes:
-                    if e.nombre_completo:
-                        ratio = _fuzzy_best_match(nombre_clean, [e.nombre_completo])[1] or 0.0
-                        if ratio >= 90.0:
-                            candidatos_validos.append((e, ratio))
+            candidatos_validos = self._candidatos_estudiante_fuzzy(nombre_clean)
 
             # 2a. Si hay 2 o más candidatos >= 90% -> Conflicto de Homonimia detectado -> Derivación forzada a HITL
             if len(candidatos_validos) >= 2 and not forzar_resolucion_humana:
+                ganador = self._desempatar_homonimos(candidatos_validos, ci, programa, modulo, fecha)
+                if ganador is not None:  # desempatado por CI parcial / programa / módulo / mes: un solo candidato
+                    return ganador.id_estudiante, "B"
                 stg = StagingEntidadNoResuelta(
                     id_documento=doc_id,
                     tipo_entidad="ESTUDIANTE",
@@ -356,10 +554,13 @@ class DWLoaderService:
                 codigo_estudiante=hash_temp,
                 id_institucion=id_inst,
                 programa_origen=programa,
-                deprecado=False
+                deprecado=False,
+                fk_estado="B",  # miembro nuevo sin candidatos (TEMP): vinculado sin CI exacta; el hecho carga directo si la confianza >= 0,85
             )
             self.db.add(nuevo_est)
             self.db.flush()
+            if self._est_nombres is not None:
+                self._est_nombres.append((nuevo_est.id_estudiante, nuevo_est.nombre_completo))
             return nuevo_est.id_estudiante, "B"
 
         return None, "C"
@@ -460,7 +661,11 @@ class DWLoaderService:
         if not nombre_docente or not nombre_docente.strip():
             return None
 
-        clean_nombre = nombre_docente.strip()
+        clean_nombre, grado = separar_grado(nombre_docente.strip())
+        # 'Lic. Gomez' es un docente aunque sea una sola palabra: el título lo marca como persona
+        con_titulo = bool(grado) and bool(re.fullmatch(r"[A-Za-zÁÉÍÓÚÑáéíóúñ]{3,}", clean_nombre or ""))
+        if not clean_nombre or len(clean_nombre) > 200 or not (es_nombre_persona(clean_nombre) or con_titulo):
+            return None  # un comentario libre (más largo que dim_docente.nombre_completo, 200) no es un docente
         doc = self.db.query(DimDocente).filter(
             func.lower(DimDocente.nombre_completo) == clean_nombre.lower()
         ).first()
@@ -474,7 +679,7 @@ class DWLoaderService:
             if mejor_cand and score_fuzz is not None and score_fuzz >= 85.0:
                 return doc_map[mejor_cand].id_docente
 
-        nuevo_doc = DimDocente(nombre_completo=clean_nombre)
+        nuevo_doc = DimDocente(nombre_completo=clean_nombre, fk_estado="B")  # sin CI exacta ni candidato
         self.db.add(nuevo_doc)
         self.db.flush()
         return nuevo_doc.id_docente
@@ -490,10 +695,24 @@ class DWLoaderService:
     ) -> Optional[int]:
         if not nombre_modulo and not pos_code:
             return None
+        nombre_limpio = (nombre_modulo or "").strip()
+        if "@" in nombre_limpio:
+            nombre_modulo = None  # un correo en la columna del módulo no es un módulo
+            if not pos_code:
+                return None
+        elif not pos_code:
+            # 'POS-5887' o '5077' sin código: el nombre ES el código del programa
+            m_pos = re.fullmatch(r"(?:POS[\s-]?)?(\d{4,5})(?:\.0)?", nombre_limpio, flags=re.I)
+            if m_pos:
+                pos_code = nombre_modulo = f"POS-{m_pos.group(1)}"
 
         if pos_code:
-            mod = self.db.query(DimModulo).filter(DimModulo.pos_code == pos_code.strip()).first()
+            clave_pos = pos_code.strip()
+            if clave_pos in self._modulo_por_pos:
+                return self._modulo_por_pos[clave_pos]
+            mod = self.db.query(DimModulo).filter(DimModulo.pos_code == clave_pos).first()
             if mod:
+                self._modulo_por_pos[clave_pos] = mod.id_modulo
                 return mod.id_modulo
             if nombre_modulo:
                 # El código POS es autoritativo: sin él, el fuzzy fusionaba 'POS-X · Módulo 1' con 'Módulo 2'
@@ -506,22 +725,23 @@ class DWLoaderService:
                 )
                 self.db.add(nuevo_mod)
                 self.db.flush()
+                self._modulo_por_pos[clave_pos] = nuevo_mod.id_modulo
+                self._registrar_nombre_modulo(nuevo_mod.id_modulo, nuevo_mod.nombre_modulo)
                 return nuevo_mod.id_modulo
 
         if nombre_modulo:
             clean_name = nombre_modulo.strip()
-            mod = self.db.query(DimModulo).filter(
-                func.lower(DimModulo.nombre_modulo) == clean_name.lower()
-            ).first()
-            if mod:
-                return mod.id_modulo
-
-            modulos = self.db.query(DimModulo).all()
-            if modulos:
-                mod_map = {m.nombre_modulo: m for m in modulos if m.nombre_modulo}
-                mejor_cand, score_fuzz = _fuzzy_best_match(clean_name, list(mod_map.keys()))
+            clave_nom = clean_name.lower()
+            if clave_nom not in self._memo_modulo_nombre:  # una consulta por nombre distinto y por instancia
+                mod = self.db.query(DimModulo).filter(func.lower(DimModulo.nombre_modulo) == clave_nom).first()
+                self._memo_modulo_nombre[clave_nom] = mod.id_modulo if mod else None
+            if self._memo_modulo_nombre[clave_nom]:
+                return self._memo_modulo_nombre[clave_nom]
+            self._cargar_nombres_modulo()
+            if self._mod_nombre_id:
+                mejor_cand, score_fuzz = _fuzzy_best_match(clean_name, list(self._mod_nombre_id.keys()))
                 if mejor_cand and score_fuzz is not None and score_fuzz >= 80.0:
-                    return mod_map[mejor_cand].id_modulo
+                    return self._mod_nombre_id[mejor_cand]
 
             id_inst = self._resolver_id_institucion(institucion)
             nuevo_mod = DimModulo(
@@ -532,9 +752,178 @@ class DWLoaderService:
             )
             self.db.add(nuevo_mod)
             self.db.flush()
+            self._registrar_nombre_modulo(nuevo_mod.id_modulo, clean_name)
             return nuevo_mod.id_modulo
 
         return None
+
+    def finalizar_cargas(self, pagina: int = 2000) -> int:
+        """Inserta en bloque (execute_values, páginas de `pagina` filas) las respuestas de evaluación acumuladas. Idempotente por
+        clave_respuesta: ON CONFLICT actualiza la fila, salvo las ya resueltas por la bandeja (RESUELTO_HUMANO). Devuelve las filas enviadas."""
+        if not self._eval_pendientes:
+            return 0
+        from psycopg2.extras import execute_values
+        cols = ["clave_respuesta", "id_docente", "id_modulo", "id_estudiante", "id_tiempo", "pregunta_bloque", "tipo_pregunta",
+                "puntuacion", "escala_max", "comentario", "id_documento", "requiere_revision", "motivo_revision"]
+        filas = [tuple([k] + [v[c] for c in cols[1:]]) for k, v in self._eval_pendientes.items()]
+        self._eval_pendientes = {}
+        self.db.flush()
+        cur = self.db.connection().connection.cursor()
+        sql = (f"INSERT INTO fact_evaluacion_docente ({', '.join(cols)}) VALUES %s ON CONFLICT (clave_respuesta) DO UPDATE SET "
+               + ", ".join(f"{c}=EXCLUDED.{c}" for c in cols[1:])
+               + " WHERE fact_evaluacion_docente.motivo_revision IS DISTINCT FROM 'RESUELTO_HUMANO'")
+        for i in range(0, len(filas), pagina):
+            execute_values(cur, sql, filas[i:i + pagina], page_size=pagina)
+        cur.close()
+        return len(filas)
+
+    def _cargar_nombres_modulo(self) -> None:
+        """Una sola consulta de (id, nombre) por instancia: antes cada módulo por nombre traía todos los DimModulo como objetos ORM."""
+        if self._mod_por_nombre is not None:
+            return
+        self._mod_por_nombre, self._mod_nombre_id = {}, {}
+        for id_m, nom in self.db.query(DimModulo.id_modulo, DimModulo.nombre_modulo).order_by(DimModulo.id_modulo).all():
+            if nom:
+                self._mod_por_nombre.setdefault(nom.strip().lower(), id_m)
+                self._mod_nombre_id[nom] = id_m
+
+    def _registrar_nombre_modulo(self, id_m: int, nombre: Optional[str]) -> None:
+        if nombre:
+            self._memo_modulo_nombre[nombre.strip().lower()] = self._memo_modulo_nombre.get(nombre.strip().lower()) or id_m
+            if self._mod_por_nombre is not None:
+                self._mod_por_nombre.setdefault(nombre.strip().lower(), id_m)
+                self._mod_nombre_id[nombre] = id_m
+
+    def _docente_unico_del_modulo(self, id_modulo: Optional[int]) -> Optional[int]:
+        """
+        Docente de un módulo: el de bridge_modulo_docente (hoja MODULOS) si hay uno solo, o el único TITULAR si hay
+        varios; si no, el de los hechos académicos ya cargados. None si no se sabe o es ambiguo.
+        """
+        if not id_modulo:
+            return None
+        if id_modulo in self._docente_por_modulo:
+            return self._docente_por_modulo[id_modulo]
+        asignados = self.db.query(BridgeModuloDocente.id_docente, BridgeModuloDocente.tipo_docente).filter(
+            BridgeModuloDocente.id_modulo == id_modulo
+        ).all()
+        # La memoria se borra al cargar una asignación nueva (_cargar_asignacion_docente)
+        if len(asignados) == 1:
+            self._docente_por_modulo[id_modulo] = asignados[0][0]
+            return asignados[0][0]
+        titulares = [d for d, t in asignados if (t or "").upper().startswith("TITULAR")]
+        if len(titulares) == 1:
+            self._docente_por_modulo[id_modulo] = titulares[0]
+            return titulares[0]
+        if asignados:
+            self._docente_por_modulo[id_modulo] = None
+            return None  # varios docentes sin un titular claro: no se adivina
+        ids = [
+            r[0] for r in self.db.query(FactRendimientoAcademico.id_docente)
+            .filter(FactRendimientoAcademico.id_modulo == id_modulo, FactRendimientoAcademico.id_docente.isnot(None))
+            .distinct().limit(2).all()
+        ]
+        # También se memoriza: el docente de los hechos no cambia salvo por una asignación nueva (que borra la memoria)
+        self._docente_por_modulo[id_modulo] = ids[0] if len(ids) == 1 else None
+        return self._docente_por_modulo[id_modulo]
+
+    def _cargar_asignacion_docente(self, resoluciones, nombre_docente, pos_code, doc_id, institucion) -> Dict[str, Any]:
+        """
+        Registra qué docente dictó el módulo POS-XXXX-MNN (idempotente) y completa el docente de las notas y
+        evaluaciones de ese módulo que se cargaron antes sin él.
+        """
+        if not pos_code or not nombre_docente:
+            return {"tipo": "asignacion_docente", "status": "staged", "motivo": "Asignación sin POS o sin docente"}
+        self._docente_por_modulo.clear()  # la asignación nueva puede cambiar el docente único de un módulo
+        self._cache_docente_programa.clear()
+        nombre_real = resoluciones.get("nombre_modulo_real")
+        id_mod = self.resolver_o_crear_modulo(
+            nombre_real or f"{pos_code}", pos_code=pos_code, doc_id=doc_id, institucion=institucion,
+            programa=pos_code.rsplit("-M", 1)[0],
+        )
+        mod = self.db.query(DimModulo).get(id_mod)
+        if mod and nombre_real and "· Módulo" in (mod.nombre_modulo or ""):
+            mod.nombre_modulo = nombre_real[:200]  # el acta lo creó con un nombre provisional
+        id_doc = self.resolver_o_crear_docente(nombre_docente, doc_id=doc_id)
+        if id_mod is None or id_doc is None:  # "Por definir" no es persona: sin docente no hay asignación (antes: IntegrityError -> 500 y rollback de todo el documento)
+            return {"tipo": "asignacion_docente", "status": "staged", "motivo": "Docente no es una persona identificable"}
+        _, grado = separar_grado(nombre_docente)
+
+        asig = self.db.query(BridgeModuloDocente).filter_by(id_modulo=id_mod, id_docente=id_doc).first()
+        if asig is None:
+            asig = BridgeModuloDocente(id_modulo=id_mod, id_docente=id_doc)
+            self.db.add(asig)
+        asig.id_documento = doc_id
+        asig.tipo_docente = resoluciones.get("tipo_docente") or asig.tipo_docente
+        asig.grado_academico = grado or asig.grado_academico
+        for campo in ("horas_modulo", "pago_docente", "fecha_inicio", "fecha_fin"):
+            if resoluciones.get(campo) is not None:
+                setattr(asig, campo, resoluciones[campo])
+        self.db.flush()
+
+        # Notas y evaluaciones del módulo que llegaron antes que esta hoja: ahora se sabe su docente
+        completadas = {"notas": 0, "evaluaciones": 0}
+        id_doc_modulo = self._docente_unico_del_modulo(id_mod)
+        if id_doc_modulo:
+            completadas["notas"] = self.db.query(FactRendimientoAcademico).filter(
+                FactRendimientoAcademico.id_modulo == id_mod, FactRendimientoAcademico.id_docente.is_(None)
+            ).update({FactRendimientoAcademico.id_docente: id_doc_modulo}, synchronize_session=False)
+            if FactEvaluacionDocente is not None:
+                completadas["evaluaciones"] = self.db.query(FactEvaluacionDocente).filter(
+                    FactEvaluacionDocente.id_modulo == id_mod,
+                    FactEvaluacionDocente.id_docente.is_(None),
+                    FactEvaluacionDocente.tipo_pregunta == "DOCENTE",
+                ).update({FactEvaluacionDocente.id_docente: id_doc_modulo}, synchronize_session=False)
+        return {
+            "tipo": "asignacion_docente",
+            "status": "loaded",
+            "id_modulo": id_mod,
+            "id_docente": id_doc,
+            "pos_code": pos_code,
+            **{f"{k}_completadas": v for k, v in completadas.items()},
+        }
+
+    def _cargar_techo_convenio(self, resoluciones, nombre_modulo, nombre_programa, pos_code, doc_id, institucion,
+                               id_tiempo, calidad) -> Dict[str, Any]:
+        """Fila de convenio de un programa con una institución; idempotente por clave_convenio."""
+        from services.instituciones_convenio import canonizar_institucion
+
+        if not pos_code or not resoluciones.get("institucion_cliente"):
+            return {"tipo": "techo_convenio", "status": "staged", "motivo": "Convenio sin POS o sin institución"}
+        id_mod = self.resolver_o_crear_modulo(
+            nombre_modulo or pos_code, pos_code=pos_code, doc_id=doc_id, institucion=institucion,
+            programa=nombre_programa,
+        )
+        existentes = [n for (n,) in self.db.query(FactTechoConvenio.institucion).distinct().all()]
+        canon, id_conv, score = canonizar_institucion(resoluciones["institucion_cliente"], existentes)
+        fecha_ini = resoluciones.get("fecha_inicio")
+        # Fila repetida tal cual -> mismo hecho; otro pago del mismo convenio (otro monto) -> otro hecho
+        import hashlib
+        clave = hashlib.sha1("|".join(str(x) for x in (
+            pos_code, canon.upper(), fecha_ini, resoluciones.get("monto_convenio"), resoluciones.get("n_inscritos"),
+        )).encode("utf-8")).hexdigest()
+
+        hecho = self.db.query(FactTechoConvenio).filter(FactTechoConvenio.clave_convenio == clave).first()
+        if hecho is None:
+            hecho = FactTechoConvenio(clave_convenio=clave, id_modulo=id_mod, institucion=canon, fecha_inicio=fecha_ini)
+            self.db.add(hecho)
+        hecho.id_convenio_catalogo = id_conv
+        hecho.id_tiempo = id_tiempo
+        hecho.id_documento = doc_id
+        for campo in ("monto_convenio", "n_inscritos", "gestion", "fecha_fin"):
+            setattr(hecho, campo, resoluciones.get(campo))
+        motivos = [m for m in (resoluciones.get("motivo_techo"),) if m]
+        if score < 100.0:
+            motivos.append(f"INSTITUCION_FUZZY: '{resoluciones['institucion_cliente']}' -> '{canon}' ({score:.0f})")
+        hecho.requiere_revision = bool(resoluciones.get("motivo_techo")) or bool(calidad.get("requiere_revision"))
+        hecho.motivo_revision = ("; ".join(motivos) or None) and "; ".join(motivos)[:300]
+        self.db.flush()
+        return {
+            "tipo": "techo_convenio",
+            "status": "loaded",
+            "id_hecho": hecho.id_hecho_techo,
+            "institucion": canon,
+            "monto_convenio": resoluciones.get("monto_convenio"),
+        }
 
     # ── 4. Resolución DimTiempo ──────────────────────────────────────────────
     def resolver_o_crear_tiempo(self, fecha_val: Optional[Any] = None) -> Optional[int]:
@@ -549,8 +938,11 @@ class DWLoaderService:
             return None
         id_tiempo = int(f"{f.year}{f.month:02d}{f.day:02d}")
 
+        if id_tiempo in self._tiempos:
+            return id_tiempo
         t_existente = self.db.query(DimTiempo).filter(DimTiempo.id_tiempo == id_tiempo).first()
         if t_existente:
+            self._tiempos.add(id_tiempo)
             return t_existente.id_tiempo
 
         iso = f.isocalendar()
@@ -570,9 +962,19 @@ class DWLoaderService:
             periodo_mes=f"{f.year}-{f.month:02d}",
         ))
         self.db.flush()
+        self._tiempos.add(id_tiempo)
         return id_tiempo
 
     # ── 5. Carga de un Registro Procesado Individual ─────────────────────────
+    def _reclamar_fila_origen(self, clave: Optional[str], doc_id: Optional[int], tabla: str) -> bool:
+        """True si la fila de origen aún no se cargó (la reclama); False si ya existe. Sin clave: siempre True."""
+        if not clave:
+            return True
+        r = self.db.execute(text(
+            "INSERT INTO carga_fila_origen (clave, id_documento, tabla) VALUES (:c, :d, :t) "
+            "ON CONFLICT (clave) DO NOTHING RETURNING clave"), {"c": clave, "d": doc_id, "t": tabla}).first()
+        return r is not None
+
     def cargar_registro(self, registro: Dict[str, Any], id_usuario: Optional[int] = None) -> Dict[str, Any]:
         """
         Procesa una fila estructurada del pipeline y la persiste en el DW.
@@ -666,21 +1068,52 @@ class DWLoaderService:
                     break
 
         # 2. Resolver FKs
-        id_est, fk_estado_est = self.resolver_o_crear_estudiante(
-            ci=ci_est,
-            nombre=nombre_est,
-            doc_id=doc_id,
-            confianza_ia=confianza_ia,
-            institucion=institucion,
-            programa=nombre_programa or nombre_modulo,
-            forzar_resolucion_humana=es_resuelto_humano,
-        )
+        # Una fila de encuesta genera ~15 registros con el mismo estudiante: la misma entrada da el mismo resultado
+        clave_est = (ci_est, nombre_est, doc_id, confianza_ia, institucion, nombre_programa or nombre_modulo,
+                     es_resuelto_humano, nombre_modulo, str(fecha_encontrada))
+        if clave_est in self._cache_estudiante:
+            id_est, fk_estado_est = self._cache_estudiante[clave_est]
+        else:
+            id_est, fk_estado_est = self.resolver_o_crear_estudiante(
+                ci=ci_est,
+                nombre=nombre_est,
+                doc_id=doc_id,
+                confianza_ia=confianza_ia,
+                institucion=institucion,
+                programa=nombre_programa or nombre_modulo,
+                forzar_resolucion_humana=es_resuelto_humano,
+                modulo=nombre_modulo,
+                fecha=fecha_encontrada,
+            )
+            self._cache_estudiante[clave_est] = (id_est, fk_estado_est)
         id_tiempo = self.resolver_o_crear_tiempo(fecha_encontrada)
         if id_tiempo is None:
             requiere_rev = True  # hecho sin fecha: no se le asigna un período inventado
 
         # 3a. Ruteo ADMISION -> DimEstudiante
         if categoria == "admision":
+            if FactMarketing and not id_tiempo and (pos_code or nombre_modulo):
+                self.db.add(StagingEntidadNoResuelta(
+                    id_documento=doc_id, tipo_entidad="MODULO", texto_original=f"{pos_code or nombre_modulo} | sin fecha válida"[:2000],
+                    fk_estado="C", motivo="FECHA_INSCRIPCION_INVALIDA", nivel_confianza=confianza_ia, resuelto=False))
+                self.db.flush()
+            if FactMarketing and id_tiempo and (pos_code or nombre_modulo):
+                # Cada inscrito (resuelto o no como persona) suma 1 a fact_marketing del programa y mes (alimenta ALUMNOS_* del forecast)
+                # El nombre del programa puede faltar (la etiqueta se pierde si el valor trae ':'): el código POS basta
+                id_mod_adm = self.resolver_o_crear_modulo(nombre_modulo or pos_code, pos_code=pos_code, doc_id=doc_id, institucion=institucion)
+                if not id_mod_adm:
+                    self.db.add(StagingEntidadNoResuelta(
+                        id_documento=doc_id, tipo_entidad="MODULO", texto_original=f"{pos_code or nombre_modulo} | {fecha_encontrada}"[:2000],
+                        fk_estado="C", motivo="POS_NO_EN_DIM_MODULO", nivel_confianza=confianza_ia, resuelto=False))
+                    self.db.flush()
+                elif self._reclamar_fila_origen(registro.get("clave_origen"), doc_id, "fact_marketing"):
+                    mkt = self.db.query(FactMarketing).filter_by(id_modulo=id_mod_adm, id_tiempo=id_tiempo).first()
+                    if mkt:
+                        mkt.inscritos = (mkt.inscritos or 0) + 1
+                        mkt.leads = max(mkt.leads or 0, mkt.inscritos)
+                    else:
+                        self.db.add(FactMarketing(id_modulo=id_mod_adm, id_tiempo=id_tiempo, leads=1, reservas=0, inscritos=1, costo_programa=0.0))
+                    self.db.flush()
             if not id_est:
                 return {
                     "tipo": "admision",
@@ -701,7 +1134,10 @@ class DWLoaderService:
             monto_pagado = float(resoluciones.get("monto_pagado") or 0.0)
             concepto = resoluciones.get("concepto") or resoluciones.get("concepto_financiero")
             cuotas_impagas = int(resoluciones.get("cuotas_impagas") or 0)
-            estado_cartera = resoluciones.get("estado_cartera") or ("En Mora" if cuotas_impagas > 0 else "Vigente")
+            estado_cartera = resoluciones.get("estado_cartera") or ("Mora" if cuotas_impagas > 0 else "Vigente")
+            # Nombre canónico de config.ESTADOS_CARTERA_VALIDOS ("En mora", "EN MORA" -> "Mora").
+            if "MORA" in str(estado_cartera).upper():
+                estado_cartera = "Mora"
             tipo_alerta_fin = calcular_tipo_alerta_financiera(cuotas_impagas)
 
             if not id_est:
@@ -731,7 +1167,7 @@ class DWLoaderService:
                 existente.estado_cartera = estado_cartera
                 existente.tipo_alerta = tipo_alerta_fin
                 existente.nivel_confianza_ia = confianza_ia
-                existente.requiere_revision = requiere_rev or (fk_estado_est == "C")
+                existente.requiere_revision = requiere_rev
                 existente.fk_estado = fk_estado_est
                 if id_mod_fin:
                     existente.id_modulo = id_mod_fin
@@ -751,7 +1187,7 @@ class DWLoaderService:
                     estado_cartera=estado_cartera,
                     tipo_alerta=tipo_alerta_fin,
                     nivel_confianza_ia=confianza_ia,
-                    requiere_revision=requiere_rev or (fk_estado_est == "C"),
+                    requiere_revision=requiere_rev,
                     fk_estado=fk_estado_est
                 )
                 self.db.add(nuevo_hecho)
@@ -767,35 +1203,118 @@ class DWLoaderService:
                 "fk_estado": fk_estado_est
             }
 
-        # 3c. Ruteo EVALUACION_DOCENTE -> FactEvaluacionDocente
+        # 3c. Ruteo EVALUACION_DOCENTE -> FactEvaluacionDocente (una fila por respuesta)
         if categoria == "evaluacion_docente" and FactEvaluacionDocente:
-            id_doc_eval = self.resolver_o_crear_docente(nombre_docente, doc_id=doc_id)
+            puntuacion_raw = resoluciones.get("puntuacion")
+            if puntuacion_raw is None:
+                puntuacion_raw = resoluciones.get("rating")
+            puntuacion = float(puntuacion_raw) if puntuacion_raw is not None else None
+            escala_max = resoluciones.get("escala_max") or (5 if puntuacion is not None else None)
+            comentario = resoluciones.get("comentario")
+            comentario_str = str(comentario)[:1000] if comentario else None
+            if puntuacion is None and not comentario_str:
+                # Sin puntaje ni comentario no hay respuesta que guardar: nunca un 5.0 de relleno
+                return {"tipo": "evaluacion_docente", "status": "skipped", "motivo": "RESPUESTA_VACIA"}
+            pregunta = str(resoluciones.get("pregunta_bloque") or resoluciones.get("criterio") or "Evaluación de desempeño docente")[:500]
+            tipo_preg = resoluciones.get("tipo_pregunta") or "DOCENTE"
+
             id_mod_eval = self.resolver_o_crear_modulo(
                 nombre_modulo, pos_code=pos_code, doc_id=doc_id, institucion=institucion
             ) or self.resolver_o_crear_modulo("Módulo General", pos_code="MOD-GEN", institucion=institucion)
+            id_doc_eval = None
+            if tipo_preg == "DOCENTE":  # plataforma, atención y NPS no son del docente
+                id_doc_eval = self.resolver_o_crear_docente(nombre_docente, doc_id=doc_id) \
+                    or self._docente_unico_del_modulo(id_mod_eval)
+            if resoluciones.get("anonima") or not (ci_est or nombre_est):
+                id_est = None  # respuesta anónima: sin estudiante, no se crea uno ficticio
+            motivos_rev = []
+            if tipo_preg == "DOCENTE" and not id_doc_eval:
+                id_doc_eval = self._docente_del_programa(id_mod_eval)  # único docente del programa en bridge_modulo_docente
+                if not id_doc_eval:
+                    motivos_rev.append("LIMITACION_FUENTE")  # la encuesta no nombra al docente: no es un caso de revisión
+            if not id_tiempo:
+                id_tiempo = self._tiempo_del_programa(id_mod_eval)  # último período con actas del programa
+                motivos_rev.append("TIEMPO_IMPUTADO" if id_tiempo else "LIMITACION_FUENTE")
 
-            puntuacion = float(resoluciones.get("puntuacion") or resoluciones.get("rating") or 5.0)
-            pregunta = str(resoluciones.get("pregunta_bloque") or resoluciones.get("criterio") or "Evaluación de desempeño docente")[:500]
-            comentario = resoluciones.get("comentario")
-            comentario_str = str(comentario)[:1000] if comentario else None
-
-            nuevo_eval = FactEvaluacionDocente(
+            clave = resoluciones.get("clave_respuesta")
+            valores = dict(
                 id_docente=id_doc_eval,
                 id_modulo=id_mod_eval,
                 id_estudiante=id_est,
                 id_tiempo=id_tiempo,
                 pregunta_bloque=pregunta,
+                tipo_pregunta=tipo_preg,
                 puntuacion=puntuacion,
-                comentario=comentario_str
+                escala_max=escala_max,
+                comentario=comentario_str,
+                id_documento=doc_id,
+                requiere_revision=False,  # informativo: se excluye del conteo de la bandeja (motivo en motivo_revision)
+                motivo_revision=", ".join(dict.fromkeys(motivos_rev))[:300] or None,
             )
-            self.db.add(nuevo_eval)
+            if self.diferir_eval and clave:
+                # Carga masiva: las respuestas se acumulan y se insertan en páginas al cerrar el documento (finalizar_cargas)
+                self._eval_pendientes[clave] = valores
+                return {"tipo": "evaluacion_docente", "status": "loaded", "id_hecho": None, "id_docente": id_doc_eval,
+                        "puntuacion": puntuacion, "escala_max": escala_max}
+            existente_eval = self.db.query(FactEvaluacionDocente).filter(
+                FactEvaluacionDocente.clave_respuesta == clave
+            ).first() if clave else None
+            if existente_eval:  # mismo archivo subido otra vez: se actualiza, no se duplica
+                if existente_eval.motivo_revision == "RESUELTO_HUMANO":  # lo que decidió la bandeja no se pisa
+                    for k in ("id_docente", "id_tiempo", "requiere_revision", "motivo_revision"):
+                        valores.pop(k)
+                for k, v in valores.items():
+                    setattr(existente_eval, k, v)
+                hecho_eval = existente_eval
+            else:
+                hecho_eval = FactEvaluacionDocente(clave_respuesta=clave, **valores)
+                self.db.add(hecho_eval)
             self.db.flush()
             return {
                 "tipo": "evaluacion_docente",
                 "status": "loaded",
-                "id_hecho": nuevo_eval.id_hecho_eval,
+                "id_hecho": hecho_eval.id_hecho_eval,
                 "id_docente": id_doc_eval,
-                "puntuacion": puntuacion
+                "puntuacion": puntuacion,
+                "escala_max": escala_max,
+            }
+
+        # 3d''. Ruteo CONVENIO / TECHO -> FactTechoConvenio (institución cliente canónica)
+        # Por contenido de la fila, no por cómo se clasificó el documento (BD Techos puede llegar como MARKETING)
+        if resoluciones.get("techo_convenio"):
+            return self._cargar_techo_convenio(resoluciones, nombre_modulo, nombre_programa, pos_code, doc_id,
+                                               institucion, id_tiempo, calidad)
+
+        # 3d'. Ruteo COSTO POR PROGRAMA -> FactCostoPrograma (egreso/ingreso/rentabilidad de un POS)
+        if resoluciones.get("costo_programa"):
+            if not pos_code:
+                return {"tipo": "costo_programa", "status": "staged", "motivo": "Fila de costos sin POS"}
+            id_mod_costo = self.resolver_o_crear_modulo(
+                nombre_modulo or pos_code, pos_code=pos_code, doc_id=doc_id, institucion=institucion,
+                programa=nombre_programa,
+            )
+            motivo_costo = resoluciones.get("motivo_costo")
+            valores = {
+                k: (float(resoluciones[k]) if resoluciones.get(k) is not None else None)
+                for k in ("egreso_anterior", "egreso_real", "ingreso", "rentabilidad")
+            }
+            hecho_costo = self.db.query(FactCostoPrograma).filter(FactCostoPrograma.id_modulo == id_mod_costo).first()
+            if hecho_costo is None:
+                hecho_costo = FactCostoPrograma(id_modulo=id_mod_costo)
+                self.db.add(hecho_costo)
+            for k, v in valores.items():  # recargar el libro actualiza, no duplica
+                setattr(hecho_costo, k, v)
+            hecho_costo.id_documento = doc_id
+            # Los costos por POS no tienen fecha: no se marca revisión por falta de id_tiempo
+            hecho_costo.requiere_revision = bool(motivo_costo) or bool(calidad.get("requiere_revision"))
+            hecho_costo.motivo_revision = (motivo_costo or "")[:300] or None
+            self.db.flush()
+            return {
+                "tipo": "costo_programa",
+                "status": "loaded",
+                "id_hecho": hecho_costo.id_hecho_costo,
+                "pos_code": pos_code,
+                **valores,
             }
 
         # 3d. Ruteo RENTABILIDAD -> FactRentabilidad
@@ -832,11 +1351,41 @@ class DWLoaderService:
             ).first()
 
             if existente_rent:
-                # Misma categoría y mes: el valor nuevo reemplaza al anterior (recargar el libro no duplica montos)
+                # Misma categoría y mes: el valor nuevo reemplaza al anterior (recargar el libro no duplica montos).
+                # Si otra fuente ya había cargado otra cifra para ese mes, queda registrado para revisión.
+                # Precedencia: una fuente de menor prioridad no reemplaza la cifra de una de mayor prioridad.
+                prio_nueva = self._prioridad_fuente(self._nombre_documento(doc_id))
+                prio_previa = self._prioridad_fuente(self._nombre_documento(existente_rent.id_documento))
+                cede = prio_nueva < prio_previa
+                for campo, nuevo in (("monto_ejecutado", m_ejec), ("monto_meta", m_meta)):
+                    previo = getattr(existente_rent, campo)
+                    if nuevo == 0 and previo not in (None, 0):
+                        # Un 0 de otra fuente es un mes aún no ejecutado, no una cifra: no pisa el monto real
+                        if campo == "monto_ejecutado":
+                            m_ejec = None
+                        else:
+                            m_meta = None
+                        nuevo = None
+                    if nuevo is not None and previo not in (None, 0) and abs(float(previo) - nuevo) > max(1.0, 0.01 * abs(float(previo))):
+                        self.db.add(LogInconsistencia(
+                            id_documento=doc_id,
+                            campo_afectado=f"fact_rentabilidad.{campo}",
+                            valor_recibido=str(nuevo),
+                            valor_esperado=str(previo),
+                            tipo_regla="CONFLICTO_FUENTES",
+                            severidad="MEDIA",
+                            estado_resolucion="PENDIENTE",
+                            descripcion=(f"{cat_nom} id_tiempo={id_tiempo}: se conserva {previo}; la fuente de menor precedencia trae {nuevo}" if cede
+                                         else f"{cat_nom} id_tiempo={id_tiempo}: la fuente nueva reemplaza {previo} por {nuevo}"),
+                        ))
+                if cede:
+                    m_ejec = m_meta = None  # la cifra vigente viene de la fuente de referencia
                 if m_ejec is not None:
                     existente_rent.monto_ejecutado = m_ejec
                 if m_meta is not None:
                     existente_rent.monto_meta = m_meta
+                if (m_ejec is not None or m_meta is not None) and doc_id:
+                    existente_rent.id_documento = doc_id
                 self.db.flush()
                 return {
                     "tipo": "rentabilidad",
@@ -850,8 +1399,9 @@ class DWLoaderService:
                     id_modulo=id_mod_rent,
                     id_tiempo=id_tiempo,
                     id_categoria=id_cat,
-                    monto_ejecutado=m_ejec or 0.0,
-                    monto_meta=m_meta or 0.0
+                    monto_ejecutado=m_ejec,  # mes solo con meta (2026): ejecutado vacío, no 0 inventado
+                    monto_meta=m_meta,
+                    id_documento=doc_id,
                 )
                 self.db.add(nuevo_rent)
                 self.db.flush()
@@ -911,6 +1461,10 @@ class DWLoaderService:
                     "inscritos": inscritos
                 }
 
+        # 3f'. Asignación docente-módulo (hoja MODULOS) -> dim_modulo + bridge_modulo_docente
+        if resoluciones.get("asignacion_docente"):
+            return self._cargar_asignacion_docente(resoluciones, nombre_docente, pos_code, doc_id, institucion)
+
         # 3f. Ruteo ACTA / MOODLE -> FactRendimientoAcademico
         id_doc = self.resolver_o_crear_docente(nombre_docente, doc_id=doc_id)
         id_mod = self.resolver_o_crear_modulo(
@@ -928,6 +1482,8 @@ class DWLoaderService:
         if not id_mod:
             id_mod = self.resolver_o_crear_modulo("Módulo General", pos_code="MOD-GEN", institucion=institucion)
             requiere_rev = True  # sin módulo identificado
+        if not id_doc:
+            id_doc = self._docente_unico_del_modulo(id_mod)  # el acta no nombra al docente; la hoja MODULOS sí
 
         nota_raw = resoluciones.get("nota_final")
         if resoluciones.get("nota_ya_normalizada"):
@@ -936,8 +1492,8 @@ class DWLoaderService:
             nota = normalizar_nota_base_100(nota_raw, tipo_escala)
         if nota is not None and not (0.0 <= float(nota) <= 100.0):
             nota = None  # no es una nota en base 100 (desbordaba numeric(5,2) y abortaba toda la consolidación)
-        if nota is None:
-            requiere_rev = True  # fila sin nota: queda null, nunca un valor de relleno
+        if nota is None and not resoluciones.get("sin_nota_por_acta"):
+            requiere_rev = True  # fila sin nota: queda null, nunca un valor de relleno (el acta sin notas con estado válido no es un error)
 
         def _pct_valido(v):
             try:
@@ -947,7 +1503,14 @@ class DWLoaderService:
 
         asistencia = _pct_valido(resoluciones.get("asistencia_pct"))
         incumplimiento = _pct_valido(resoluciones.get("incumplimiento_actividades_pct")) or 0.00
-        estado_aca = "Aprobado" if (nota is not None and float(nota) >= NOTA_APROBACION) else "Reprobado" if nota is not None else "En Curso"
+        # El estado del acta (Participó, Deserción, En curso…) manda; solo sin estado en la fuente se deduce de la nota
+        estado_aca = resoluciones.get("estado_academico") or (
+            "Aprobado" if (nota is not None and float(nota) >= NOTA_APROBACION) else "Reprobado" if nota is not None else "En curso"
+        )
+        estado_tut = resoluciones.get("estado_tutoria")
+        estado_arca = resoluciones.get("estado_arca")
+        if resoluciones.get("estado_motivo"):
+            requiere_rev = True  # estado fuera de catálogo o combinación no admitida por CRITERIOS
         tipo_alerta_aca = (
             "RIESGO_CRITICO" if (nota is not None and float(nota) < 51.0)
             else "RIESGO_ACADEMICO" if (nota is not None and float(nota) <= 70.0)
@@ -964,9 +1527,11 @@ class DWLoaderService:
             existente.asistencia_pct = asistencia
             existente.incumplimiento_actividades_pct = incumplimiento
             existente.nivel_confianza_ia = confianza_ia
-            existente.requiere_revision = requiere_rev or (fk_estado_est == "C")
+            existente.requiere_revision = requiere_rev
             existente.fk_estado = fk_estado_est
             existente.estado_academico = estado_aca
+            existente.estado_tutoria = estado_tut
+            existente.estado_arca = estado_arca
             existente.tipo_alerta = tipo_alerta_aca
             if id_doc:
                 existente.id_docente = id_doc
@@ -985,9 +1550,11 @@ class DWLoaderService:
                 asistencia_pct=asistencia,
                 incumplimiento_actividades_pct=incumplimiento,
                 nivel_confianza_ia=confianza_ia,
-                requiere_revision=requiere_rev or (fk_estado_est == "C"),
+                requiere_revision=requiere_rev,
                 fk_estado=fk_estado_est,
                 estado_academico=estado_aca,
+                estado_tutoria=estado_tut,
+                estado_arca=estado_arca,
                 tipo_alerta=tipo_alerta_aca
             )
             self.db.add(nuevo_hecho)
@@ -1003,6 +1570,8 @@ class DWLoaderService:
             "id_docente": id_doc,
             "nota_normalizada": nota,
             "tipo_alerta": tipo_alerta_aca,
+            "estado_academico": estado_aca,
+            "estado_motivo": resoluciones.get("estado_motivo"),
             "fk_estado": fk_estado_est
         }
 

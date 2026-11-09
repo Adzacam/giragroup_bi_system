@@ -76,12 +76,20 @@ class TestSeedCatalogosSQL:
         with open(RUTA_SEED, "r", encoding="utf-8") as f:
             contenido = f.read()
 
-        categorias_esperadas = [
-            "MATRICULA", "CUOTA_MENSUAL", "PAGO_AL_CONTADO", "CERTIFICACION",
-            "HONORARIOS_DOCENTES", "MARKETING_DIGITAL", "PLATAFORMAS_TIC", "ADMINISTRATIVO"
-        ]
-        for cat in categorias_esperadas:
+        # Categorías reales de 'EJECUTADO VS META.xlsx' (columna CATEGORIA)
+        for cat in ("PROGRAMAS", "TECHOS_CERRADOS"):
             assert f"'{cat}'" in contenido, f"Categoría financiera {cat} no sembrada"
+        # Categorías que no existen en ninguna fuente no deben sembrarse
+        for inventada in ("MARKETING_DIGITAL", "PLATAFORMAS_TIC", "CERTIFICACION"):
+            assert f"'{inventada}'" not in contenido, f"Categoría sin fuente sembrada: {inventada}"
+
+    def test_metas_sin_ejecutado_ni_pii_docente(self):
+        with open(RUTA_SEED, "r", encoding="utf-8") as f:
+            contenido = f.read()
+        # Lo ejecutado llega por ingesta; el catálogo solo guarda metas planificadas
+        for linea in contenido.splitlines():
+            if linea.startswith("INSERT INTO public.ref_metas_gestion"):
+                assert "monto_ejecutado = NULL" in linea and ", NULL, " in linea
 
     def test_metas_gestion_presentes(self):
         with open(RUTA_SEED, "r", encoding="utf-8") as f:
@@ -98,11 +106,9 @@ class TestSeedCatalogosSQL:
             contenido = f.read()
 
         n_programas = len(re.findall(r"INSERT INTO public\.cat_programa", contenido))
-        n_docentes = len(re.findall(r"INSERT INTO public\.cat_docente", contenido))
         n_modulos = len(re.findall(r"INSERT INTO public\.cat_modulo", contenido))
 
         assert n_programas >= 700, f"Esperados >= 700 programas, encontrados: {n_programas}"
-        assert n_docentes >= 700, f"Esperados >= 700 docentes, encontrados: {n_docentes}"
         assert n_modulos >= 1500, f"Esperados >= 1500 módulos, encontrados: {n_modulos}"
 
 
@@ -132,7 +138,7 @@ class TestStagingTableContract:
             INSERT INTO stg_entidad_no_resuelta 
             (tipo_entidad, texto_original, mejor_match_cat, score_similitud, archivo_origen)
             VALUES (?, ?, ?, ?, ?)
-        """, ("docente", "Marcos Jimenez G.", "Lopez Diana Lucia Espinoza", 0.8125, "actas_2025.xlsx"))
+        """, ("docente", "Marcos Jimenez G.", "Ugarte Monica Ivan Carlos", 0.8125, "actas_2025.xlsx"))
         conn.commit()
 
         # Consulta y verificación

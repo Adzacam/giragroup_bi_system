@@ -17,7 +17,7 @@ def padron_tipo_inscritos(tmp_path):
     pd.DataFrame({
         "NUMEROPROYECTO": ["POS-4800", "POS-5361"],
         "NOMBRE DEL PROGRAMA": ["CURSO EN ATENCIÓN AL CLIENTE", "DIPLOMADO EN FINANZAS CORPORATIVAS"],
-        "CI": ["7067367", "9508855"],
+        "CI": ["7836800", "6584874"],
         "NOMBRES": ["Nataly", "Vivian Scarlet"],
         "PATERNO": ["Caero", "Bustillo"],
         "MATERNO": ["Foronda", "Barrientos"],
@@ -28,14 +28,14 @@ def padron_tipo_inscritos(tmp_path):
 def test_padron_usa_nombre_del_inscrito_y_no_el_programa(padron_tipo_inscritos):
     fk = FKResolver(padron_tipo_inscritos)
     originales = set(fk.nombres_originales.values())
-    assert originales == {"Tania Velasco Rocio", "Rocio Blanco Rocio Oscar"}
+    assert originales == {"Claudia Mendoza Apaza", "Morales Gustavo Javier Salinas"}
     assert not any("DIPLOMADO" in n.upper() or "CURSO" in n.upper() for n in originales)
 
 
 def test_sin_ci_se_rescata_por_nombre_en_estado_b(padron_tipo_inscritos):
-    res = FKResolver(padron_tipo_inscritos).resolver_estudiante(nombre="TANIA VELASCO ROCIO", ci_candidato=None)
+    res = FKResolver(padron_tipo_inscritos).resolver_estudiante(nombre="CLAUDIA MENDOZA APAZA", ci_candidato=None)
     assert res["fk_estado"] == "B"
-    assert res["ci"] == "7067367"
+    assert res["ci"] == "7836800"
 
 
 def test_padron_con_nombre_completo_sigue_funcionando(tmp_path):

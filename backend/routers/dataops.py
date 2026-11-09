@@ -1,6 +1,6 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, UploadFile, File, Form, Query, HTTPException, status, Request
 from sqlalchemy.orm import Session
-from sqlalchemy import func, or_
+from sqlalchemy import func, or_, text
 from typing import Optional, List, Dict, Any, Tuple, Union
 import os
 import math
@@ -9,6 +9,7 @@ import logging
 import json
 import re
 import threading
+import time
 import unicodedata
 import urllib.request
 import urllib.error
@@ -26,6 +27,7 @@ os.makedirs(LANDING_DIR, exist_ok=True)
 UPLOAD_DIR = LANDING_DIR
 
 from core.database import SessionLocal, get_db
+from services import tareas_dataops, cache_lectura
 from core.security import require_roles, get_current_user
 from models.user import User
 from models.lote import Lote
@@ -68,12 +70,21 @@ from services.extraccion_por_encabezado import (
     es_encabezado_metadato_pos,
     fecha_de_fila,
     registros_academicos,
+    registros_evaluacion,
     motivo_fila_sin_entidad,
     registros_rentabilidad,
+    registros_costo_programa,
+    registros_asignacion_docente,
+    registros_techo_convenio,
+    factores_escala_por_programa,
+    normalizar_encabezado,
 )
 from services.sugerencia_hitl import es_sugerencia_un_clic, nombre_extraido, similitud_nombre_completo
-from services.revision_hechos import MOTIVO_HECHO, es_caso_hecho, items_hechos_en_revision, resolver_caso_hecho
+from services.cronometraje import ahora, registrar_aprobacion
+from services.bandeja_grupos import grupos_pendientes, ids_del_grupo, mapear_estado_grupo
+from services.revision_hechos import MOTIVO_HECHO, es_caso_hecho, items_hechos_en_revision, contar_hechos_en_revision, resolver_caso_hecho
 from pipeline.semantic.indice_confianza import BANDA_REVISION, BANDA_STAGING
+from pipeline.normalization.person_resolver import resolver_persona
 from services.dataops_evaluation_service import (
     strip_accents,
     fuzzy_score,
@@ -125,6 +136,8 @@ class ConfirmDwInsertRequest(BaseModel):
     accion: Optional[str] = None
     texto_editado: Optional[str] = None
     threshold: Optional[float] = UMBRAL_INDICE_REGISTRO_DEC
+    # Lotes grandes: la consolidación corre en segundo plano y la SPA sigue su avance (GET /tareas/{id})
+    en_segundo_plano: bool = False
 
 
 class BatchResolveRequest(BaseModel):
@@ -378,6 +391,8 @@ def upload_batch(
     )
     db.add(nuevo_lote)
     db.flush()
+    db.commit()  # el lote existe ya para el seguimiento de la ingesta desde otras páginas
+    tarea_ingesta = tareas_dataops.crear("INGESTA", nuevo_lote.id_lote, total=len(files))
 
     batch_landing_dir = os.path.join(LANDING_DIR, str(nuevo_lote.id_lote))
     os.makedirs(batch_landing_dir, exist_ok=True)
@@ -390,6 +405,7 @@ def upload_batch(
     docs_creados_ids: List[int] = []
 
     for idx, f in enumerate(files):
+        tareas_dataops.avanzar(tarea_ingesta, idx, forzar=True)
         raw_name = f.filename or f"archivo_{idx + 1}.xlsx"
         safe_name = IngestionService.sanitizar_nombre_archivo(raw_name)
 
@@ -587,6 +603,9 @@ def upload_batch(
     if not exitosos:
         nuevo_lote.estado = "CON_ERRORES"
     db.commit()
+    tareas_dataops.terminar(tarea_ingesta, {
+        "exitosos": len(exitosos), "fallidos": len(errores), "total_registros": total_registros,
+    })
 
     try:
         from models.log_pipeline import LogPipelineIngesta
@@ -907,40 +926,66 @@ def _memo_catalogo(tipo: str, catalogo: list) -> Dict[Any, Any]:
         return memo
 
 
-def _mejor_estudiante(cand: str, estudiantes: list) -> Tuple[Any, float, str]:
-    """Mejor estudiante para el texto (solo los que comparten una palabra válida), como el bucle original."""
-    memo = _memo_catalogo("estudiantes", estudiantes)
-    if ("mejor", cand) in memo:
-        return memo[("mejor", cand)]
-    indice = memo.get("indice")
-    if indice is None:
-        indice = {}
-        for pos, e in enumerate(estudiantes):
-            for t in set(strip_accents(e.nombre_completo).lower().split()):
-                if len(t) >= 3 and t not in _STOP_TOKENS_EST:
-                    indice.setdefault(t, []).append(pos)
-        memo["indice"] = indice
-    tokens_cand = {t for t in strip_accents(cand).lower().split() if len(t) >= 3 and t not in _STOP_TOKENS_EST}
-    mejor = (None, 0.0, "None")
-    for pos in sorted({p for t in tokens_cand for p in indice.get(t, ())}):  # mismo orden que el catálogo
-        e = estudiantes[pos]
-        score, algo = fuzzy_score(cand, e.nombre_completo)
-        if score > mejor[1]:
-            mejor = (e, score, algo)
-    memo[("mejor", cand)] = mejor
-    return mejor
+def _docentes_con_contexto(db) -> list:
+    """dim_docente + módulos/programas asignados (bridge_modulo_docente) como contexto para filtrar candidatos."""
+    docentes = db.query(DimDocente).all()
+    try:
+        filas = db.execute(text(
+            "SELECT b.id_docente, m.nombre_modulo, m.programa FROM bridge_modulo_docente b "
+            "JOIN dim_modulo m ON m.id_modulo = b.id_modulo"
+        )).fetchall()
+    except Exception:
+        filas = []
+    ctx: Dict[int, set] = {}
+    for id_d, mod, prog in filas:
+        ctx.setdefault(id_d, set()).update(x for x in (mod, prog) if x)
+    for d in docentes:
+        d._contextos = sorted(ctx.get(d.id_docente, ()))
+    return docentes
 
 
-def _mejor_docente(cand: str, docentes: list) -> Tuple[Any, float, str]:
-    memo = _memo_catalogo("docentes", docentes)
-    if ("mejor", cand) not in memo:
-        mejor = (None, 0.0, "None")
-        for d in docentes:
-            score, algo = fuzzy_score(cand, d.nombre_completo)
-            if score > mejor[1]:
-                mejor = (d, score, algo)
-        memo[("mejor", cand)] = mejor
-    return memo[("mejor", cand)]
+def _personas_memo(tipo: str, catalogo: list, memo: dict) -> list:
+    """Adapta los objetos ORM de dim_estudiante / dim_docente al formato de person_resolver (una vez por catálogo)."""
+    if "personas" not in memo:
+        if tipo == "estudiantes":
+            memo["personas"] = [
+                {"id": e.id_estudiante, "nombre": e.nombre_completo,
+                 "ci": getattr(e, "ci_numero", None) or getattr(e, "ci", None),
+                 "contextos": [getattr(e, "programa_origen", None)] if getattr(e, "programa_origen", None) else []}
+                for e in catalogo
+            ]
+        else:
+            memo["personas"] = [
+                {"id": d.id_docente, "nombre": d.nombre_completo, "ci": None,
+                 "contextos": list(getattr(d, "_contextos", None) or [])}
+                for d in catalogo
+            ]
+        memo["por_id"] = {p["id"]: o for p, o in zip(memo["personas"], catalogo)}
+    return memo["personas"]
+
+
+def _resolver_persona_cascada(tipo: str, cand: str, catalogo: list, ci: Optional[str], contexto: tuple) -> Tuple[Any, float, str]:
+    """Cascada sin cat_docente: (a) CI exacta -> dim; (b) RapidFuzz en la dim con filtro programa/módulo y apellido; (c) None -> HITL."""
+    memo = _memo_catalogo(tipo, catalogo)
+    clave = ("persona", cand, ci, contexto)
+    if clave in memo:
+        return memo[clave]
+    personas = _personas_memo(tipo, catalogo, memo)
+    res = resolver_persona(cand, ci, personas, contexto=contexto)
+    if res is None:
+        memo[clave] = (None, 0.0, "None")
+    else:
+        algo = "CI Exact Match" if res["fuente"] == "CI_EXACTA" else "RapidFuzz Fuzzy (apellido + programa/módulo)"
+        memo[clave] = (memo["por_id"][res["id"]], round(res["score"] * 100.0, 1), algo)
+    return memo[clave]
+
+
+def _mejor_estudiante(cand: str, estudiantes: list, ci: Optional[str] = None, contexto: tuple = ()) -> Tuple[Any, float, str]:
+    return _resolver_persona_cascada("estudiantes", cand, estudiantes, ci, contexto)
+
+
+def _mejor_docente(cand: str, docentes: list, contexto: tuple = ()) -> Tuple[Any, float, str]:
+    return _resolver_persona_cascada("docentes", cand, docentes, None, contexto)
 
 
 def _mejor_modulo(cand: str, modulos: list) -> Tuple[Any, float, str]:
@@ -1045,11 +1090,18 @@ def extract_entities_from_line(
             if not any(w in nm_clean for w in NON_PERSON_WORDS):
                 est_cands.append(nm)
 
+    # Contexto del propio registro (programa / módulo) para filtrar candidatos, y CI para la resolución exacta
+    contexto_reg = tuple(
+        labeled_data[strip_accents(k).upper()] for k in ("PROGRAMA", "MODULO", "MÓDULO", "NOMBRE PROGRAMA", "NOMBRE_PROGRAMA", "NOMBRE MODULO")
+        if labeled_data.get(strip_accents(k).upper())
+    )
+    ci_previo = next((labeled_data[k] for k in ("CI", "C.I.", "IDNUMBER", "CARNET", "DOCUMENTO", "DOC_IDENTIDAD/CI",
+                                                "CI_ESTUDIANTE", "CEDULA DE IDENTIDAD") if labeled_data.get(k)), None)
     best_est, best_est_score, best_est_algo, est_token = None, 0.0, "None", ""
     if est_cands:
         est_token = est_cands[0]
         for cand in est_cands:
-            e, score, algo = _mejor_estudiante(cand, estudiantes)
+            e, score, algo = _mejor_estudiante(cand, estudiantes, ci_previo, contexto_reg)
             if e is not None and score > best_est_score:
                 best_est_score = score
                 best_est_algo = algo
@@ -1079,6 +1131,7 @@ def extract_entities_from_line(
             "ci": getattr(best_est, "codigo_estudiante", None) or f"{best_est.id_estudiante}",
             "fuzzScore": round(best_est_score, 1),
             "algorithm": best_est_algo,
+            "fuente_resolucion": "CI_EXACTA" if "CI Exact" in best_est_algo else "FUZZY",
             "es_nuevo_perfil": False,
         })
     elif est_token:
@@ -1097,6 +1150,7 @@ def extract_entities_from_line(
             "ci": None,
             "fuzzScore": 0.0,
             "algorithm": "Sin coincidencia en catálogo (Perfil Nuevo)",
+            "fuente_resolucion": "BETO",
             "es_nuevo_perfil": True,
         })
 
@@ -1130,6 +1184,7 @@ def extract_entities_from_line(
                 "canonicalId": "CI_DUDOSA",
                 "fuzzScore": 68.0,
                 "algorithm": "Regex Validation Failed (Sufijo ?)",
+                "fuente_resolucion": "REGEX",
             })
         else:
             entities.append({
@@ -1144,6 +1199,7 @@ def extract_entities_from_line(
                 "canonicalId": getattr(best_est, "codigo_estudiante", "EST-CI") if best_est else "EST-CI",
                 "fuzzScore": 100.0,
                 "algorithm": "Regex CI Exact Format",
+                "fuente_resolucion": "CI_EXACTA",
             })
     else:
         entities.append({
@@ -1158,6 +1214,7 @@ def extract_entities_from_line(
             "canonicalId": "CI_NO_PROVISTO",
             "fuzzScore": 85.0,
             "algorithm": "Identificación por Nombre / TEMP-ID",
+            "fuente_resolucion": "REGEX",
         })
 
     # 3. DOCENTE (etiqueta CoNLL PER con marcador/título + Catálogo Maestro)
@@ -1192,7 +1249,7 @@ def extract_entities_from_line(
     if doc_cands:
         doc_token = doc_cands[0]
         for cand in doc_cands:
-            d, score, algo = _mejor_docente(cand, docentes)
+            d, score, algo = _mejor_docente(cand, docentes, contexto_reg)
             if d is not None and score > best_doc_score:
                 best_doc_score = score
                 best_doc_algo = algo
@@ -1232,6 +1289,7 @@ def extract_entities_from_line(
             "canonicalId": f"DOC-{best_doc.id_docente}",
             "fuzzScore": round(best_doc_score, 1),
             "algorithm": best_doc_algo,
+            "fuente_resolucion": "FUZZY" if "Fuzzy" in best_doc_algo else "ENCABEZADO",
             "es_nuevo_perfil": False,
         })
     elif doc_token or doc_cands:
@@ -1250,6 +1308,7 @@ def extract_entities_from_line(
             "canonicalId": "NO_CATALOGADO",
             "fuzzScore": 0.0,
             "algorithm": "Sin coincidencia en catálogo (Perfil Nuevo en Catálogo de Docentes)",
+            "fuente_resolucion": "BETO",
             "es_nuevo_perfil": True,
         })
 
@@ -1307,6 +1366,7 @@ def extract_entities_from_line(
             "canonicalId": best_mod.pos_code or f"MOD-{best_mod.id_modulo}",
             "fuzzScore": round(best_mod_score, 1),
             "algorithm": best_mod_algo,
+            "fuente_resolucion": "FUZZY" if "Fuzzy" in best_mod_algo else "ENCABEZADO",
             "es_nuevo_perfil": False,
         })
     elif mod_token or mod_cands:
@@ -1325,6 +1385,7 @@ def extract_entities_from_line(
             "canonicalId": "NO_CATALOGADO",
             "fuzzScore": 0.0,
             "algorithm": "Sin coincidencia en catálogo (Perfil Nuevo en Catálogo de Módulos)",
+            "fuente_resolucion": "BETO",
             "es_nuevo_perfil": True,
         })
 
@@ -1376,6 +1437,7 @@ def extract_entities_from_line(
             "canonicalId": "CONCEPTO-GEN",
             "fuzzScore": 92.0,
             "algorithm": "Token Sort Similarity",
+            "fuente_resolucion": "FUZZY",
         })
 
     if monto_val:
@@ -1396,6 +1458,7 @@ def extract_entities_from_line(
                 "cuotasImpagas": int(re.search(r"[0-9]+", str(cuotas_impagas_val)).group(0)) if (cuotas_impagas_val and re.search(r"[0-9]+", str(cuotas_impagas_val))) else 0,
                 "fuzzScore": 100.0,
                 "algorithm": "Regex Currency Format",
+                "fuente_resolucion": "REGEX",
             })
         except Exception:
             pass
@@ -1422,6 +1485,7 @@ def extract_entities_from_line(
             "betoConfidence": 0.940,
             "catalogTable": "Catálogo de Programas",
             "matchedCanonical": str(prog_token),
+            "fuente_resolucion": "ENCABEZADO" if (labeled_data and any(k in labeled_data for k in ["PROGRAMA", "CARRERA", "POS", "DIPLOMADO"])) else "REGEX",
             "canonicalId": "PROG-ADM",
             "fuzzScore": 92.0,
             "algorithm": "Token Pattern Matching",
@@ -1493,6 +1557,7 @@ def extract_entities_from_line(
                 ),
                 "fuzzScore": 100.0 if not grade_invalida else 50.0,
                 "algorithm": "Explicit Scale Declared" if not grade_invalida else "Unspecified Scale Error",
+                "fuente_resolucion": "ENCABEZADO" if (labeled_data and any(k in labeled_data for k in ["NOTA", "CALIFICACION", "PUNTAJE"])) else "REGEX",
             })
 
     # 7. ASISTENCIA / INASISTENCIA (Umbral de Abandono)
@@ -1540,6 +1605,7 @@ def extract_entities_from_line(
                 "canonicalId": "ASIST_ALERTA_ABANDONO" if alerta_des else "ASIST_OK",
                 "fuzzScore": 100.0,
                 "algorithm": "Regex Attendance Pattern",
+                "fuente_resolucion": "ENCABEZADO" if (labeled_data and any(k in labeled_data for k in ["ASISTENCIA", "ASIST", "INASISTENCIA"])) else "REGEX",
             })
         except Exception:
             pass
@@ -1557,6 +1623,7 @@ def extract_entities_from_line(
             "canonicalId": "RAW-01",
             "fuzzScore": 85.0,
             "algorithm": "Raw Token Parser",
+            "fuente_resolucion": "REGEX",
         })
 
     # ─── CÁLCULO DEL ÍNDICE DEL REGISTRO & COMPUERTAS DETERMINISTAS (#3, #6) ───
@@ -1708,10 +1775,27 @@ def _serializar_archivos_lote(db: Session, docs_lote: List[DimOrigenDocumental])
     return salida
 
 
+def _cerrar_transaccion_lectura(db: Session) -> None:
+    """
+    Termina la transacción de lectura sin descartar los objetos ya cargados. El análisis de BETO pasa minutos
+    calculando en Python: con la transacción abierta ('idle in transaction') bloqueaba TRUNCATE, ALTER y
+    cualquier operación que pida un lock exclusivo sobre staging o las dimensiones. Los objetos siguen
+    utilizables y una escritura posterior abre una transacción nueva.
+    """
+    previo = db.expire_on_commit
+    db.expire_on_commit = False
+    try:
+        db.commit()
+    finally:
+        db.expire_on_commit = previo
+
+
 def _evaluar_documentos_lote(
     db: Session,
     docs: List[DimOrigenDocumental],
     persistir_staging: bool = True,
+    tarea_id: Optional[int] = None,
+    aplicar_resoluciones: bool = True,
 ) -> Dict[str, Any]:
     """
     Evalúa todas las tuplas de los documentos indicados, actualiza `staging_registros_crudos`
@@ -1734,7 +1818,7 @@ def _evaluar_documentos_lote(
         }
 
     estudiantes = db.query(DimEstudiante).filter(DimEstudiante.deprecado == False).all()
-    docentes = db.query(DimDocente).all()
+    docentes = _docentes_con_contexto(db)
     modulos = db.query(DimModulo).all()
 
     doc_map = {d.id_documento: d for d in docs}
@@ -1756,7 +1840,11 @@ def _evaluar_documentos_lote(
         .filter(StagingEntidadNoResuelta.id_documento.in_(doc_ids))
         .all()
     )
+    _cerrar_transaccion_lectura(db)  # lo que sigue es cálculo en memoria (minutos en lotes grandes)
+
     hitl_map: Dict[Tuple[int, str], StagingEntidadNoResuelta] = {}
+    if not aplicar_resoluciones:
+        hitl_records = []  # lectura base: las resoluciones se superponen al leer (_superponer_resoluciones)
     for h in hitl_records:
         if h.registro_origen_id and h.texto_original:
             hitl_map[(h.registro_origen_id, h.texto_original)] = h
@@ -1769,6 +1857,9 @@ def _evaluar_documentos_lote(
     inc_count = 0
     total_entidades = 0
     suma_indices = 0
+    lineas_hechas = 0
+    tareas_dataops.avanzar(tarea_id, 0, sum(len([l for l in (s_reg.texto_plano or "").splitlines() if l.strip()])
+                                            for s_reg in stg_records), forzar=True)
 
     for stg in stg_records:
         orig_doc = doc_map.get(stg.id_documento)
@@ -1790,6 +1881,8 @@ def _evaluar_documentos_lote(
         bloque_requiere_rev = False
 
         for line_idx, line in enumerate(lines):
+            lineas_hechas += 1
+            tareas_dataops.avanzar(tarea_id, lineas_hechas)
             ents, score, req_rev = extract_entities_from_line(
                 line,
                 estudiantes,
@@ -2010,7 +2103,9 @@ def _evaluar_documentos_lote(
                 "ci_enmascarado": ci_masked,
                 "modulo": (ent_mod.get("matchedCanonical") or ent_mod.get("token")) if ent_mod else (ent_con.get("token") if ent_con else "No detectado"),
                 "nota_original": ent_cal.get("notaOriginal") if ent_cal else None,
-                "nota_normalizada": ent_cal.get("matchedCanonical") if ent_cal else (ent_mon.get("matchedCanonical") if ent_mon else "—"),
+                # Nota sólo de una calificación; el monto va aparte (antes la bandeja mostraba 'Nota: Bs. 135/100')
+                "nota_normalizada": (ent_cal.get("notaNormalizada") or ent_cal.get("matchedCanonical")) if ent_cal else None,
+                "monto": ent_mon.get("matchedCanonical") if ent_mon else None,
                 "area": area_reg,
                 "en_calidad": en_calidad,
                 "es_nuevo_catalogo": es_nuevo_cat,
@@ -2224,14 +2319,42 @@ def _evaluar_documentos_lote(
 
 
 def _evaluar_lote_en_segundo_plano(doc_ids: List[int], id_lote: Optional[int]) -> None:
-    """Evaluación post-ingesta con su propia sesión (la del request ya se cerró al responder)."""
+    """
+    Evaluación post-ingesta con su propia sesión (la del request ya se cerró al responder). Registra su avance
+    (LECTURA_BETO), deja el resultado en la caché de disco para que el paso ③ abra al instante desde cualquier
+    worker y avisa cuando el lote está listo para revisar.
+    """
     db_bg = SessionLocal()
+    tarea_id = tareas_dataops.crear("LECTURA_BETO", id_lote)
     try:
         docs = db_bg.query(DimOrigenDocumental).filter(DimOrigenDocumental.id_documento.in_(doc_ids)).all()
-        if docs:
-            _evaluar_documentos_lote(db_bg, docs, persistir_staging=True)
+        if not docs:
+            tareas_dataops.terminar(tarea_id, {})
+            return
+        res = _evaluar_documentos_lote(db_bg, docs, persistir_staging=True, tarea_id=tarea_id)
+        # Tras persistir sólo se agregan casos sin resolver, que no cambian la lectura: el mismo resultado sirve
+        # como lectura del lote con su huella nueva
+        ids = sorted(d.id_documento for d in docs)
+        clave = ("evaluacion_lectura", tuple(ids), _huella_evaluacion(db_bg, ids))
+        cache_lectura.guardar(clave, res)
+        tareas_dataops.terminar(tarea_id, {"total_tuplas": res.get("totalTuplas")})
+        try:
+            NotificationService.create_notification(
+                db=db_bg,
+                title=f"Lote #{id_lote} listo para revisar",
+                message=(f"BETO terminó de analizar {res.get('totalTuplas', 0)} registros: "
+                         f"{res.get('autoCount', 0)} automáticos, {res.get('auditCount', 0)} a revisión y "
+                         f"{res.get('inconsistenciasCount', 0)} con incidencias."),
+                category="DataOps",
+                severity="SUCCESS",
+                role_target="AUDITOR_CALIDAD",
+                link=f"/dataops/lote/{id_lote}/beto",
+            )
+        except Exception as e_notif:
+            logger.warning("No se pudo notificar el lote %s listo: %s", id_lote, e_notif)
     except Exception as e_eval_batch:
         logger.warning("No se pudo evaluar lote %s post-ingesta: %s", id_lote, e_eval_batch)
+        tareas_dataops.fallar(tarea_id, str(e_eval_batch))
     finally:
         db_bg.close()
 
@@ -2240,22 +2363,61 @@ TTL_EVALUACION_LECTURA_SEG = 1800
 
 
 def _huella_evaluacion(db: Session, doc_ids: List[int]) -> Tuple:
-    """Lo que cambia el resultado de evaluar: staging, casos resueltos y catálogos. Consulta barata."""
+    """
+    Lo que cambia la lectura de BETO de un lote: su staging (textos y bloques). Consulta barata.
+    Las resoluciones de la bandeja no entran: se superponen en cada lectura (_superponer_resoluciones), así
+    revisar un caso o consolidar al DW no obliga a releer el lote entero (minutos con 100 mil registros).
+    """
     stg = db.query(
         func.count(StagingRegistroCrudo.id), func.max(StagingRegistroCrudo.id)
     ).filter(StagingRegistroCrudo.id_documento.in_(doc_ids)).one()
-    hitl = db.query(
-        func.count(StagingEntidadNoResuelta.id_staging),
-        func.max(StagingEntidadNoResuelta.id_staging),
-        func.count(StagingEntidadNoResuelta.id_staging).filter(StagingEntidadNoResuelta.resuelto == True),  # noqa: E712
-        func.max(StagingEntidadNoResuelta.resuelto_en),
-    ).filter(StagingEntidadNoResuelta.id_documento.in_(doc_ids)).one()
-    catalogos = (
-        db.query(func.count(DimEstudiante.id_estudiante), func.max(DimEstudiante.id_estudiante)).one(),
-        db.query(func.count(DimModulo.id_modulo)).scalar(),
-        db.query(func.count(DimDocente.id_docente)).scalar(),
+    return ("v2",) + tuple(stg)
+
+
+def _superponer_resoluciones(db: Session, base: Dict[str, Any], doc_ids: List[int]) -> Dict[str, Any]:
+    """
+    Aplica a la lectura base los casos ya resueltos en la bandeja: aprobado -> AUTOMATICO (RESUELTO_HUMANO),
+    descartado -> INCONSISTENCIA. Misma regla que _evaluar_documentos_lote con exists_hitl.resuelto, pero en
+    memoria y sin volver a leer con BETO. Devuelve un resultado nuevo; la base cacheada no se modifica.
+    """
+    resueltos = (
+        db.query(StagingEntidadNoResuelta.registro_origen_id, StagingEntidadNoResuelta.texto_original,
+                 StagingEntidadNoResuelta.estado_resolucion, StagingEntidadNoResuelta.motivo)
+        .filter(StagingEntidadNoResuelta.id_documento.in_(doc_ids), StagingEntidadNoResuelta.resuelto == True)  # noqa: E712
+        .all()
     )
-    return tuple(stg), tuple(str(x) for x in hitl), catalogos
+    if not resueltos:
+        return base
+    mapa: Dict[Tuple[int, str], Tuple[str, Optional[str]]] = {}
+    for rid, texto, estado, motivo in resueltos:
+        if rid and texto:
+            mapa[(rid, texto)] = (estado or "RESUELTO_HUMANO", motivo)
+            mapa.setdefault((rid, texto[:250]), (estado or "RESUELTO_HUMANO", motivo))
+
+    detalles, auto_c, audit_c, inc_c = [], 0, 0, 0
+    for d in base.get("detalles", []):
+        r = mapa.get((d.get("stg_id"), d.get("raw_text"))) or mapa.get((d.get("stg_id"), (d.get("raw_text") or "")[:250]))
+        if r:
+            estado_res, motivo = r
+            d = dict(d)
+            descartado = estado_res == "DESCARTADO"
+            estado = "INCONSISTENCIA" if descartado else "AUTOMATICO"
+            d.update({
+                "estado": estado, "categoria_particion": estado, "estado_resolucion": estado_res,
+                "motivo": (motivo or "DESCARTADO") if descartado else "RESUELTO_HUMANO",
+            })
+            d["decision"] = {**(d.get("decision") or {}), "estado": estado, "motivo_codigo": d["motivo"],
+                             "motivo_llano": ("Registro descartado formalmente en auditoría humana." if descartado
+                                              else "Registro revisado y conciliado por auditor humano.")}
+            d["en_calidad"] = descartado or bool(d.get("es_nuevo_catalogo") or d.get("alerta_abandono"))
+        cat = d.get("categoria_particion")
+        auto_c += cat == "AUTOMATICO"
+        audit_c += cat == "REVISION"
+        inc_c += cat == "INCONSISTENCIA"
+        detalles.append(d)
+    auto_pct, audit_pct, inc_pct = calcular_porcentajes_mayor_residuo(auto_c, audit_c, inc_c)
+    return {**base, "detalles": detalles, "autoCount": auto_c, "auditCount": audit_c, "inconsistenciasCount": inc_c,
+            "autoPct": auto_pct, "auditPct": audit_pct, "inconsistenciasPct": inc_pct}
 
 
 def _evaluacion_lectura(db: Session, docs: List[DimOrigenDocumental]) -> Dict[str, Any]:
@@ -2267,8 +2429,45 @@ def _evaluacion_lectura(db: Session, docs: List[DimOrigenDocumental]) -> Dict[st
     if not doc_ids:
         return _evaluar_documentos_lote(db, docs, persistir_staging=False)
     clave = ("evaluacion_lectura", tuple(doc_ids), _huella_evaluacion(db, doc_ids))
-    return cache_consultas.obtener(clave, TTL_EVALUACION_LECTURA_SEG,
-                                   lambda: _evaluar_documentos_lote(db, docs, persistir_staging=False))
+
+    def _calcular_con_progreso():
+        _cerrar_transaccion_lectura(db)  # la espera o el cálculo pueden durar minutos
+        # Otro worker (o la evaluación post-ingesta) puede haberla dejado en disco
+        en_disco = cache_lectura.leer(clave)
+        if en_disco is not None:
+            return en_disco
+        id_lote = next((d.id_lote for d in docs if getattr(d, "id_lote", None)), None)
+        if id_lote:
+            previa = tareas_dataops.ultima(id_lote, "LECTURA_BETO")
+            if previa and previa["estado"] == "EN_CURSO":
+                # Ya se está calculando (tras la ingesta): se espera su resultado en vez de duplicar minutos de trabajo
+                for _ in range(1800):
+                    time.sleep(1)
+                    en_disco = cache_lectura.leer(clave)
+                    if en_disco is not None:
+                        return en_disco
+                    estado = tareas_dataops.obtener(previa["id"])
+                    if not estado or estado["estado"] != "EN_CURSO":
+                        break
+                # La evaluación post-ingesta agrega casos y cambia la huella: su resultado queda con la nueva
+                db.expire_all()
+                en_disco = cache_lectura.leer(("evaluacion_lectura", tuple(doc_ids), _huella_evaluacion(db, doc_ids)))
+                if en_disco is not None:
+                    return en_disco
+        # La primera lectura de un lote grande tarda minutos: se registra como tarea para que la SPA muestre avance
+        tarea_id = tareas_dataops.crear("LECTURA_BETO", id_lote)
+        try:
+            res = _evaluar_documentos_lote(db, docs, persistir_staging=False, tarea_id=tarea_id,
+                                           aplicar_resoluciones=False)
+        except Exception as e_lect:
+            tareas_dataops.fallar(tarea_id, str(e_lect))
+            raise
+        cache_lectura.guardar(clave, res)
+        tareas_dataops.terminar(tarea_id, {"total_tuplas": res.get("totalTuplas")})
+        return res
+
+    base = cache_consultas.obtener(clave, TTL_EVALUACION_LECTURA_SEG, _calcular_con_progreso)
+    return _superponer_resoluciones(db, base, doc_ids)
 
 
 @router.get("/lote/{id_lote}/resumen")
@@ -2778,6 +2977,17 @@ def get_lote_beto_reading(
         "sugerencias_catalogo_count": len([r for r in detalles_all if r.get("es_nuevo_catalogo")]),
     }
 
+    # El lote ya pasó por la consolidación si alguno de sus documentos tiene hechos en el DW:
+    # la SPA lo usa para marcar el paso ③ como hecho y destacar la bandeja ④ como siguiente acción
+    ids_docs = [d.id_documento for d in docs_lote]
+    consolidado = bool(ids_docs) and bool(db.execute(text("""
+        SELECT EXISTS (SELECT 1 FROM public.fact_rendimiento_academico WHERE id_documento = ANY(:ids))
+            OR EXISTS (SELECT 1 FROM public.fact_situacion_financiera WHERE id_documento = ANY(:ids))
+            OR EXISTS (SELECT 1 FROM public.fact_techo_convenio      WHERE id_documento = ANY(:ids))
+            OR EXISTS (SELECT 1 FROM public.fact_costo_programa      WHERE id_documento = ANY(:ids))
+    """), {"ids": ids_docs}).scalar())
+    resumen_ejecutivo["consolidado"] = consolidado
+
     archivos_tabs = _serializar_archivos_lote(db, docs_lote)
     return {
         "status": "success",
@@ -3165,7 +3375,7 @@ def infer_beto_text(payload: BetoInferRequest, db: Session = Depends(get_db)):
     t_infer_start = _time.perf_counter()
 
     estudiantes = db.query(DimEstudiante).filter(DimEstudiante.deprecado == False).all()
-    docentes = db.query(DimDocente).all()
+    docentes = _docentes_con_contexto(db)
     modulos = db.query(DimModulo).all()
 
     pipeline_service_data = None
@@ -3343,7 +3553,61 @@ def confirm_dw_insert(
             db=db,
             current_user=current_user,
         )
+    if not payload.en_segundo_plano:
+        return _consolidar(payload, db, current_user)
 
+    if payload.id_lote:
+        ingesta = tareas_dataops.ultima(payload.id_lote, "INGESTA")
+        if ingesta and ingesta["estado"] == "EN_CURSO":
+            raise HTTPException(status.HTTP_409_CONFLICT,
+                                detail={"mensaje": "La ingesta del lote todavía no termina: consolida cuando acabe.",
+                                        "tarea": ingesta})
+        previa = tareas_dataops.ultima(payload.id_lote, "CONSOLIDACION")
+        if previa and previa["estado"] == "EN_CURSO":
+            raise HTTPException(status.HTTP_409_CONFLICT,
+                                detail={"mensaje": "Ya hay una consolidación en curso para este lote.", "tarea": previa})
+    tarea_id = tareas_dataops.crear("CONSOLIDACION", payload.id_lote, usuario=current_user.username)
+    user_id = current_user.id
+
+    def _en_segundo_plano():
+        db_tarea = SessionLocal()
+        try:
+            usuario = db_tarea.query(User).filter(User.id == user_id).first()
+            resultado = _consolidar(payload, db_tarea, usuario, tarea_id=tarea_id)
+            tareas_dataops.terminar(tarea_id, resultado)
+        except Exception as e_tarea:
+            db_tarea.rollback()
+            logger.exception("Consolidación en segundo plano falló (tarea %s)", tarea_id)
+            tareas_dataops.fallar(tarea_id, getattr(e_tarea, "detail", None) or str(e_tarea))
+        finally:
+            db_tarea.close()
+
+    threading.Thread(target=_en_segundo_plano, name=f"consolidacion-{tarea_id}", daemon=True).start()
+    return {"status": "accepted", "tarea_id": tarea_id, "tarea": tareas_dataops.obtener(tarea_id)}
+
+
+@router.get("/tareas/{tarea_id}")
+def get_tarea(tarea_id: int, _: User = Depends(require_roles(["ADMIN", "AUDITOR_CALIDAD"]))):
+    tarea = tareas_dataops.obtener(tarea_id)
+    if not tarea:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"No existe la tarea {tarea_id}.")
+    return tarea
+
+
+@router.get("/tareas")
+def get_tareas_activas(_: User = Depends(get_current_user)):
+    """Tareas largas en curso (y las terminadas hace menos de 2 min) para el panel global de la SPA."""
+    return tareas_dataops.activas()
+
+
+@router.get("/lote/{id_lote}/tarea")
+def get_tarea_lote(id_lote: int, tipo: str = Query("CONSOLIDACION", pattern="^(INGESTA|CONSOLIDACION|LECTURA_BETO)$")):
+    """Última tarea del lote de ese tipo (en curso o terminada), o null."""
+    return tareas_dataops.ultima(id_lote, tipo)
+
+
+def _consolidar(payload: ConfirmDwInsertRequest, db: Session, current_user: Optional[User],
+                tarea_id: Optional[int] = None) -> Dict[str, Any]:
     dw = DWLoaderService(db)
     thresh = payload.threshold or UMBRAL_INDICE_REGISTRO_DEC
 
@@ -3365,7 +3629,7 @@ def confirm_dw_insert(
     stg_records = query.all()
 
     estudiantes = db.query(DimEstudiante).filter(DimEstudiante.deprecado == False).all()
-    docentes = db.query(DimDocente).all()
+    docentes = _docentes_con_contexto(db)
     modulos = db.query(DimModulo).all()
 
     inserted_academico = 0
@@ -3375,20 +3639,42 @@ def confirm_dw_insert(
     inserted_revision = 0
     descartados_ruido = 0
 
+    doc_ids_stg = {s.id_documento for s in stg_records if s.id_documento}
+    origenes_map = {
+        o.id_documento: o
+        for o in db.query(DimOrigenDocumental).filter(DimOrigenDocumental.id_documento.in_(doc_ids_stg)).all()
+    } if doc_ids_stg else {}
+
+    # Escala de notas por programa en cada archivo: un acta mezcla programas sobre 20 y sobre 100
+    filas_por_doc: Dict[Any, List[Dict[str, str]]] = {}
+    for s_reg in stg_records:
+        for l in (s_reg.texto_plano or "").splitlines():
+            if "MODULO" in normalizar_encabezado(l):
+                filas_por_doc.setdefault(s_reg.id_documento, []).append(
+                    campos_por_encabezado([c.strip() for c in l.split("|")]))
+    factores_por_doc = {
+        d: factores_escala_por_programa(filas, (origenes_map.get(d).tipo_escala if origenes_map.get(d) else None))
+        for d, filas in filas_por_doc.items()
+    }
+    total_lineas = sum(len([l for l in (s_reg.texto_plano or "").splitlines() if l.strip()]) for s_reg in stg_records)
+    # Avance en dos fases del mismo peso: índice de BETO de cada línea y carga al DW
+    lineas_hechas = 0
+    indexadas = [0]
+    tareas_dataops.avanzar(tarea_id, 0, total_lineas * 2, forzar=True)
+
+    def _al_indexar(n):
+        indexadas[0] += n
+        tareas_dataops.avanzar(tarea_id, indexadas[0] + lineas_hechas)
+
     for stg in stg_records:
-        orig_doc = (
-            db.query(DimOrigenDocumental)
-            .filter(DimOrigenDocumental.id_documento == stg.id_documento)
-            .first()
-            if stg.id_documento
-            else None
-        )
+        orig_doc = origenes_map.get(stg.id_documento) if stg.id_documento else None
         doc_fuente = (orig_doc.tipo_fuente if (orig_doc and orig_doc.tipo_fuente) else "ACTA").upper().strip()
         doc_escala = orig_doc.tipo_escala if orig_doc else "CENTESIMAL_100"
         if doc_fuente in ("COBRANZA", "ADMISION"):
             doc_escala = None
         elif not doc_escala:
             doc_escala = "CENTESIMAL_100"
+        factores_escala = factores_por_doc.get(stg.id_documento)
 
         institucion = (orig_doc.institucion if orig_doc else None) or "GiraGroup Posgrado"
 
@@ -3407,8 +3693,10 @@ def confirm_dw_insert(
         )
 
         # Índice final real (BETO local) por línea: >= 0.85 hecho, [0.60, 0.85) hecho en revisión, < 0.60 staging
-        indices_linea = obtener_indices(lines)
+        indices_linea = obtener_indices(lines, al_avanzar=_al_indexar)
         for line, indice in zip(lines, indices_linea):
+            lineas_hechas += 1
+            tareas_dataops.avanzar(tarea_id, indexadas[0] + lineas_hechas)
             campos_linea = campos_por_encabezado([c.strip() for c in line.split("|")])
             motivo_ruido = motivo_fila_sin_entidad(campos_linea, categoria_ruteo)
             if motivo_ruido:
@@ -3510,7 +3798,15 @@ def confirm_dw_insert(
                 if categoria_ruteo == "academico" and campos_linea:
                     # Acta con columnas MÓDULO 1..12 (ARCA): un hecho por módulo con su nota real
                     registros_linea = []
-                    for reg_aca in registros_academicos(campos_linea):
+                    # Hoja de asignaciones (POS + módulo + docente, sin estudiante): docente de cada módulo
+                    for reg_asig in registros_asignacion_docente(campos_linea):
+                        reg_asig.pop("requiere_revision")
+                        registros_linea.append({
+                            **reg_dict,
+                            "resoluciones": {**reg_dict["resoluciones"], **reg_asig},
+                            "calidad": {"requiere_revision": en_revision},
+                        })
+                    for reg_aca in registros_academicos(campos_linea, factores_escala):
                         revision_fila = reg_aca.pop("requiere_revision")
                         registros_linea.append({
                             **reg_dict,
@@ -3518,6 +3814,36 @@ def confirm_dw_insert(
                                 **reg_dict["resoluciones"],
                                 **{k: v for k, v in reg_aca.items() if v is not None or k in ("nota_final", "fecha")},
                             },
+                            "calidad": {"requiere_revision": en_revision or revision_fila},
+                        })
+                elif categoria_ruteo == "evaluacion_docente" and campos_linea:
+                    # Encuesta: un hecho por pregunta respondida. La identidad sale de las columnas, no del NER:
+                    # una respuesta anónima queda sin estudiante en vez de crear 'ENTRADA ANONIMA - PERSONA 5'
+                    registros_linea = []
+                    for reg_eval in registros_evaluacion(campos_linea):
+                        revision_fila = reg_eval.pop("requiere_revision")
+                        registros_linea.append({
+                            **reg_dict,
+                            "resoluciones": {
+                                **reg_dict["resoluciones"],
+                                **reg_eval,
+                                "estudiante": reg_eval["estudiante"] or {},
+                                "anonima": reg_eval["estudiante"] is None,
+                                "docente": reg_eval["docente"] or reg_dict["resoluciones"].get("docente"),
+                                "modulo": reg_eval["modulo"] or reg_dict["resoluciones"].get("modulo"),
+                                "programa": reg_eval["programa"] or reg_dict["resoluciones"].get("programa"),
+                            },
+                            "calidad": {"requiere_revision": en_revision or revision_fila},
+                        })
+                elif categoria_ruteo in ("marketing", "admision") and campos_linea and registros_techo_convenio(campos_linea):
+                    # Convenio con institución en un documento clasificado como marketing (p. ej. BD Techos):
+                    # el contenido de la fila decide el hecho, no la clasificación del documento
+                    registros_linea = []
+                    for reg_techo in registros_techo_convenio(campos_linea):
+                        revision_fila = reg_techo.pop("requiere_revision")
+                        registros_linea.append({
+                            **reg_dict,
+                            "resoluciones": {**reg_dict["resoluciones"], **reg_techo},
                             "calidad": {"requiere_revision": en_revision or revision_fila},
                         })
                 elif categoria_ruteo == "rentabilidad" and campos_linea:
@@ -3528,8 +3854,21 @@ def confirm_dw_insert(
                             {**reg_dict, "resoluciones": {**reg_dict["resoluciones"], **reg_rent}}
                             for reg_rent in registros_rent
                         ]
+                    else:
+                        # Costos por programa (egreso, ingreso, rentabilidad por POS): un hecho por programa
+                        registros_linea = []
+                        # Costos por programa o, si no, convenios con instituciones (techos)
+                        for reg_costo in (registros_costo_programa(campos_linea) or registros_techo_convenio(campos_linea)):
+                            revision_fila = reg_costo.pop("requiere_revision")
+                            registros_linea.append({
+                                **reg_dict,
+                                "resoluciones": {**reg_dict["resoluciones"], **reg_costo},
+                                "calidad": {"requiere_revision": en_revision or revision_fila},
+                            })
                 for reg_item in registros_linea:
                     res = dw.cargar_registro(reg_item)
+                    if res.get("status") == "skipped":  # respuesta vacía: nada que guardar ni revisar
+                        continue
                     if res.get("status") != "loaded":
                         sent_hitl += 1
                         continue
@@ -3669,6 +4008,22 @@ def _registrar_descarte_ruido(db: Session, stg, line: str, indice, motivo: str, 
 # BANDEJA DE REVISIÓN HUMANA (PASO ④) CON FUENTE ÚNICA Y CI ENMASCARADO (#12, #13)
 # =============================================================================
 
+_CACHE_DIMS_BANDEJA: Dict[str, Any] = {"t": 0.0, "v": None}
+
+
+def _dimensiones_bandeja(db: Session):
+    """Estudiantes, docentes y módulos para reconocer entidades en la bandeja; en memoria 60 s (se leían completos en cada página)."""
+    ahora = time.time()
+    if _CACHE_DIMS_BANDEJA["v"] is None or ahora - _CACHE_DIMS_BANDEJA["t"] > 60.0:
+        _CACHE_DIMS_BANDEJA["v"] = (
+            db.query(DimEstudiante).filter(DimEstudiante.deprecado == False).all(),
+            _docentes_con_contexto(db),
+            db.query(DimModulo).all(),
+        )
+        _CACHE_DIMS_BANDEJA["t"] = ahora
+    return _CACHE_DIMS_BANDEJA["v"]
+
+
 @router.get("/review-tray")
 def get_review_tray(
     doc_id: Optional[int] = Query(None),
@@ -3738,11 +4093,13 @@ def get_review_tray(
     if estado and estado.upper() not in ("ALL", "TODOS"):
         query = query.filter(func.upper(StagingEntidadNoResuelta.estado_resolucion) == estado.upper())
 
-    entidades_db = query.order_by(StagingEntidadNoResuelta.id_staging.asc()).all()
-    resolved_db = resolved_query.order_by(StagingEntidadNoResuelta.resuelto_en.desc().nullslast(), StagingEntidadNoResuelta.id_staging.desc()).all()
-    estudiantes = db.query(DimEstudiante).filter(DimEstudiante.deprecado == False).all()
-    docentes = db.query(DimDocente).all()
-    modulos = db.query(DimModulo).all()
+    # Paginación en SQL: antes se armaban los casos de TODA la cola (decenas de miles) y luego se recortaba la página
+    start_idx = (page - 1) * page_size
+    n_stg = query.count()
+    entidades_db = query.order_by(StagingEntidadNoResuelta.id_staging.asc()).offset(start_idx).limit(page_size).all()
+    resolved_total = resolved_query.count()
+    resolved_db = resolved_query.order_by(StagingEntidadNoResuelta.resuelto_en.desc().nullslast(), StagingEntidadNoResuelta.id_staging.desc()).limit(200).all()
+    estudiantes, docentes, modulos = _dimensiones_bandeja(db)
 
     motivo_labels_map = {
         "BAJA_CONFIANZA": "Baja confianza",
@@ -3851,6 +4208,8 @@ def get_review_tray(
             "modulo_detectado": modulo_detectado,
             "sugerencia_catalogo": ent.mejor_candidato,
             "nombre_extraido": nombre_caso,
+            "fk_estado": ent.fk_estado or "C",
+            "entidades": [{"label": e.get("label"), "token": e.get("token"), "fuente_resolucion": e.get("fuente_resolucion")} for e in ents_line],
             "un_clic": es_sugerencia_un_clic(nombre_caso, ent.mejor_candidato),
             "similitud_nombre_completo": similitud_nombre_completo(nombre_caso, ent.mejor_candidato),
             "ner_confidence": float(ent.nivel_confianza) if ent.nivel_confianza else 0.72,
@@ -3867,12 +4226,16 @@ def get_review_tray(
         })
 
     # HU-06 / RF-06: también los hechos cargados con requiere_revision (índice 0,60–0,85, nota o fecha faltante)
+    n_hechos = 0
     estado_pendiente = not estado or estado.upper() in ("ALL", "TODOS", "PENDIENTE")
     motivo_hechos = not motivo or motivo.upper() in ("ALL", "TODOS", MOTIVO_HECHO)
     if estado_pendiente and motivo_hechos:
         doc_ids_hechos = [d.id_documento for d in target_docs] if target_docs else (
             [doc_id] if doc_id is not None else None)
-        items.extend(items_hechos_en_revision(db, doc_ids_hechos))
+        n_hechos = contar_hechos_en_revision(db, doc_ids_hechos)
+        restante_pag = page_size - len(items)
+        if restante_pag > 0:
+            items.extend(items_hechos_en_revision(db, doc_ids_hechos, offset=max(0, start_idx - n_stg), limit=restante_pag))
 
     resolved_history = []
     for r_ent in resolved_db:
@@ -3894,9 +4257,8 @@ def get_review_tray(
             "accion": r_ent.estado_resolucion or "RESUELTO_HUMANO",
         })
 
-    total_items = len(items)
-    start_idx = (page - 1) * page_size
-    paginated_items = items[start_idx : start_idx + page_size]
+    total_items = n_stg + n_hechos
+    paginated_items = items  # ya paginados en SQL
 
     target_ids = [d.id_documento for d in target_docs] if target_docs else []
     dw_acad_q = db.query(func.count(FactRendimientoAcademico.id_hecho_aca))
@@ -3912,7 +4274,7 @@ def get_review_tray(
         "total_aprobados": dw_acad_count + dw_fin_count,
         "fact_rendimiento_academico": dw_acad_count,
         "fact_situacion_financiera": dw_fin_count,
-        "resueltos_hitl_count": len(resolved_history),
+        "resueltos_hitl_count": resolved_total,
     }
 
     return {
@@ -3920,7 +4282,7 @@ def get_review_tray(
         "total": total_items,
         "pendientes": total_items,
         "un_clic_total": sum(1 for it in items if it.get("un_clic")),
-        "resueltos_count": len(resolved_history),
+        "resueltos_count": resolved_total,
         "resolved_history": resolved_history,
         "aprobados_resumen": aprobados_resumen,
         "pagination": {
@@ -3932,6 +4294,78 @@ def get_review_tray(
         "data": paginated_items,
         "items": paginated_items,
     }
+
+
+@router.get("/review-tray/grupos")
+def get_review_tray_groups(
+    doc_id: Optional[int] = Query(None),
+    doc_desde: Optional[int] = Query(None, description="Solo los documentos con id_documento >= doc_desde (los de un ciclo)"),
+    id_lote: Optional[str] = Query(None, description="Solo los documentos de este lote"),
+    limite: int = Query(100, ge=1, le=1000),
+    db: Session = Depends(get_db),
+):
+    """Casos pendientes (staging y hechos en revisión) agrupados por (motivo, valor normalizado): cada grupo se aprueba con una sola acción."""
+    docs = [doc_id] if doc_id is not None else None
+    if doc_desde is not None:
+        docs = [r[0] for r in db.query(DimOrigenDocumental.id_documento).filter(DimOrigenDocumental.id_documento >= doc_desde).all()]
+    if id_lote is not None and docs is None:
+        _, docs_lote, _ = _resolver_documentos_lote(db, str(id_lote))
+        docs = [d.id_documento for d in docs_lote] if docs_lote else [-1]
+    res = grupos_pendientes(db, docs, limite=limite)
+    if docs is not None:
+        res["doc_ids"] = docs  # alcance con el que se listó: el front lo reenvía al aprobar el grupo
+    return res
+
+
+class AprobarGrupoRequest(BaseModel):
+    clave: str
+    doc_id: Optional[int] = None
+    doc_ids: Optional[List[int]] = None  # alcance: solo los casos de estos documentos (p. ej. los del ciclo)
+    estudiante_resuelto: Optional[str] = None
+    accion: Optional[str] = None  # APROBAR (por defecto) o MAPEAR_ESTADO (grupos con estado fuera de catálogo / combinación no admitida)
+    canonico: Optional[str] = None  # estado canónico al que se reescribe el valor fuera de catálogo (MAPEAR_ESTADO)
+    mes: Optional[int] = None  # CORREGIR_FECHA: mes y gestión que se asignan a todos los hechos del grupo (les falta solo la fecha)
+    gestion: Optional[int] = None
+
+
+@router.post("/review-tray/approve-group")
+def approve_review_group(
+    payload: AprobarGrupoRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["ADMIN", "AUDITOR_CALIDAD"])),
+):
+    """Aprueba todos los casos pendientes de un grupo (misma resolución en lote que /batch-resolve)."""
+    t_ini = ahora()
+    res = _aprobar_grupo(payload, db, current_user)
+    registrar_aprobacion("approve-group" + ("/" + payload.accion if payload.accion else ""), t_ini,
+                         {"clave": payload.clave, "casos": res.get("casos_del_grupo"), "resueltos": res.get("resolved_count")},
+                         getattr(current_user, "username", None))
+    return res
+
+
+def _aprobar_grupo(payload: AprobarGrupoRequest, db: Session, current_user: User):
+    alcance = payload.doc_ids if payload.doc_ids is not None else ([payload.doc_id] if payload.doc_id is not None else None)
+    ids = ids_del_grupo(db, payload.clave, alcance)
+    if not ids:
+        return {"status": "success", "resolved_count": 0, "message": "El grupo no tiene casos pendientes."}
+    if payload.clave.startswith("HECHO_EN_REVISION::") and (payload.accion or "").upper() == "MAPEAR_ESTADO":
+        res_m = mapear_estado_grupo(db, payload.clave, alcance, payload.canonico)
+        return {"status": "success", "resolved_count": res_m["mapeados"], "casos_del_grupo": len(ids), "grupo": payload.clave, **res_m}
+    if payload.clave.startswith("HECHO_EN_REVISION::"):
+        # Hechos ya cargados: el grupo se aprueba sin cambios solo si no les falta ningún campo (si falta, se corrigen uno a uno)
+        solo_fecha = "|falta:fecha" in payload.clave and payload.mes and payload.gestion
+        if ("|falta:ninguno" not in payload.clave and not solo_fecha) or ("|estado:" in payload.clave and "|estado:OK" not in payload.clave):
+            return {"status": "error", "resolved_count": 0, "message": "Al grupo le faltan campos: hay que corregirlo caso por caso."}
+        correccion = {"mes": payload.mes, "gestion": payload.gestion} if solo_fecha else {}
+        n_ok = sum(1 for i in ids if resolver_caso_hecho(db, str(i), {"accion": "APROBAR", "aprobacion_en_bloque": True, **correccion},
+                   user_id=getattr(current_user, "id", None), user_name=getattr(current_user, "username", None) or "Auditor Calidad")["status"] == "success")
+        return {"status": "success", "resolved_count": n_ok, "casos_del_grupo": len(ids), "grupo": payload.clave}
+    res = batch_resolve_review_items(
+        BatchResolveRequest(item_ids=[str(i) for i in ids], estudiante_resuelto=payload.estudiante_resuelto),
+        db=db, current_user=current_user)
+    res["grupo"] = payload.clave
+    res["casos_del_grupo"] = len(ids)
+    return res
 
 
 @router.post("/review-tray/batch-resolve")
@@ -4196,6 +4630,10 @@ def resolve_review_item(
                 ci_clean = str(ci_raw).replace("?", "").strip()
 
             nom_clean = (est_resuelto or ent.texto_original or "Estudiante Validado").strip()
+            if len(nom_clean) > 200:  # el caso trae la línea completa como "nombre": el auditor debe escribir el nombre (antes: 500 por VARCHAR(200))
+                db.rollback()
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                                    detail="El caso trae la línea completa; indique el nombre del estudiante en texto_editado.")
             categoria_ruteo = (
                 "financiero" if doc_fuente == "COBRANZA" else ("admision" if doc_fuente == "ADMISION" else "academico")
             )
@@ -4383,7 +4821,7 @@ def get_plain_text_records(
         ids_list = [int(x.strip()) for x in str(doc_ids).split(",") if x.strip().isdigit()]
 
     estudiantes = db.query(DimEstudiante).filter(DimEstudiante.deprecado == False).all()
-    docentes = db.query(DimDocente).all()
+    docentes = _docentes_con_contexto(db)
     modulos = db.query(DimModulo).all()
 
     query = db.query(StagingRegistroCrudo, DimOrigenDocumental).outerjoin(
@@ -4505,7 +4943,7 @@ def get_plain_text_records(
 def get_master_catalogs(db: Session = Depends(get_db)):
     """Retorna los catálogos maestros institucionales desde PostgreSQL."""
     modulos = db.query(DimModulo).all()
-    docentes = db.query(DimDocente).all()
+    docentes = _docentes_con_contexto(db)
     estudiantes = db.query(DimEstudiante).filter(DimEstudiante.deprecado == False).all()
 
     modulos_list = [
@@ -4589,9 +5027,10 @@ def get_telemetry_summary(db: Session = Depends(get_db)):
     return {
         "status": "success",
         "kpis": {
-            "p95_latency_sec": 0.42,
+            # Sin instrumentación de latencia/throughput aún: no se reportan cifras inventadas
+            "p95_latency_sec": None,
             "acceleration_device": "PyTorch Container (pipeline:8006)",
-            "token_throughput": 482,
+            "token_throughput": None,
             "vram_usage_gb": "CPU / CUDA",
             "auto_processed_pct": resumen.get("autoPct", 0.0),
             "human_review_pct": round(resumen.get("auditPct", 0.0) + resumen.get("inconsistenciasPct", 0.0), 1),

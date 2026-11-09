@@ -7,6 +7,7 @@ y manejo centralizado de excepciones sanitizadas.
 """
 
 import os
+import time
 import logging
 from typing import Optional
 from fastapi import FastAPI, Depends, HTTPException, Request, Response, status, UploadFile, File, Form
@@ -32,7 +33,9 @@ from routers import (
     catalogs,
     kpis,
     pipeline,
-    reportes
+    reportes,
+    cmi,
+    powerbi
 )
 from seed_users import seed_default_users
 
@@ -43,6 +46,14 @@ MIGRACIONES_EN_ARRANQUE = (
     "003_dataops_lote_and_facts_alignment.sql",
     "004_extend_tipo_fuente_sources.sql",
     "005_alinear_esquema_con_ddl.sql",
+    "006_capa_semantica_cmi.sql",
+    "007_powerbi_informe_version.sql",
+    "008_dataops_tarea.sql",
+    "009_cache_indice_beto.sql",
+    "010_dataops_tarea_ingesta.sql",
+    "011_eliminar_tablas_sin_uso.sql",
+    "012_evaluacion_revision_y_fuente_rentabilidad.sql",
+    "013_renombrar_kpi10_confianza_extraccion.sql",
 )
 MIGRACION_LOTE = "003_dataops_lote_and_facts_alignment.sql"
 MIGRACION_TIPO_FUENTE = "004_extend_tipo_fuente_sources.sql"
@@ -84,6 +95,10 @@ app = FastAPI(
 
 @app.on_event("startup")
 def on_startup():
+    import sys
+    if ("pytest" in sys.modules) or (os.getenv("TESTING") == "true") or (os.getenv("APP_ENV") == "test"):
+        return
+
     from pathlib import Path
     from core.database import Base, engine
     import models  # noqa: F401  registro de tablas
@@ -101,6 +116,16 @@ def on_startup():
                         ALTER TABLE staging_registros_crudos ADD COLUMN IF NOT EXISTS resuelto BOOLEAN DEFAULT FALSE;
                         ALTER TABLE staging_registros_crudos ADD COLUMN IF NOT EXISTS resuelto_por INTEGER REFERENCES users(id) ON DELETE SET NULL;
                         ALTER TABLE staging_registros_crudos ADD COLUMN IF NOT EXISTS resuelto_en TIMESTAMP;
+                        CREATE TABLE IF NOT EXISTS carga_fila_origen (clave VARCHAR(64) PRIMARY KEY, id_documento INTEGER, tabla VARCHAR(40), creado_en TIMESTAMP DEFAULT NOW());
+                        ALTER TABLE stg_entidad_no_resuelta ADD COLUMN IF NOT EXISTS clave_origen VARCHAR(32);
+                        ALTER TABLE dim_estudiante ADD COLUMN IF NOT EXISTS fk_estado CHAR(1) DEFAULT 'A';
+                        ALTER TABLE dim_docente ADD COLUMN IF NOT EXISTS fk_estado CHAR(1) DEFAULT 'A';
+                        ALTER TABLE fact_rendimiento_academico ADD COLUMN IF NOT EXISTS estado_tutoria VARCHAR(50);
+                        ALTER TABLE fact_rendimiento_academico ADD COLUMN IF NOT EXISTS estado_arca VARCHAR(50);
+                        ALTER TABLE fact_evaluacion_docente ADD COLUMN IF NOT EXISTS tipo_pregunta VARCHAR(20);
+                        ALTER TABLE fact_evaluacion_docente ADD COLUMN IF NOT EXISTS escala_max INTEGER;
+                        ALTER TABLE fact_evaluacion_docente ADD COLUMN IF NOT EXISTS clave_respuesta VARCHAR(64);
+                        CREATE UNIQUE INDEX IF NOT EXISTS uq_fact_eval_clave ON fact_evaluacion_docente (clave_respuesta);
                     """))
                     conn.commit()
 
@@ -136,8 +161,26 @@ _CACHEABLE_GET_PREFIXES = (
 )
 
 @app.middleware("http")
+async def cronometraje_middleware(request: Request, call_next):
+    """Con CRONOMETRAJE_LOG activo, registra inicio y fin de cada acción POST de la bandeja HITL (approve-group lo registra el endpoint)."""
+    ruta = request.url.path
+    if request.method != "POST" or "/dataops/review-tray" not in ruta or ruta.endswith("/approve-group") or not os.getenv("CRONOMETRAJE_LOG"):
+        return await call_next(request)
+    from services.cronometraje import ahora, registrar_aprobacion
+    t0 = ahora()
+    resp = await call_next(request)
+    registrar_aprobacion("resolver", t0, {"ruta": ruta, "http": resp.status_code})
+    return resp
+
+
+@app.middleware("http")
 async def security_headers_middleware(request: Request, call_next):
+    t0 = time.perf_counter()
     response: Response = await call_next(request)
+    dur_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    response.headers["Server-Timing"] = f"app;dur={dur_ms}"
+    if dur_ms > 300.0 and request.url.path.startswith("/api/"):
+        logger.warning(f"[SLOW ENDPOINT] {request.method} {request.url.path} tardó {dur_ms} ms (presupuesto: 300 ms)")
     # Las cabeceras de seguridad OWASP (X-Frame-Options, CSP, etc.) las pone solo el gateway nginx:
     # repetirlas aquí las duplicaba en cada respuesta. Este middleware solo agrega las de caché.
     if request.method == "GET" and response.status_code == 200:
@@ -163,12 +206,25 @@ app.add_middleware(
 # ── Registro de Routers del Monolito Core ─────────────────────────────────────
 app.include_router(dataops.router)
 app.include_router(kpis.router)
+app.include_router(cmi.router)
+app.include_router(powerbi.router)
 app.include_router(forecast.router)
 app.include_router(riesgos.router)
 app.include_router(catalogs.router)
 app.include_router(reportes.router)
 app.include_router(pipeline.router)
 app.include_router(audit.router)
+
+# Alias raíz de compatibilidad: el gateway (location /pipeline), el respaldo de auditApi.js y la suite
+# de RBAC lo usan. Se eliminó en 73cc813 y devolvía 404; reutiliza la misma función y su control de roles.
+app.add_api_route(
+    "/pipeline/process",
+    process_pipeline,
+    methods=["POST"],
+    response_model=PipelineExecutionResponse,
+    summary="Alias de compatibilidad: Ejecutar pipeline completo bajo demanda",
+    tags=["Pipeline Integrado"],
+)
 
 # En despliegue distribuido (Docker), auth, users y notifications corren en sus microservicios (:8001, :8002, :8004).
 # Se montan condicionalmente en modo monolítico local / testing para compatibilidad con la suite pytest y TestClient.

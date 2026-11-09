@@ -35,7 +35,7 @@ $$93,006 = 92,921 + 85$$
 | `BD Egresos.xlsx` | 3 | 3 | 1,412 | 1,412 | 0 | ✅ OK |
 | `BD Techos.xlsx` | 1 | 1 | 208 | 208 | 0 | ✅ OK |
 | `EJECUTADO VS META.xlsx` | 2 | 2 | 38 | 38 | 0 | ✅ OK |
-| `Evaluación Jose y Callisaya.xlsx` | 3 | 3 | 4,892 | 4,892 | 0 | ✅ OK |
+| `Evaluación Rodrigo y Walter.xlsx` | 3 | 3 | 4,892 | 4,892 | 0 | ✅ OK |
 | `Experiencia Docente 2.0.xlsx` | 4 | 4 | 17,699 | 17,699 | 0 | ✅ OK |
 | `PLANIFICACION Y EJECUCION ACADÉMICA (INICIOS Y OKR`S).xlsx` | 32 | 43 | 6,925 | 6,848 | 77 | ✅ OK |
 | `TBL_INSCRITOS.xlsx` | 2 | 2 | 15,198 | 15,198 | 0 | ✅ OK |

@@ -98,11 +98,9 @@ class TestSeedCatalogosSQL:
             contenido = f.read()
 
         n_programas = len(re.findall(r"INSERT INTO public\.cat_programa", contenido))
-        n_docentes = len(re.findall(r"INSERT INTO public\.cat_docente", contenido))
         n_modulos = len(re.findall(r"INSERT INTO public\.cat_modulo", contenido))
 
         assert n_programas >= 700, f"Esperados >= 700 programas, encontrados: {n_programas}"
-        assert n_docentes >= 700, f"Esperados >= 700 docentes, encontrados: {n_docentes}"
         assert n_modulos >= 1500, f"Esperados >= 1500 módulos, encontrados: {n_modulos}"
 
 
@@ -132,7 +130,7 @@ class TestStagingTableContract:
             INSERT INTO stg_entidad_no_resuelta 
             (tipo_entidad, texto_original, mejor_match_cat, score_similitud, archivo_origen)
             VALUES (?, ?, ?, ?, ?)
-        """, ("docente", "Marcos Jimenez G.", "Lopez Diana Lucia Espinoza", 0.8125, "actas_2025.xlsx"))
+        """, ("docente", "Marcos Jimenez G.", "Ugarte Monica Ivan Carlos", 0.8125, "actas_2025.xlsx"))
         conn.commit()
 
         # Consulta y verificación

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Numeric, ForeignKey, UniqueConstraint, Text
+from sqlalchemy import Boolean, Column, Integer, String, Numeric, ForeignKey, UniqueConstraint, Text
 from sqlalchemy.orm import relationship
 from core.database import CatalogBase
 
@@ -42,26 +42,20 @@ class CatPrograma(CatalogBase):
     id_escuela = Column(Integer, ForeignKey("cat_escuela.id_escuela"))
     id_tipo_programa = Column(Integer, ForeignKey("cat_tipo_programa.id_tipo_programa"))
     id_modalidad = Column(Integer, ForeignKey("cat_modalidad.id_modalidad"))
-    inversion_base = Column(Numeric(12, 2), default=0.00)
-    punto_equilibrio = Column(Integer, default=0)
+    inversion_base = Column(Numeric(12, 2))      # NULL si la fuente no trae el dato
+    punto_equilibrio = Column(Integer)
     horas_totales = Column(Integer, default=0)
     tipo_escala = Column(String(20), default="CENTESIMAL_100")
+    duracion_meses = Column(Numeric(5, 1))
+    estado_programa = Column(String(50))
+    origen_programa = Column(String(60))
+    diseno_curricular = Column(String(60))
+    fuente_datos = Column(String(120))
 
     escuela = relationship("CatEscuela", back_populates="programas")
     tipo_programa = relationship("CatTipoPrograma", back_populates="programas")
     modalidad = relationship("CatModalidad", back_populates="programas")
     modulos = relationship("CatModulo", back_populates="programa", cascade="all, delete-orphan")
-
-
-class CatDocente(CatalogBase):
-    __tablename__ = "cat_docente"
-
-    id_docente = Column(Integer, primary_key=True, index=True)
-    nombre_completo = Column(String(200), nullable=False, unique=True, index=True)
-    email = Column(String(150))
-    celular = Column(String(50))
-    grado_academico = Column(String(100))
-    tipo_docente = Column(String(50), default="TITULAR")
 
 
 class CatModulo(CatalogBase):
@@ -102,14 +96,18 @@ class CatEstadoArca(CatalogBase):
     nombre_arca = Column(String(100), nullable=False, unique=True)
 
 
-class CatTipoCartera(CatalogBase):
-    __tablename__ = "cat_tipo_cartera"
+class CatCombinacionEstado(CatalogBase):
+    """Combinación válida (académico, reprobado/tutoría, ARCA) de la hoja CRITERIOS."""
+    __tablename__ = "cat_combinacion_estado"
+    __table_args__ = (
+        UniqueConstraint("id_estado_academico", "id_estado_reprobado", "id_estado_arca", name="uq_combinacion_estado"),
+    )
 
-    id_cartera = Column(Integer, primary_key=True, index=True)
-    nombre_cartera = Column(String(100), nullable=False, unique=True)
-    dias_mora_min = Column(Integer, nullable=False)
-    dias_mora_max = Column(Integer, nullable=False)
-    descripcion = Column(String(255))
+    id_combinacion = Column(Integer, primary_key=True, index=True)
+    id_estado_academico = Column(Integer, ForeignKey("cat_estado_academico.id_estado_academico", ondelete="CASCADE"), nullable=False)
+    id_estado_reprobado = Column(Integer, ForeignKey("cat_estado_reprobado.id_estado_reprobado", ondelete="CASCADE"), nullable=False)
+    id_estado_arca = Column(Integer, ForeignKey("cat_estado_arca.id_estado_arca", ondelete="CASCADE"), nullable=False)
+    activo = Column(Boolean, nullable=False, default=True)
 
 
 class RefMetasGestion(CatalogBase):
@@ -119,10 +117,11 @@ class RefMetasGestion(CatalogBase):
     gestion = Column(Integer, nullable=False)
     mes = Column(Integer, nullable=False)
     categoria = Column(String(100), nullable=False)
-    monto_meta_ingreso = Column(Numeric(14, 2), default=0)
-    monto_ejecutado = Column(Numeric(14, 2), default=0)
+    monto_meta_ingreso = Column(Numeric(14, 2))
+    monto_ejecutado = Column(Numeric(14, 2))     # Lo ejecutado proviene de la ingesta (DW)
     ebitda_meta_pct = Column(Numeric(6, 4))
     ebitda_ejecutado_pct = Column(Numeric(6, 4))
+    fuente_referencia = Column(String(150))
 
     __table_args__ = (
         UniqueConstraint("gestion", "mes", "categoria", name="uq_ref_metas_gestion_mes_cat"),
@@ -204,40 +203,11 @@ class CatInstitucion(CatalogBase):
     tipo_escala_default = Column(String(20), default="CENTESIMAL_100")
 
 
-class CatAliasModulo(CatalogBase):
-    __tablename__ = "cat_alias_modulo"
+class CatInstitucionConvenio(CatalogBase):
+    """Institución con convenio (techos): nombre canónico y grafías encontradas en las fuentes."""
+    __tablename__ = "cat_institucion_convenio"
 
-    id_alias = Column(Integer, primary_key=True, index=True)
-    id_modulo = Column(Integer, ForeignKey("cat_modulo.id_modulo", ondelete="CASCADE"), nullable=False)
-    id_programa = Column(Integer, ForeignKey("cat_programa.id_programa", ondelete="CASCADE"), nullable=False)
-    alias_texto = Column(String(255), nullable=False, index=True)
-
-    __table_args__ = (
-        UniqueConstraint("id_programa", "alias_texto", name="uq_cat_alias_modulo_prog_alias"),
-    )
-
-
-class CatAliasDocente(CatalogBase):
-    __tablename__ = "cat_alias_docente"
-
-    id_alias = Column(Integer, primary_key=True, index=True)
-    id_docente = Column(Integer, ForeignKey("cat_docente.id_docente", ondelete="CASCADE"), nullable=False)
-    alias_texto = Column(String(255), nullable=False, unique=True, index=True)
-
-
-class CatAliasPrograma(CatalogBase):
-    __tablename__ = "cat_alias_programa"
-
-    id_alias = Column(Integer, primary_key=True, index=True)
-    id_programa = Column(Integer, ForeignKey("cat_programa.id_programa", ondelete="CASCADE"), nullable=False)
-    alias_texto = Column(String(255), nullable=False, unique=True, index=True)
-
-
-class CatAliasFinanciero(CatalogBase):
-    __tablename__ = "cat_alias_financiero"
-
-    id_alias = Column(Integer, primary_key=True, index=True)
-    id_categoria_fin = Column(Integer, ForeignKey("cat_categoria_financiera.id_categoria_fin", ondelete="CASCADE"), nullable=False)
-    alias_texto = Column(String(255), nullable=False, unique=True, index=True)
-
-
+    id_convenio = Column(Integer, primary_key=True, index=True)
+    nombre_institucion = Column(String(200), nullable=False, unique=True)
+    variantes_origen = Column(Text)
+    fuente_referencia = Column(String(150))
