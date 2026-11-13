@@ -10,6 +10,9 @@ import { useTheme } from '../../context/ThemeContext';
 // Las respuestas de la evaluación docente no traen el nombre del docente: es un límite de la fuente, no un error ni un dato vacío.
 const LIMITACION_DOCENTE = 'Sin vinculación de docente en la fuente (limitación)';
 
+import usePaginacion from '../../hooks/usePaginacion';
+import Paginacion from '../../components/shared/Paginacion';
+
 export default function DesempenoDocente() {
   useKineticScroll();
   const { theme } = useTheme();
@@ -50,6 +53,10 @@ export default function DesempenoDocente() {
       (d.codigo_docente || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const pag = usePaginacion(filtered);
+  const { setPagina } = pag;
+  useEffect(() => { setPagina(1); }, [filtered.length, setPagina]);
+
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', paddingBottom: '60px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '14px' }}>
@@ -57,7 +64,7 @@ export default function DesempenoDocente() {
           category="DIRECCIÓN ACADÉMICA · CLAUSTRO DE POSGRADO"
           title="Evaluación y Desempeño"
           italicWord="Docente"
-          subtitle="Claustro académico registrado en el Data Warehouse (dim_docente), área de especialidad y seguimiento pedagógico."
+          subtitle="Claustro académico registrado, con su área de especialidad y seguimiento pedagógico."
         />
         <button
           type="button"
@@ -96,14 +103,14 @@ export default function DesempenoDocente() {
           label="Docentes Registrados"
           number={String(docentes.length)}
           numberSuffix=" docentes"
-          sublabel="Claustro activo en la dimensión dim_docente"
+          sublabel="Docentes activos en el claustro"
           badgeText="Verificado"
           badgeType="neutral"
         />
         <KpiCard
           label="Evaluaciones Registradas"
           number={String(totalEvaluaciones)}
-          sublabel="Respuestas en fact_evaluacion_docente"
+          sublabel="Respuestas de evaluación docente"
           badgeText={totalEvaluaciones > 0 ? 'Con datos' : 'Sin datos'}
           badgeType="neutral"
         />
@@ -133,7 +140,7 @@ export default function DesempenoDocente() {
 
       {/* ── Tabla de Desempeño Docente ───────────────────────── */}
       <h3 className="serif-heading" style={{ fontSize: '20px', marginBottom: '16px' }}>
-        Claustro Docente de Posgrado ({filtered.length})
+        Claustro Docente de Posgrado{filtered.length > 0 ? ` (${filtered.length})` : ''}
       </h3>
       <ResponsiveTable>
         <table className="steep-table">
@@ -154,7 +161,7 @@ export default function DesempenoDocente() {
                 </td>
               </tr>
             ) : (
-              filtered.map((doc) => (
+              pag.visibles.map((doc) => (
                 <tr key={doc.id_docente}>
                   <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 600, fontSize: '12px' }}>
                     DOC-{doc.id_docente}
@@ -195,6 +202,7 @@ export default function DesempenoDocente() {
             )}
           </tbody>
         </table>
+        <Paginacion {...pag} onChange={pag.setPagina} />
       </ResponsiveTable>
     </div>
   );

@@ -24,8 +24,8 @@ class TestAlertEngineRules:
         db = MagicMock(spec=Session)
         # Mock de 2 casos: nota 65.0 y nota 45.0
         db.query().join().outerjoin().filter().all.return_value = [
-            (65.0, "Carlos Gomez", "4892019", "Módulo 1"),
-            (45.0, "Maria Lopez", "8932014", "Módulo 2")
+            (65.0, "Carlos Gomez", "4892019", "Módulo 1", 11),
+            (45.0, "Maria Lopez", "8932014", "Módulo 2", 12)
         ]
 
         engine = AlertEngine(db)
@@ -37,11 +37,14 @@ class TestAlertEngineRules:
         assert alertas[0].metrica_valor == 65.0
         assert alertas[1].severidad == "CRITICAL"  # < 51
         assert alertas[0].role_target == "DIRECTOR_ACADEMICO"
+        # F14B-S5: el id del estudiante viaja en la alerta para la revelación auditada
+        assert [a.id_estudiante for a in alertas] == [11, 12]
+        assert alertas[0].to_dict()["id_estudiante"] == 11
 
     def test_regla_riesgo_desercion(self):
         db = MagicMock(spec=Session)
         db.query().join().outerjoin().filter().all.return_value = [
-            (45.0, "Pedro Alarcon", "7614226", "Diplomado Finanzas")
+            (45.0, "Pedro Alarcon", "7614226", "Diplomado Finanzas", 21)
         ]
 
         engine = AlertEngine(db)
@@ -51,13 +54,14 @@ class TestAlertEngineRules:
         assert alertas[0].tipo == "DESERCION"
         assert alertas[0].severidad == "CRITICAL"
         assert alertas[0].metrica_valor == 45.0
+        assert alertas[0].id_estudiante == 21
         assert "> 30.0%" in alertas[0].umbral_disparador
 
     def test_regla_riesgo_financiero(self):
         db = MagicMock(spec=Session)
         db.query().join().filter().all.return_value = [
-            (2, 3500.0, "Mora", "Juan Perez", "123456"),
-            (0, 7200.0, "Previsionable", "Elena Rios", "654321")
+            (2, 3500.0, "Mora", "Juan Perez", "123456", 31),
+            (0, 7200.0, "Previsionable", "Elena Rios", "654321", 32)
         ]
 
         engine = AlertEngine(db)
@@ -66,6 +70,7 @@ class TestAlertEngineRules:
         assert len(alertas) == 2
         assert alertas[0].tipo == "FINANCIERO"
         assert alertas[0].role_target == "ANALISTA_FINANCIERO"
+        assert alertas[1].id_estudiante == 32
         assert alertas[1].severidad == "CRITICAL"  # Previsionable
 
     def test_regla_entidades_no_resueltas(self):

@@ -114,13 +114,13 @@ def test_gira41_matching_docente_catalogo():
     from pipeline.normalization.person_resolver import resolver_persona_detalle
     dim_docente = [
         {"id": 268, "nombre": "Manuel Rojas", "ci": None},
-        {"id": 460, "nombre": "Luis Lucia Gustavo Medina", "ci": None},
-        {"id": 151, "nombre": "Ana Vargas Gustavo Mendoza", "ci": None},
+        {"id": 460, "nombre": "Alvaro Chambi Rivera Colque", "ci": None},
+        {"id": 151, "nombre": "Patricia Helen Rivera Castro", "ci": None},
     ]
     det = resolver_persona_detalle("Ing. Carlos Rojas", None, dim_docente)
     assert det["resultado"] is None, "no debe vincularse a otro docente (HITL)"
     assert det["motivo"] == "sin_candidatos"
-    ok = resolver_persona_detalle("Ing. Ana Vargas Gustavo Mendoza", None, dim_docente)
+    ok = resolver_persona_detalle("Ing. Patricia Helen Rivera Castro", None, dim_docente)
     assert ok["resultado"]["id"] == 151
 
 

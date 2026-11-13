@@ -7,8 +7,10 @@ import PageHeader from '../../components/shared/PageHeader';
 import { useTheme } from '../../context/ThemeContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { dataopsApi } from '../../api/dataopsApi';
-import { sileoToast } from '../../services/sileoToast';
+import { sileoToast, confirmar } from '../../services/sileoToast';
 import useKineticScroll from '../../hooks/useKineticScroll';
+import useSonidoPreferencias from '../../hooks/useSonidoPreferencias';
+import { plural } from '../../utils/plural';
 
 export default function AjustesSistema() {
   useKineticScroll();
@@ -24,9 +26,8 @@ export default function AjustesSistema() {
 
   const { refreshNotifications } = useNotifications();
 
-  const [notificationSound, setNotificationSound] = useState(() => {
-    return localStorage.getItem('gira_notify_sound') !== 'false';
-  });
+  const { silenciado, volumen, alternarSilencio, cambiarVolumen, probar } = useSonidoPreferencias();
+  const volumenPct = Math.round(volumen * 100);
 
   const [notificationLevel, setNotificationLevel] = useState(() => {
     return localStorage.getItem('gira_notify_level') || 'ALL';
@@ -81,7 +82,7 @@ export default function AjustesSistema() {
       }
       calculateStorage();
 
-      const successMsg = `Caché local purgado y ${count} archivo(s)/lote(s) residuales eliminados del servidor.`;
+      const successMsg = `Caché local purgado. Se eliminaron del servidor ${count} ${plural(count, 'residuo', 'residuos')} entre archivos y lotes.`;
       setCacheStatus(successMsg);
       sileoToast.success({
         title: 'Caché y Lotes Purgados',
@@ -127,7 +128,7 @@ export default function AjustesSistema() {
   };
 
   const handleFullReset = async () => {
-    if (window.confirm('¿Deseas restablecer todas las preferencias locales de la interfaz y purgar lotes en staging? (Esto cerrará tu sesión activa y purgará todo el almacenamiento).')) {
+    if (await confirmar({ title: 'Restablecer preferencias', description: 'Se borrarán las preferencias locales y los lotes en preparación. Tu sesión se cerrará.', confirmText: 'Restablecer' })) {
       try {
         await dataopsApi.purgeStagingCache();
       } catch (e) {}
@@ -135,12 +136,6 @@ export default function AjustesSistema() {
       sessionStorage.clear();
       window.location.href = '/login';
     }
-  };
-
-  const handleSoundToggle = () => {
-    const next = !notificationSound;
-    setNotificationSound(next);
-    localStorage.setItem('gira_notify_sound', String(next));
   };
 
   const handleNotificationLevelChange = (val) => {
@@ -316,20 +311,54 @@ export default function AjustesSistema() {
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <strong style={{ fontSize: '13.5px', display: 'block' }}>Sonido de Alerta de Campo Crítico</strong>
-                <span style={{ fontSize: '12px', color: 'var(--color-slate-gray)' }}>Aviso auditivo en disparadores de inconsistencias de CI</span>
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+                <div>
+                  <strong style={{ fontSize: '13.5px', display: 'block' }}>Sonidos de la interfaz</strong>
+                  <span style={{ fontSize: '12px', color: 'var(--color-slate-gray)' }}>Inicio y cierre de sesión, tareas en segundo plano y avisos nuevos</span>
+                </div>
+                <button
+                  onClick={alternarSilencio}
+                  type="button"
+                  aria-pressed={!silenciado}
+                  aria-label={silenciado ? 'Activar sonidos' : 'Silenciar sonidos'}
+                  className={silenciado ? 'btn-pill-ghost' : 'btn-pill-dark'}
+                  style={{ padding: '6px 12px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}
+                >
+                  {silenciado ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                  {silenciado ? 'Silenciado' : 'Activo'}
+                </button>
               </div>
-              <button
-                onClick={handleSoundToggle}
-                type="button"
-                className={notificationSound ? 'btn-pill-dark' : 'btn-pill-ghost'}
-                style={{ padding: '6px 12px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}
-              >
-                {notificationSound ? <Volume2 size={14} /> : <VolumeX size={14} />}
-                {notificationSound ? 'Activo' : 'Mudo'}
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '12px' }}>
+                <label htmlFor="ajuste-volumen-sonido" style={{ fontSize: '13px', fontWeight: 500 }}>
+                  Volumen
+                </label>
+                <input
+                  id="ajuste-volumen-sonido"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value={volumenPct}
+                  disabled={silenciado}
+                  onChange={(e) => cambiarVolumen(e.target.value)}
+                  aria-label="Volumen de los sonidos"
+                  aria-valuetext={`${volumenPct} %`}
+                  style={{ flex: 1, accentColor: 'var(--color-gira-gold)' }}
+                />
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', minWidth: '44px', textAlign: 'right' }}>
+                  {volumenPct} %
+                </span>
+                <button
+                  type="button"
+                  onClick={probar}
+                  disabled={silenciado}
+                  className="btn-pill-ghost"
+                  style={{ padding: '6px 12px', fontSize: '12px' }}
+                >
+                  Probar
+                </button>
+              </div>
             </div>
 
             <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '16px' }}>

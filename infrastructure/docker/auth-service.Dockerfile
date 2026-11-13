@@ -7,11 +7,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
-COPY services/auth-service/requirements.txt ./
+COPY microservicios/auth-service/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY services/auth-service/ /app/
-COPY shared/ /app/shared/
+COPY microservicios/auth-service/ /app/
+COPY microservicios/shared/ /app/shared/
 
 EXPOSE 8001
 

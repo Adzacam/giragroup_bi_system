@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import usePaginacion from '../../hooks/usePaginacion';
+import Paginacion from '../../components/shared/Paginacion';
 import {
   ShieldCheck, Shield, AlertTriangle, FileSpreadsheet,
   Activity, Search, Download, RefreshCw, Filter, CheckCircle2,
@@ -13,9 +15,18 @@ import { kpiApi } from '../../api/kpiApi';
 import { academicApi } from '../../api/academicApi';
 import useKineticScroll from '../../hooks/useKineticScroll';
 import { sileoToast } from '../../services/sileoToast';
+import { useParentChildTransitionV2 } from '../../v2/transitions/useParentChildTransitionV2';
+import CampoCensurado, { BotonOcultarTodo } from '../../components/shared/CampoCensurado';
+import useRevealEstudiante from '../../hooks/useRevealEstudiante';
+import { useRevealCampo } from '../dataops/hooks/useRevealCi';
+import { maskCiCliente } from '../../utils/censura';
 
 export default function AuditoriaSistema() {
   useKineticScroll();
+  const { triggerParentChild } = useParentChildTransitionV2();
+  // Revelación auditada de las alertas (F14B-S5): estudiante de la dimensión (riesgos revelar) o caso de staging (dataops revelar-ci).
+  const revelarEstudiante = useRevealEstudiante();
+  const revelarCaso = useRevealCampo();
 
   // ── Tab State: 'trazabilidad' | 'alertas' ───────────────────────────
   const [activeTab, setActiveTab] = useState('trazabilidad');
@@ -34,7 +45,24 @@ export default function AuditoriaSistema() {
   // Filtros de Auditoría
   const [filterModulo, setFilterModulo] = useState('Todos');
   const [filterSeveridad, setFilterSeveridad] = useState('Todos');
+  const [filterTipoEvento, setFilterTipoEvento] = useState('Todos');
   const [searchQuery, setSearchQuery] = useState('');
+  const [dwHealth, setDwHealth] = useState(null);
+  const [checkingHealth, setCheckingHealth] = useState(false);
+
+  const checkHealth = async () => {
+    setCheckingHealth(true);
+    try {
+      const res = await auditApi.getHealth();
+      setDwHealth(res);
+    } finally {
+      setCheckingHealth(false);
+    }
+  };
+
+  useEffect(() => {
+    checkHealth();
+  }, []);
 
   // ── Reglas y Alertas de Negocio (Pestaña 2) ──────────────────────────
   const [alertas, setAlertas] = useState([]);
@@ -126,42 +154,42 @@ export default function AuditoriaSistema() {
     filterModulo !== 'Todos' || filterSeveridad !== 'Todos' || searchQuery.trim() !== '';
 
   // ── Helpers de Enmascaramiento y Badges ──────────────────────────────
-  const maskCi = (ci) => {
-    if (!ci) return 'N/D';
-    const str = String(ci).trim();
-    if (str.length <= 4) return str;
-    return `${str.slice(0, 2)}***${str.slice(-2)}`;
+  const maskNombre = (nombre) => {
+    if (!nombre) return 'Estudiante Anonimizado';
+    const parts = String(nombre).trim().split(/\s+/);
+    if (parts.length === 1) return `${parts[0][0]}.***`;
+    return parts.map((p) => (p ? `${p[0]}.` : '')).join(' ') + ' (Anonimizado)';
   };
 
   const getSeverityBadge = (sev) => {
     switch ((sev || '').toUpperCase()) {
       case 'CRITICAL':
         return {
-          bg: '#fee2e2',
+          bg: 'rgba(217, 56, 58, 0.12)',
           color: 'var(--color-alert-red)',
-          border: '#fca5a5',
+          border: 'var(--color-alert-red)',
           label: 'CRITICAL',
         };
       case 'WARNING':
         return {
-          bg: '#fef3c7',
-          color: '#b45309',
-          border: '#fcd34d',
+          bg: 'rgba(217, 155, 38, 0.14)',
+          color: 'var(--color-alert-amber)',
+          border: 'var(--color-gira-gold)',
           label: 'WARNING',
         };
       case 'SUCCESS':
         return {
-          bg: '#dcfce7',
+          bg: 'rgba(27, 135, 84, 0.12)',
           color: 'var(--color-alert-green)',
-          border: '#86efac',
+          border: 'var(--color-alert-green)',
           label: 'SUCCESS',
         };
       case 'INFO':
       default:
         return {
-          bg: '#e0f2fe',
-          color: '#0369a1',
-          border: '#7dd3fc',
+          bg: 'rgba(2, 132, 199, 0.12)',
+          color: 'var(--sileo-state-info)',
+          border: 'var(--sileo-state-info)',
           label: 'INFO',
         };
     }
@@ -170,10 +198,10 @@ export default function AuditoriaSistema() {
   const getModuleBadge = (mod) => {
     const m = (mod || '').toLowerCase();
     if (m.includes('seguridad') || m.includes('2fa')) {
-      return { bg: '#ede9fe', color: '#6d28d9', icon: Lock };
+      return { bg: 'var(--dataops-badge-bg)', color: 'var(--dataops-badge-text)', icon: Lock };
     }
     if (m.includes('dataops') || m.includes('ingesta') || m.includes('pipeline')) {
-      return { bg: '#e0f2fe', color: '#0284c7', icon: FileSpreadsheet };
+      return { bg: 'rgba(2, 132, 199, 0.12)', color: 'var(--sileo-state-info)', icon: FileSpreadsheet };
     }
     return { bg: 'var(--color-mist-gray)', color: 'var(--color-ink-black)', icon: Activity };
   };
@@ -181,14 +209,14 @@ export default function AuditoriaSistema() {
   const getRoleBadge = (role) => {
     switch (role) {
       case 'DIRECTOR_ACADEMICO':
-        return { bg: '#dbeafe', color: '#1e40af', label: 'Dirección Académica' };
+        return { bg: 'rgba(2, 132, 199, 0.12)', color: 'var(--sileo-state-info)', label: 'Dirección Académica' };
       case 'ANALISTA_FINANCIERO':
-        return { bg: '#fef3c7', color: '#92400e', label: 'Analista Financiero' };
+        return { bg: 'rgba(217, 155, 38, 0.14)', color: 'var(--color-alert-amber)', label: 'Analista Financiero' };
       case 'AUDITOR_CALIDAD':
-        return { bg: '#f3e8ff', color: '#6b21a8', label: 'Auditor de Calidad' };
+        return { bg: 'var(--dataops-badge-bg)', color: 'var(--dataops-badge-text)', label: 'Auditor de Calidad' };
       case 'ADMIN':
       default:
-        return { bg: '#f1f5f9', color: '#334155', label: 'Administrador' };
+        return { bg: 'var(--color-mist-gray)', color: 'var(--color-ink-black)', label: 'Administrador' };
     }
   };
 
@@ -248,7 +276,7 @@ export default function AuditoriaSistema() {
       sileoToast.icon({
         title: 'Auditoría Exportada',
         description: 'Archivo CSV descargado con firma criptográfica inmutable.',
-        icon: <Download size={16} color="#34d399" />
+        icon: <Download size={16} color="var(--color-alert-green)" />
       });
     } catch (err) {
       console.error('Error al exportar CSV:', err);
@@ -264,7 +292,7 @@ export default function AuditoriaSistema() {
       sileoToast.icon({
         title: 'Parámetros Incompletos',
         description: 'Debe seleccionar un archivo (.xlsx, .csv) o ingresar un ID de documento existente.',
-        icon: <AlertCircle size={16} color="#ef4444" />
+        icon: <AlertCircle size={16} color="var(--color-alert-red)" />
       });
       return;
     }
@@ -283,7 +311,7 @@ export default function AuditoriaSistema() {
       sileoToast.icon({
         title: 'Pipeline Ejecutado con Éxito',
         description: `Procesamiento completado en ${res.tiempo_total_ms?.toFixed(0) || 0} ms.`,
-        icon: <CheckCircle2 size={16} color="#22c55e" />
+        icon: <CheckCircle2 size={16} color="var(--color-alert-green)" />
       });
 
       // Recargar bitácora y alertas para reflejar el nuevo procesamiento
@@ -294,7 +322,7 @@ export default function AuditoriaSistema() {
       sileoToast.icon({
         title: 'Error de Ejecución',
         description: errMsg,
-        icon: <AlertTriangle size={16} color="#ef4444" />
+        icon: <AlertTriangle size={16} color="var(--color-alert-red)" />
       });
     } finally {
       setIsExecutingPipeline(false);
@@ -324,7 +352,7 @@ export default function AuditoriaSistema() {
         sileoToast.icon({
           title: 'Formato no soportado',
           description: 'Solo se admiten archivos .xlsx y .csv',
-          icon: <AlertCircle size={16} color="#ef4444" />
+          icon: <AlertCircle size={16} color="var(--color-alert-red)" />
         });
       }
     }
@@ -346,6 +374,18 @@ export default function AuditoriaSistema() {
       return true;
     });
   }, [alertas, filterTipoAlerta, filterSeveridadAlerta, searchAlertas]);
+  const filteredLogs = useMemo(() => {
+    if (filterTipoEvento === 'Todos') return logs;
+    return logs.filter((l) => {
+      const txt = `${l.etapa || ''} ${l.evento || ''} ${l.mensaje || ''} ${l.accion || ''}`.toUpperCase();
+      if (filterTipoEvento === 'APROBACION_BLOQUE') return txt.includes('APROBACION_EN_BLOQUE') || txt.includes('APROBACION_BLOQUE');
+      if (filterTipoEvento === 'REVELACION') return txt.includes('REVELACION');
+      return true;
+    });
+  }, [logs, filterTipoEvento]);
+
+  const pagLogs = usePaginacion(filteredLogs);
+  const pagAlertas = usePaginacion(filteredAlertas);
 
   const totalCriticasAlertas = alertas.filter((a) => a.severidad === 'CRITICAL').length;
   const totalWarningAlertas = alertas.filter((a) => a.severidad === 'WARNING').length;
@@ -358,7 +398,43 @@ export default function AuditoriaSistema() {
         title="Auditoría, Trazabilidad y Alertas"
         subtitle="Monitoreo cronológico inmutable de eventos, evaluación multidimensional de reglas de riesgo e ingesta bajo demanda."
         action={
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+            {dwHealth && (
+              <div
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 12px',
+                  borderRadius: 999, fontSize: 12, fontWeight: 600,
+                  background: dwHealth.healthy ? 'var(--dataops-success-bg, rgba(16,185,129,0.12))' : 'var(--dataops-danger-bg, rgba(239,68,68,0.12))',
+                  color: dwHealth.healthy ? 'var(--dataops-success-text, #047857)' : 'var(--color-alert-red, #b91c1c)',
+                  border: '1px solid var(--color-border)',
+                }}
+                title={`Última verificación: ${dwHealth.checkedAt}`}
+              >
+                <Database size={14} />
+                <span>{dwHealth.healthy ? 'DW Conectado' : 'DW Sin Conexión'}</span>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}>{dwHealth.latencyMs} ms · {dwHealth.checkedAt}</span>
+                <button
+                  type="button"
+                  onClick={checkHealth}
+                  disabled={checkingHealth}
+                  aria-label="Refrescar salud del sistema"
+                  style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'inherit', padding: 2 }}
+                >
+                  <RefreshCw size={12} className={checkingHealth ? 'spin' : ''} />
+                </button>
+              </div>
+            )}
+            <select
+              aria-label="Filtrar por tipo de evento"
+              className="dataops-select"
+              value={filterTipoEvento}
+              onChange={(e) => setFilterTipoEvento(e.target.value)}
+              style={{ fontSize: 12, padding: '6px 10px' }}
+            >
+              <option value="Todos">Todos los eventos</option>
+              <option value="APROBACION_BLOQUE">Aprobación en bloque</option>
+              <option value="REVELACION">Revelación autorizada</option>
+            </select>
             <button
               onClick={() => setIsModalOpen(true)}
               type="button"
@@ -371,7 +447,7 @@ export default function AuditoriaSistema() {
                 fontSize: '13px',
                 fontWeight: 600,
                 backgroundColor: 'var(--color-sienna-brown)',
-                color: '#ffffff',
+                color: 'var(--color-paper-white)',
                 border: 'none',
                 borderRadius: '12px',
                 cursor: 'pointer',
@@ -426,60 +502,71 @@ export default function AuditoriaSistema() {
 
       {/* ── Selector de Pestañas Institucional ── */}
       <div
+        className="v2-pill-segment"
         style={{
-          display: 'flex',
-          gap: '12px',
-          borderBottom: '1px solid var(--color-border)',
+          display: 'inline-flex',
+          flexWrap: 'wrap',
+          gap: '8px',
+          padding: '6px',
+          borderRadius: '9999px',
+          backgroundColor: 'var(--color-mist-gray)',
+          border: '1px solid var(--color-border)',
           marginBottom: '28px',
-          paddingBottom: '2px',
         }}
       >
         <button
-          onClick={() => setActiveTab('trazabilidad')}
+          type="button"
+          className={`v2-pill-segment-btn ${activeTab === 'trazabilidad' ? 'is-active' : ''}`}
+          aria-pressed={activeTab === 'trazabilidad'}
+          onClick={(e) => triggerParentChild(e.currentTarget, () => setActiveTab('trazabilidad'))}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: '8px',
-            padding: '12px 20px',
-            fontSize: '14px',
-            fontWeight: 700,
+            padding: '10px 20px',
+            borderRadius: '9999px',
+            fontSize: '13.5px',
+            fontWeight: 600,
             cursor: 'pointer',
-            border: 'none',
-            background: 'none',
+            border: activeTab === 'trazabilidad' ? '1.5px solid var(--color-gira-gold)' : '1.5px solid transparent',
+            background: activeTab === 'trazabilidad' ? 'var(--color-paper-white)' : 'transparent',
             color: activeTab === 'trazabilidad' ? 'var(--color-ink-black)' : 'var(--color-slate-gray)',
-            borderBottom: activeTab === 'trazabilidad' ? '2.5px solid var(--color-ink-black)' : '2.5px solid transparent',
             transition: 'all 0.2s ease',
           }}
         >
           <Shield size={16} />
-          Trazabilidad &amp; Eventos Inmutables ({logs.length})
+          Trazabilidad &amp; Eventos Inmutables{logs.length > 0 ? ` (${logs.length})` : ''}
         </button>
 
         <button
-          onClick={() => setActiveTab('alertas')}
+          type="button"
+          className={`v2-pill-segment-btn ${activeTab === 'alertas' ? 'is-active' : ''}`}
+          aria-pressed={activeTab === 'alertas'}
+          onClick={(e) => triggerParentChild(e.currentTarget, () => setActiveTab('alertas'))}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: '8px',
-            padding: '12px 20px',
-            fontSize: '14px',
-            fontWeight: 700,
+            padding: '10px 20px',
+            borderRadius: '9999px',
+            fontSize: '13.5px',
+            fontWeight: 600,
             cursor: 'pointer',
-            border: 'none',
-            background: 'none',
+            border: activeTab === 'alertas' ? '1.5px solid var(--color-gira-gold)' : '1.5px solid transparent',
+            background: activeTab === 'alertas' ? 'var(--color-paper-white)' : 'transparent',
             color: activeTab === 'alertas' ? 'var(--color-ink-black)' : 'var(--color-slate-gray)',
-            borderBottom: activeTab === 'alertas' ? '2.5px solid var(--color-ink-black)' : '2.5px solid transparent',
             transition: 'all 0.2s ease',
           }}
         >
           <AlertTriangle size={16} />
-          Reglas de Negocio &amp; Alertas de Riesgo ({alertas.length})
+          Reglas de Negocio &amp; Alertas de Riesgo{alertas.length > 0 ? ` (${alertas.length})` : ''}
         </button>
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════ */}
       {/* PESTAÑA 1: TRAZABILIDAD & EVENTOS INMUTABLES                      */}
       {/* ══════════════════════════════════════════════════════════════════ */}
+      <div className="v2-parent-child-panel">
       {activeTab === 'trazabilidad' && (
         <>
           {/* ── 4 KPI Cards de Auditoría ── */}
@@ -560,13 +647,13 @@ export default function AuditoriaSistema() {
                     width: '36px',
                     height: '36px',
                     borderRadius: '8px',
-                    backgroundColor: '#ede9fe',
+                    backgroundColor: 'var(--dataops-badge-bg)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <Lock size={18} color="#6d28d9" />
+                  <Lock size={18} color="var(--dataops-badge-text)" />
                 </div>
                 <h3
                   style={{
@@ -586,7 +673,7 @@ export default function AuditoriaSistema() {
                 style={{
                   fontSize: '34px',
                   fontWeight: '500',
-                  color: '#6d28d9',
+                  color: 'var(--dataops-badge-text)',
                   marginBottom: '4px',
                 }}
               >
@@ -613,13 +700,13 @@ export default function AuditoriaSistema() {
                     width: '36px',
                     height: '36px',
                     borderRadius: '8px',
-                    backgroundColor: '#e0f2fe',
+                    backgroundColor: 'rgba(2, 132, 199, 0.12)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <FileSpreadsheet size={18} color="#0284c7" />
+                  <FileSpreadsheet size={18} color="var(--sileo-state-info)" />
                 </div>
                 <h3
                   style={{
@@ -639,7 +726,7 @@ export default function AuditoriaSistema() {
                 style={{
                   fontSize: '34px',
                   fontWeight: '500',
-                  color: '#0284c7',
+                  color: 'var(--sileo-state-info)',
                   marginBottom: '4px',
                 }}
               >
@@ -666,7 +753,7 @@ export default function AuditoriaSistema() {
                     width: '36px',
                     height: '36px',
                     borderRadius: '8px',
-                    backgroundColor: '#fee2e2',
+                    backgroundColor: 'rgba(217, 56, 58, 0.12)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -787,6 +874,7 @@ export default function AuditoriaSistema() {
                     Limpiar Filtros
                   </button>
                 )}
+                <BotonOcultarTodo />
               </div>
 
               {/* Búsqueda */}
@@ -899,7 +987,7 @@ export default function AuditoriaSistema() {
                       </td>
                     </tr>
                   ) : (
-                    logs.map((log) => {
+                    pagLogs.visibles.map((log) => {
                       const sBadge = getSeverityBadge(log.severidad);
                       const mBadge = getModuleBadge(log.modulo);
                       const ModIcon = mBadge.icon;
@@ -965,6 +1053,7 @@ export default function AuditoriaSistema() {
                   )}
                 </tbody>
               </table>
+              <Paginacion {...pagLogs} onChange={pagLogs.setPagina} />
             </ResponsiveTable>
           </div>
         </>
@@ -1036,7 +1125,7 @@ export default function AuditoriaSistema() {
                     width: '36px',
                     height: '36px',
                     borderRadius: '8px',
-                    backgroundColor: '#fee2e2',
+                    backgroundColor: 'rgba(217, 56, 58, 0.12)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -1072,19 +1161,19 @@ export default function AuditoriaSistema() {
                     width: '36px',
                     height: '36px',
                     borderRadius: '8px',
-                    backgroundColor: '#fef3c7',
+                    backgroundColor: 'rgba(217, 155, 38, 0.14)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <AlertCircle size={18} color="#b45309" />
+                  <AlertCircle size={18} color="var(--color-alert-amber)" />
                 </div>
                 <h3 style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-slate-gray)', margin: 0, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
                   Advertencias Preventivas
                 </h3>
               </div>
-              <div className="serif-display" style={{ fontSize: '34px', fontWeight: '500', color: '#b45309', marginBottom: '4px' }}>
+              <div className="serif-display" style={{ fontSize: '34px', fontWeight: '500', color: 'var(--color-alert-amber)', marginBottom: '4px' }}>
                 {totalWarningAlertas} preventivas
               </div>
               <div style={{ fontSize: '12.5px', color: 'var(--color-slate-gray)' }}>
@@ -1108,19 +1197,19 @@ export default function AuditoriaSistema() {
                     width: '36px',
                     height: '36px',
                     borderRadius: '8px',
-                    backgroundColor: '#ffe4e6',
+                    backgroundColor: 'rgba(217, 56, 58, 0.12)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <Users size={18} color="#be123c" />
+                  <Users size={18} color="var(--color-alert-red)" />
                 </div>
                 <h3 style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-slate-gray)', margin: 0, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
                   Casos con Riesgo Cruzado
                 </h3>
               </div>
-              <div className="serif-display" style={{ fontSize: '34px', fontWeight: '500', color: '#be123c', marginBottom: '4px' }}>
+              <div className="serif-display" style={{ fontSize: '34px', fontWeight: '500', color: 'var(--color-alert-red)', marginBottom: '4px' }}>
                 {casosCruzados.length} estudiantes
               </div>
               <div style={{ fontSize: '12.5px', color: 'var(--color-slate-gray)' }}>
@@ -1284,7 +1373,7 @@ export default function AuditoriaSistema() {
                       </td>
                     </tr>
                   ) : (
-                    filteredAlertas.map((al, idx) => {
+                    pagAlertas.visibles.map((al, idx) => {
                       const sBadge = getSeverityBadge(al.severidad);
                       const rBadge = getRoleBadge(al.role_target);
 
@@ -1310,15 +1399,42 @@ export default function AuditoriaSistema() {
                             </span>
                           </td>
                           <td>
-                            <strong>{al.estudiante}</strong>
+                            {al.id_estudiante != null ? (
+                              <strong><CampoCensurado id={al.id_estudiante} campo="nombre" origen="estudiante" etiqueta="nombre" mascara={maskNombre(al.estudiante)} revelador={revelarEstudiante} /></strong>
+                            ) : al.id_staging != null ? (
+                              <strong><CampoCensurado id={al.id_staging} campo="nombre" etiqueta="nombre" mascara={maskNombre(al.estudiante)} revelador={revelarCaso} /></strong>
+                            ) : (
+                              <strong>{maskNombre(al.estudiante)}</strong>
+                            )}
                             {al.codigo_estudiante && (
                               <div style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--color-slate-gray)' }}>
-                                {maskCi(al.codigo_estudiante)}
+                                {al.id_estudiante != null ? (
+                                  <CampoCensurado id={al.id_estudiante} campo="codigo_estudiante" origen="estudiante" etiqueta="código" mascara={maskCiCliente(al.codigo_estudiante)} revelador={revelarEstudiante} mono />
+                                ) : al.id_staging != null ? (
+                                  <CampoCensurado id={al.id_staging} campo="ci" etiqueta="cédula" mascara={maskCiCliente(al.codigo_estudiante)} revelador={revelarCaso} mono />
+                                ) : (
+                                  maskCiCliente(al.codigo_estudiante)
+                                )}
                               </div>
                             )}
                           </td>
                           <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-                            {al.metrica_valor}
+                            {typeof al.metrica_valor === 'object' && al.metrica_valor !== null
+                              ? (al.metrica_valor.cuotas_impagas !== undefined
+                                  ? `${al.metrica_valor.cuotas_impagas} ctas · Bs. ${Number(al.metrica_valor.deuda || 0).toLocaleString('es-BO')}`
+                                  : al.metrica_valor.score_fuzzy !== undefined
+                                  ? (
+                                    <>
+                                      {`${al.metrica_valor.score_fuzzy}%`}
+                                      {al.metrica_valor.mejor_candidato && (al.id_staging != null
+                                        ? <> <CampoCensurado id={al.id_staging} campo="sugerencia" etiqueta="nombre del padrón" mascara={maskNombre(al.metrica_valor.mejor_candidato)} revelador={revelarCaso} /></>
+                                        : ` (${maskNombre(al.metrica_valor.mejor_candidato)})`)}
+                                    </>
+                                  )
+                                  : al.metrica_valor.nota_actual !== undefined
+                                  ? `Nota ${al.metrica_valor.nota_actual} · ${al.metrica_valor.cuotas_mora} ctas`
+                                  : JSON.stringify(al.metrica_valor))
+                              : String(al.metrica_valor ?? '—')}
                           </td>
                           <td style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--color-slate-gray)' }}>
                             {al.umbral_disparador}
@@ -1347,10 +1463,12 @@ export default function AuditoriaSistema() {
                   )}
                 </tbody>
               </table>
+              <Paginacion {...pagAlertas} onChange={pagAlertas.setPagina} />
             </ResponsiveTable>
           </div>
         </>
       )}
+      </div>
 
       {/* ══════════════════════════════════════════════════════════════════ */}
       {/* MODAL: EJECUCIÓN DE PIPELINE BAJO DEMANDA                          */}
@@ -1437,7 +1555,7 @@ export default function AuditoriaSistema() {
                       borderRadius: '16px',
                       padding: '24px',
                       textAlign: 'center',
-                      backgroundColor: dragActive ? '#fff1f2' : 'var(--color-fog-white)',
+                      backgroundColor: dragActive ? 'var(--dataops-surface-tint)' : 'var(--color-fog-white)',
                       cursor: 'pointer',
                       transition: 'all 0.2s ease',
                     }}
@@ -1528,7 +1646,7 @@ export default function AuditoriaSistema() {
                     fontSize: '13px',
                     fontWeight: 600,
                     backgroundColor: 'var(--color-ink-black)',
-                    color: '#ffffff',
+                    color: 'var(--color-paper-white)',
                     border: 'none',
                     borderRadius: '12px',
                     cursor: (isExecutingPipeline || (!selectedFile && !manualDocId)) ? 'not-allowed' : 'pointer',
@@ -1582,16 +1700,16 @@ export default function AuditoriaSistema() {
                     </div>
                   </div>
 
-                  <div style={{ padding: '12px', borderRadius: '12px', backgroundColor: '#dcfce7', border: '1px solid #86efac', textAlign: 'center' }}>
-                    <div style={{ fontSize: '11px', color: '#166534', fontWeight: 600 }}>CARGADOS AL DW</div>
+                  <div style={{ padding: '12px', borderRadius: '12px', backgroundColor: 'rgba(27, 135, 84, 0.12)', border: '1px solid var(--color-alert-green)', textAlign: 'center' }}>
+                    <div style={{ fontSize: '11px', color: 'var(--color-alert-green)', fontWeight: 600 }}>CARGADOS AL DATA WAREHOUSE</div>
                     <div style={{ fontSize: '16px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--color-alert-green)', marginTop: '2px' }}>
                       {pipelineResult.hechos_cargados_dw}
                     </div>
                   </div>
 
-                  <div style={{ padding: '12px', borderRadius: '12px', backgroundColor: pipelineResult.entidades_derivadas_staging > 0 ? '#fef3c7' : 'var(--color-fog-white)', border: '1px solid var(--color-border)', textAlign: 'center' }}>
+                  <div style={{ padding: '12px', borderRadius: '12px', backgroundColor: pipelineResult.entidades_derivadas_staging > 0 ? 'rgba(217, 155, 38, 0.14)' : 'var(--color-fog-white)', border: '1px solid var(--color-border)', textAlign: 'center' }}>
                     <div style={{ fontSize: '11px', color: 'var(--color-slate-gray)', fontWeight: 600 }}>A REVISIÓN</div>
-                    <div style={{ fontSize: '16px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: pipelineResult.entidades_derivadas_staging > 0 ? '#b45309' : 'var(--color-ink-black)', marginTop: '2px' }}>
+                    <div style={{ fontSize: '16px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: pipelineResult.entidades_derivadas_staging > 0 ? 'var(--color-alert-amber)' : 'var(--color-ink-black)', marginTop: '2px' }}>
                       {pipelineResult.entidades_derivadas_staging}
                     </div>
                   </div>
@@ -1611,11 +1729,11 @@ export default function AuditoriaSistema() {
                       alignItems: 'center',
                       gap: '10px',
                       padding: '12px 16px',
-                      backgroundColor: '#fef3c7',
-                      border: '1px solid #fcd34d',
+                      backgroundColor: 'rgba(217, 155, 38, 0.14)',
+                      border: '1px solid var(--color-gira-gold)',
                       borderRadius: '12px',
                       fontSize: '12.5px',
-                      color: '#92400e',
+                      color: 'var(--color-alert-amber)',
                     }}
                   >
                     <AlertTriangle size={16} flexShrink={0} />

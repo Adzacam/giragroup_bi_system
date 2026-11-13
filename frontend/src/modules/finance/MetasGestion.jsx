@@ -1,4 +1,6 @@
 import React, { useState, useMemo } from 'react';
+import usePaginacion from '../../hooks/usePaginacion';
+import Paginacion from '../../components/shared/Paginacion';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { Target, TrendingUp, CheckCircle2, AlertCircle, RefreshCw, Layers, Calendar, Award } from 'lucide-react';
 import PageHeader from '../../components/shared/PageHeader';
@@ -9,6 +11,8 @@ import { useTheme } from '../../context/ThemeContext';
 import forecastApi from '../../api/forecastApi';
 import { catalogApi } from '../../api/catalogApi';
 import { kpiApi } from '../../api/kpiApi';
+import AnimatedNumberV2 from '../../v2/motion/AnimatedNumberV2';
+import AnimatedProgressBarV2 from '../../v2/motion/AnimatedProgressBarV2';
 
 export default function MetasGestion() {
   useKineticScroll();
@@ -74,6 +78,8 @@ export default function MetasGestion() {
   }, [caso3]);
 
   const matrizViabilidad = useMemo(() => caso2?.matriz_viabilidad || [], [caso2]);
+  const pagMeses = usePaginacion(mesesComparativo);
+  const pagMatriz = usePaginacion(matrizViabilidad);
 
   const formatBs = (num) => {
     if (num === undefined || num === null || isNaN(num)) return '—';
@@ -177,7 +183,7 @@ export default function MetasGestion() {
                     Seguimiento Mensual: Meta Presupuestada vs. Ejecutado Real
                   </h3>
                   <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--color-slate-gray)' }}>
-                    Modelo predictivo Holt-Winters aditivo mensual con banda de confianza y cálculo de desvíos en bolivianos.
+                    Modelo predictivo Holt-Winters amortiguado mensual con banda de confianza y cálculo de desvíos en bolivianos.
                   </p>
                 </div>
                 <span className="badge-status badge-status-completed" style={{ fontSize: '12px' }}>
@@ -200,7 +206,7 @@ export default function MetasGestion() {
                   </thead>
                   <tbody>
                     {mesesComparativo.length > 0 ? (
-                      mesesComparativo.map((row, idx) => {
+                      pagMeses.visibles.map((row, idx) => {
                         const meta = Number(row.meta_presupuestada || 0);
                         const real = Number(row.ingreso_real || 0);
                         const hw = row.proyeccion_holt_winters ?? null;
@@ -226,31 +232,29 @@ export default function MetasGestion() {
                             </td>
                             <td>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <div
+                                <AnimatedProgressBarV2
+                                  value={Math.min(pct, 100)}
+                                  max={100}
+                                  color={
+                                    pct >= 100
+                                      ? 'var(--color-alert-green)'
+                                      : pct >= 90
+                                      ? 'var(--color-gold-cmi)'
+                                      : 'var(--color-alert-red)'
+                                  }
+                                  trackColor={isDark ? 'rgba(255,255,255,0.08)' : 'var(--color-mist-gray)'}
                                   style={{
                                     flex: 1,
                                     height: '7px',
                                     borderRadius: '9999px',
-                                    backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'var(--color-mist-gray)',
                                     overflow: 'hidden',
+                                    position: 'relative',
                                   }}
-                                >
-                                  <div
-                                    style={{
-                                      width: `${Math.min(pct, 100)}%`,
-                                      height: '100%',
-                                      backgroundColor:
-                                        pct >= 100
-                                          ? 'var(--color-alert-green)'
-                                          : pct >= 90
-                                          ? 'var(--color-gold-cmi)'
-                                          : 'var(--color-alert-red)',
-                                      borderRadius: '9999px',
-                                    }}
-                                  />
-                                </div>
+                                  barStyle={{ display: 'block', height: '100%', borderRadius: '9999px' }}
+                                  ariaLabel="Cumplimiento mensual"
+                                />
                                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', fontWeight: 600 }}>
-                                  {pct.toFixed(1)}%
+                                  <AnimatedNumberV2 value={`${pct.toFixed(1)}%`} />
                                 </span>
                               </div>
                             </td>
@@ -279,6 +283,7 @@ export default function MetasGestion() {
                     )}
                   </tbody>
                 </table>
+                <Paginacion {...pagMeses} onChange={pagMeses.setPagina} />
               </ResponsiveTable>
             </div>
           ) : (
@@ -312,7 +317,7 @@ export default function MetasGestion() {
                   </thead>
                   <tbody>
                     {matrizViabilidad.length > 0 ? (
-                      matrizViabilidad.map((prog, idx) => {
+                      pagMatriz.visibles.map((prog, idx) => {
                         const matchingCat = catalogPrograms.find(c => 
                           c.nombre.toLowerCase().includes(prog.programa.toLowerCase().slice(0, 15)) ||
                           prog.programa.toLowerCase().includes(c.nombre.toLowerCase().slice(0, 15))
@@ -349,8 +354,8 @@ export default function MetasGestion() {
                                   fontSize: '11px',
                                   fontWeight: 700,
                                   fontFamily: 'var(--font-mono)',
-                                  backgroundColor: prog.chip_style?.bg || (prog.decision_estrategica === 'ABRIR NUEVA VERSIÓN' ? '#dcfce7' : prog.decision_estrategica === 'CONTINUAR' ? '#fef3c7' : '#fee2e2'),
-                                  color: prog.chip_style?.color || (prog.decision_estrategica === 'ABRIR NUEVA VERSIÓN' ? '#166534' : prog.decision_estrategica === 'CONTINUAR' ? '#92400e' : '#991b1b'),
+                                  backgroundColor: prog.chip_style?.bg || (prog.decision_estrategica === 'ABRIR NUEVA VERSIÓN' ? 'rgba(27, 135, 84, 0.12)' : prog.decision_estrategica === 'CONTINUAR' ? 'rgba(217, 155, 38, 0.14)' : 'rgba(217, 56, 58, 0.12)'),
+                                  color: prog.chip_style?.color || (prog.decision_estrategica === 'ABRIR NUEVA VERSIÓN' ? 'var(--color-alert-green)' : prog.decision_estrategica === 'CONTINUAR' ? 'var(--color-alert-amber)' : 'var(--color-alert-red)'),
                                 }}
                               >
                                 {prog.decision_estrategica}
@@ -368,6 +373,7 @@ export default function MetasGestion() {
                     )}
                   </tbody>
                 </table>
+                <Paginacion {...pagMatriz} onChange={pagMatriz.setPagina} />
               </ResponsiveTable>
             </div>
           )}

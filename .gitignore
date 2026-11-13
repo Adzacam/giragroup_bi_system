@@ -2,6 +2,7 @@
 # SEGURIDAD Y SECRETOS
 # ---------------------------------------------------
 .env
+.env.bak-*
 *.pem
 *.key
 
@@ -11,7 +12,7 @@
 .venv/
 venv/
 env/
-backend/.venv/
+monolito/backend/.venv/
 frontend/.venv/
 node_modules/
 frontend/node_modules/
@@ -37,7 +38,7 @@ __pycache__/
 .pytest_cache/
 .coverage
 htmlcov/
-backend/tests/
+monolito/backend/tests/
 
 # ---------------------------------------------------
 # CARPETAS DEL PROYECTO (Datos Dinámicos)
@@ -48,7 +49,7 @@ uploads/data/*
 !uploads/test/
 !uploads/test/*
 data/landing/
-backend/data/
+monolito/backend/data/
 
 # No subir logs pesados de la IA o el sistema
 logs/*.log
@@ -72,7 +73,7 @@ frontend/borrador web/
 # ---------------------------------------------------
 output/*.jsonl
 output/*.csv
-pipeline/semantic/beto_local/
+monolito/pipeline/semantic/beto_local/
 *.pbix
 
 #---------------------------------------------------
@@ -103,4 +104,57 @@ uploads/powerbi/
 
 # Base temporal de test_email_redesign_and_forgot_password
 tests/test_auth_temp.db
+tests/sprint5/test_auth_temp.db
 uploads/.cache_lectura/
+
+# Perfiles locales; conservar perfiles de evidencia versionada
+*.prof
+!docs/evidencias/**/*.prof
+.coverage.*
+
+/_archivo/output/inventario_loc_proyecto.csv
+
+/_archivo/output/lote1387_beto_local.csv
+
+/_archivo/output/tabla_3_19_recuento_uploads.csv
+
+# Nuevas salidas de autoría; las evidencias finales se guardan explícitamente en docs/evidencias
+output/reportes/
+output/diagramas/
+output/graficos_historicos/
+output/historicos_nuevos/
+
+# F3S: JSON completo de Newman (37 MB, con cuerpos de respuesta); no se versiona
+output/f3s/
+
+# Salidas locales temporales y respaldos pesados
+backups/
+monolito/backend/output/
+uploads/otras_versiones/
+.playwright-mcp/
+output/*
+!output/README.md
+!output/lote1387_archivos/
+!output/lote1387_archivos/EJECUTADO_VS_META_lote1387_24_filas.xlsx
+output/lote*/ARCA_*.xlsx
+!output/sprint2_documentos.jsonl
+
+
+# ---------------------------------------------------
+# VERSIÓN 1.0: FUERA DEL REPOSITORIO
+# ---------------------------------------------------
+# Material retirado en la limpieza v1.0 (tesis, mediciones, respaldos)
+/archivo/
+# Herramientas locales de los asistentes de IA: se usan en el equipo, no se versionan
+/.claude/
+/.agent/
+/.agents/
+/.codex/
+/CLAUDE.md
+/AGENTS.md
+/walkthrough.md
+/.playwright-mcp/
+# Salidas de la prueba de punta a punta del navegador
+/output/e2e/
+# Caché de lectura de libros (se regenera sola)
+**/uploads/.cache_lectura/

@@ -2,6 +2,13 @@ import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, UserCheck, Shield } from 'lucide-react';
 import { DEMO_ACCOUNTS } from '../../../constants/systemConstants';
 
+// Muestra solo el inicio del correo y el dominio; el correo completo nunca se pinta en el selector.
+function maskEmail(email) {
+  const [local = '', domain = ''] = String(email || '').split('@');
+  if (!domain) return '***';
+  return `${local.slice(0, 2)}***@${domain}`;
+}
+
 export default function DemoAccountsSelector({ currentEmail, onSelectAccount, defaultOpen = false }) {
   if (!import.meta.env.DEV) {
     return null;
@@ -93,7 +100,7 @@ export default function DemoAccountsSelector({ currentEmail, onSelectAccount, de
               lineHeight: 1.4,
             }}
           >
-            Seleccione un rol institucional para auto-completar credenciales demo y validar la gobernanza RBAC:
+            Seleccione un rol institucional para cargar el usuario demo y validar la gobernanza RBAC. La contraseña se escribe a mano:
           </div>
 
           <div
@@ -109,7 +116,7 @@ export default function DemoAccountsSelector({ currentEmail, onSelectAccount, de
                 <button
                   key={account.email}
                   type="button"
-                  onClick={() => onSelectAccount(account.email, 'demo-cambiar-clave')}
+                  onClick={() => onSelectAccount(account.email)}
                   style={{
                     padding: '9px 11px',
                     borderRadius: '10px',
@@ -136,7 +143,7 @@ export default function DemoAccountsSelector({ currentEmail, onSelectAccount, de
                       e.currentTarget.style.borderColor = 'var(--color-border)';
                     }
                   }}
-                  title={`Cargar credenciales de ${account.label}`}
+                  title={`Cargar el usuario demo de ${account.label}`}
                 >
                   <div
                     style={{
@@ -178,7 +185,7 @@ export default function DemoAccountsSelector({ currentEmail, onSelectAccount, de
                       textOverflow: 'ellipsis',
                     }}
                   >
-                    {account.email}
+                    {maskEmail(account.email)}
                   </div>
                 </button>
               );

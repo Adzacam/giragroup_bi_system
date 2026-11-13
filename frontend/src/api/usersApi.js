@@ -20,11 +20,18 @@ export const deleteUser = async (id) => {
   return response.data;
 };
 
+/** Correo completo de una cuenta (ADMIN). El servidor deja una fila en la bitácora por cada revelación (F14B-S2). */
+export const revelarCorreoUsuario = async (id) => {
+  const response = await client.get(`/api/v1/users/${encodeURIComponent(id)}/revelar-correo`);
+  return response.data;
+};
+
 export const usersApi = {
   getUsers,
   createUser,
   updateUser,
   deleteUser,
+  revelarCorreoUsuario,
 };
 
 export default usersApi;

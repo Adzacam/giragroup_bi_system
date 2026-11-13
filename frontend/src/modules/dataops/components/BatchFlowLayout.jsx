@@ -1,127 +1,55 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { FileSpreadsheet, Layers, Cpu, ArrowRight } from 'lucide-react';
+import { plural } from '../../../utils/plural';
+import React, { useEffect } from 'react';
+import { useParams, useSearchParams, useNavigate, useLocation } from 'react-router-dom';
+import { CheckCircle2, FileSpreadsheet, Layers, PlusCircle } from 'lucide-react';
+import GlosarioFlotante from '../../../components/shared/GlosarioFlotante';
+import Button from '../../../components/shared/Button';
+import { GLOSARIO_DATAOPS } from '../../../constants/glosarioDataops';
 import BatchFlowHeader from './BatchFlowHeader';
+import SystemCapabilitiesStrip from './SystemCapabilitiesStrip';
 import BatchFlowStepper from './BatchFlowStepper';
-import { dataopsApi } from '../../../api/dataopsApi';
-
-// Caché en memoria para evitar re-fetches al navegar entre pasos del stepper
-const batchContextMemoryCache = new Map();
+import { useLoteContext } from '../hooks/useLoteContext';
+import { clearLoteFlowSession } from '../context/LoteFlowContext';
+import { toDataopsPath } from '../../../v2/utils/v2Routes';
 
 export default function BatchFlowLayout({
   currentStep = 1,
   selectedDocId = null,
   onSelectDocId = null,
+  showReadOnlyContent = false,
+  selectionDisabled = false,
   children,
 }) {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const effectiveRouteId = id || searchParams.get('lote');
-  const targetId = effectiveRouteId || localStorage.getItem('last_active_batch_id');
+  let ultimoActivo = null;
+  try { ultimoActivo = localStorage.getItem('last_active_batch_id'); } catch { /* sin storage */ }
+  const targetId = effectiveRouteId || (currentStep === 1 ? null : ultimoActivo);
 
-  const [batchContext, setBatchContext] = useState(() => {
-    return targetId && batchContextMemoryCache.has(String(targetId))
-      ? batchContextMemoryCache.get(String(targetId))
-      : null;
-  });
-  const [isLoading, setIsLoading] = useState(false);
-  const lastLoadedIdRef = useRef(null);
+  // Contexto del lote en React Query: se comparte entre pasos (sin recargas al retroceder) y se invalida al mutar
+  const { data: batchContext = null, isPending, error, refetch } = useLoteContext(targetId);
+  const readOnly = batchContext?.estado_flujo === 'CONSOLIDADO';
 
   useEffect(() => {
-    if (!targetId) return;
-    const strTargetId = String(targetId);
-
-    // Si ya está en memoria caché compartida, aplicarlo de inmediato
-    if (batchContextMemoryCache.has(strTargetId)) {
-      setBatchContext(batchContextMemoryCache.get(strTargetId));
-      lastLoadedIdRef.current = strTargetId;
-      return;
+    if (!isPending && !error && targetId && !batchContext && currentStep >= 2) {
+      clearLoteFlowSession(targetId);
+      try { localStorage.removeItem('last_active_batch_id'); } catch { /* sin storage */ }
+      navigate(toDataopsPath('/ingesta', location.pathname), { replace: true });
     }
+  }, [isPending, error, targetId, batchContext, currentStep, navigate, location.pathname]);
 
-    // Evitar fetch duplicado si el id no ha cambiado
-    if (lastLoadedIdRef.current === strTargetId && batchContext) {
-      return;
-    }
-
-    loadBatchContext(targetId);
-  }, [targetId]);
-
-  const loadBatchContext = async (batchId) => {
-    const strBatchId = String(batchId);
-    if (batchContextMemoryCache.has(strBatchId)) {
-      setBatchContext(batchContextMemoryCache.get(strBatchId));
-      lastLoadedIdRef.current = strBatchId;
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-      let res;
-      try {
-        res = await dataopsApi.getLoteContext(batchId);
-      } catch (errApi) {
-        if (errApi.response?.status === 404 && batchId !== 'latest') {
-          console.warn(`Lote ${batchId} no encontrado (404), intentando lote más reciente...`);
-          res = await dataopsApi.getLoteContext('latest');
-        } else {
-          throw errApi;
-        }
-      }
-      if (res && res.status === 'success') {
-        batchContextMemoryCache.set(strBatchId, res);
-        setBatchContext(res);
-        lastLoadedIdRef.current = strBatchId;
-        localStorage.setItem('last_active_batch_id', String(res.id_lote || batchId));
-      } else {
-        const sources = await dataopsApi.getSources();
-        const found = sources?.data?.find(
-          (s) => s.id === Number(batchId) || s.id_documento === Number(batchId) || s.id_lote === Number(batchId)
-        );
-        if (found) {
-          const fallbackContext = {
-            id_lote: found.id_lote || batchId,
-            id_documento: found.id_documento || found.id || batchId,
-            nombre_archivo: found.nombre_archivo || `Lote_${batchId}.xlsx`,
-            institucion: found.institucion || '—',
-            tipo_fuente: found.tipo_fuente || found.tipo_documento || 'ACTA',
-            tipo_escala: found.tipo_escala || null,
-            escala_label: found.tipo_escala === 'DECIMAL_10'
-              ? 'Sobre 10'
-              : found.tipo_escala === 'VIGESIMAL_20'
-              ? 'Sobre 20'
-              : found.tipo_escala === 'CENTESIMAL_100'
-              ? 'Sobre 100'
-              : 'No aplica',
-            periodo: found.periodo || 'Por detectar',
-            total_archivos: 1,
-            total_registros: found.total_registros || found.registros_detectados || 0,
-            pendientes_revision: found.inconsistencias || 0,
-            archivos: [
-              {
-                id_documento: found.id_documento || found.id || Number(batchId),
-                nombre_archivo: found.nombre_archivo || `Lote_${batchId}.xlsx`,
-                tipo_fuente: found.tipo_fuente || 'ACTA',
-                tipo_escala: found.tipo_escala || null,
-                total_registros: found.total_registros || found.registros_detectados || 0,
-                pendientes_revision: found.inconsistencias || 0,
-              },
-            ],
-          };
-          batchContextMemoryCache.set(strBatchId, fallbackContext);
-          setBatchContext(fallbackContext);
-          lastLoadedIdRef.current = strBatchId;
-        }
-      }
-    } catch (err) {
-      console.warn('Error al cargar contexto del lote:', err);
-    } finally {
-      setIsLoading(false);
-    }
+  // Flujo cerrado: se limpia el lote activo para que Ingesta arranque en blanco con archivos nuevos
+  const handleNuevoLote = () => {
+    clearLoteFlowSession(targetId);
+    try { localStorage.removeItem('last_active_batch_id'); } catch { /* sin storage */ }
+    navigate(toDataopsPath('/ingesta', location.pathname));
   };
 
   const handleSelectBatch = () => {
-    navigate('/dataops/ingesta');
+    navigate(toDataopsPath('/ingesta', location.pathname));
   };
 
   const archivosLote = batchContext?.archivos || [];
@@ -133,14 +61,16 @@ export default function BatchFlowLayout({
         currentStep={currentStep}
         onSelectBatch={handleSelectBatch}
       />
+      <GlosarioFlotante contenido={GLOSARIO_DATAOPS} />
       <BatchFlowStepper
         currentStep={currentStep}
         batchId={effectiveRouteId || batchContext?.id_lote || batchContext?.id_documento}
         pendientesCount={batchContext?.pendientes_revision || 0}
+        allCompleted={readOnly}
       />
 
       {/* Barra de pestañas por archivo dentro del lote para pasos ②, ③ y ④ (#17) */}
-      {currentStep >= 2 && archivosLote.length > 0 && typeof onSelectDocId === 'function' && (
+      {(!readOnly || showReadOnlyContent) && currentStep >= 2 && archivosLote.length > 0 && typeof onSelectDocId === 'function' && (
         <div
           className="floating-artifact"
           style={{
@@ -154,11 +84,12 @@ export default function BatchFlowLayout({
           }}
         >
           <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-slate-gray)', display: 'inline-flex', alignItems: 'center', gap: '6px', marginRight: '4px', whiteSpace: 'nowrap' }}>
-            <Layers size={14} color="#2563eb" /> Archivos del lote:
+            <Layers size={14} color="var(--color-gira-gold)" /> Archivos del lote:
           </span>
 
-          <button
+          <Button variant="ghost"
             type="button"
+            disabled={selectionDisabled}
             onClick={() => onSelectDocId(null)}
             style={{
               padding: '6px 12px',
@@ -166,22 +97,23 @@ export default function BatchFlowLayout({
               fontSize: '12px',
               fontWeight: selectedDocId === null ? '700' : '600',
               border: '1px solid',
-              borderColor: selectedDocId === null ? '#2563eb' : 'var(--color-border)',
-              backgroundColor: selectedDocId === null ? '#2563eb' : 'var(--color-mist-gray)',
-              color: selectedDocId === null ? '#ffffff' : 'var(--color-ink-black)',
+              borderColor: selectedDocId === null ? 'var(--color-gira-gold)' : 'var(--color-border)',
+              backgroundColor: selectedDocId === null ? 'var(--color-gira-gold)' : 'var(--color-mist-gray)',
+              color: selectedDocId === null ? 'var(--color-paper-white)' : 'var(--color-ink-black)',
               cursor: 'pointer',
               whiteSpace: 'nowrap',
             }}
           >
-            Todos los archivos ({archivosLote.length})
-          </button>
+            Todos los archivos{archivosLote.length > 0 ? ` (${archivosLote.length})` : ''}
+          </Button>
 
           {archivosLote.map((arc) => {
             const isSelected = Number(selectedDocId) === Number(arc.id_documento);
             return (
-              <button
+              <Button variant="ghost"
                 key={arc.id_documento}
                 type="button"
+                disabled={selectionDisabled}
                 onClick={() => onSelectDocId(arc.id_documento)}
                 style={{
                   padding: '6px 12px',
@@ -189,7 +121,7 @@ export default function BatchFlowLayout({
                   fontSize: '12px',
                   fontWeight: isSelected ? '700' : '600',
                   border: '1px solid',
-                  borderColor: isSelected ? '#2563eb' : 'var(--color-border)',
+                  borderColor: isSelected ? 'var(--color-gira-gold)' : 'var(--color-border)',
                   backgroundColor: isSelected ? 'var(--dataops-info-bg)' : 'var(--color-paper-white)',
                   color: isSelected ? 'var(--dataops-info-text)' : 'var(--color-slate-gray)',
                   cursor: 'pointer',
@@ -208,16 +140,49 @@ export default function BatchFlowLayout({
                   backgroundColor: 'var(--color-mist-gray)',
                   color: 'var(--color-ink-black)',
                 }}>
-                  {arc.tipo_fuente} · {arc.total_registros} reg.
+                  {arc.total_registros?.toLocaleString('es-BO') ?? 'Sin dato'} registros
                 </span>
-              </button>
+              </Button>
             );
           })}
         </div>
       )}
 
-      <div className="batch-flow-content">
-        {children}
+      <div className="batch-flow-content v2-parent-child-panel">
+        <SystemCapabilitiesStrip step={currentStep} />
+        {targetId && isPending ? (
+          <div className="floating-artifact" role="status" aria-label="Comprobando el estado del lote" style={{ padding: 24, display: 'grid', gap: 14 }}>
+            <div className="skeleton-shimmer" style={{ height: 22, width: '38%', borderRadius: 8 }} />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
+              <div className="skeleton-shimmer" style={{ height: 74, borderRadius: 12 }} />
+              <div className="skeleton-shimmer" style={{ height: 74, borderRadius: 12 }} />
+              <div className="skeleton-shimmer" style={{ height: 74, borderRadius: 12 }} />
+            </div>
+            <div className="skeleton-shimmer" style={{ height: 140, borderRadius: 12 }} />
+          </div>
+        )
+          : targetId && error ? <div className="floating-artifact" role="alert" style={{ padding: 24 }}>
+            <p>No se pudo comprobar el estado del lote.</p><Button variant="ghost" onClick={() => refetch()}>Reintentar</Button>
+          </div> : readOnly && !showReadOnlyContent ? (
+          <div className="floating-artifact" role="status" style={{ padding: '48px 24px', textAlign: 'center' }}>
+            <CheckCircle2 size={48} color="var(--dataops-success-text)" style={{ margin: '0 auto 16px auto', display: 'block' }} />
+            <h3 className="serif-heading" style={{ fontSize: '20px', margin: '0 0 8px 0', color: 'var(--color-ink-black)' }}>
+              Lote consolidado
+            </h3>
+            <p style={{ fontSize: '13.5px', color: 'var(--color-slate-gray)', maxWidth: '520px', margin: '0 auto 20px auto' }}>
+              {`Ingesta, lectura de BETO y revisión humana terminaron: ${batchContext?.total_registros ?? 0} registros de ${archivosLote.length} ${plural(archivosLote.length, 'archivo', 'archivos')} ${plural(archivosLote.length, 'ya está', 'ya están')} en el Data Warehouse. Este lote quedó cerrado.`}
+            </p>
+            <Button variant="ghost" className="btn-pill-gold" onClick={handleNuevoLote}>
+              <PlusCircle size={15} /> Iniciar nuevo lote
+            </Button>
+          </div>
+        ) : <>
+          {readOnly && showReadOnlyContent && <div className="dataops-banner-info" role="status" style={{ marginBottom: 20 }}>
+            <span>Lote consolidado. Puedes consultar los resultados; los datos no se pueden modificar.</span>
+            <Button variant="ghost" onClick={handleNuevoLote}>Iniciar nuevo lote</Button>
+          </div>}
+          {children}
+        </>}
       </div>
     </div>
   );

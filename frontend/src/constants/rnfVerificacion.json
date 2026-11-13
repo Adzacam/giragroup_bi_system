@@ -1,0 +1,514 @@
+{
+  "fase": "F14_OBSERVACIONES_WEB",
+  "tarea": "F14-C3",
+  "fecha": "2026-11-30",
+  "script": "scripts/generar_rnf_front.py",
+  "fuentes": [
+    "docs/mediciones/f14_rnf_01_02.json",
+    "docs/mediciones/f14_rnf_05.json",
+    "docs/mediciones/f14_rnf_03_06.json",
+    "docs/mediciones/f14_rnf_base.json",
+    "docs/mediciones/f14_linea_base.json",
+    "docs/mediciones/f14_rnf_criterios.md"
+  ],
+  "datos_usados": {
+    "bases": [
+      {
+        "clave": "COPIA",
+        "descripcion": "f14_copia, restaurada en el contenedor beto_pg_tmpfs desde backups/snapshot_pre_defensa.dump",
+        "uso": "escrituras y pruebas que escriben; no es igual a la viva"
+      },
+      {
+        "clave": "VIVA",
+        "descripcion": "giragroup_db con el Lote #1 consolidado",
+        "uso": "solo lectura (SELECT y GET)"
+      },
+      {
+        "clave": "SNAPSHOT",
+        "descripcion": "docs/evidencias/snapshot_dw_20261110_1201.dump",
+        "uso": "solo lectura, con SHA-256"
+      }
+    ],
+    "lote": "Lote #1 consolidado",
+    "conteos": [
+      {
+        "concepto": "Tablas en public y bi",
+        "copia": "51",
+        "viva": "51"
+      },
+      {
+        "concepto": "Vistas bi",
+        "copia": "10",
+        "viva": "10"
+      },
+      {
+        "concepto": "KPI en bi.ref_kpi",
+        "copia": "23",
+        "viva": "23"
+      },
+      {
+        "concepto": "Pendientes de staging",
+        "copia": "1.573",
+        "viva": "1.586"
+      },
+      {
+        "concepto": "Pendientes del Lote #1",
+        "copia": "1.573",
+        "viva": "1.573"
+      },
+      {
+        "concepto": "Descartados",
+        "copia": "69",
+        "viva": "69"
+      },
+      {
+        "concepto": "Resoluciones humanas",
+        "copia": "0",
+        "viva": "1"
+      },
+      {
+        "concepto": "Hechos de rendimiento académico",
+        "copia": "23.773",
+        "viva": "23.773"
+      },
+      {
+        "concepto": "Hechos de situación financiera",
+        "copia": "27.150",
+        "viva": "27.150"
+      },
+      {
+        "concepto": "Hechos de evaluación docente",
+        "copia": "409.645",
+        "viva": "409.645"
+      }
+    ],
+    "hash_snapshot": {
+      "archivo": "docs/evidencias/snapshot_dw_20261110_1201.dump",
+      "sha256": "14d45f5a128f44543927911dc0ad453f681d524ac05037203f5c0c2787e3a2eb",
+      "fuente": {
+        "archivo": "docs/mediciones/f14_linea_base.json",
+        "clave": "sha256_snapshot_dw_20261110_1201_dump"
+      }
+    }
+  },
+  "rnf": [
+    {
+      "id": "RNF-01",
+      "titulo": "Seguridad",
+      "criterios": [
+        {
+          "id": "RNF01-C1",
+          "etiqueta": "Acceso según el rol",
+          "metodo": "Recorre cada endpoint de DataOps, Auditoría y CMI sin token, con token mal formado y con cada rol, y compara el código de respuesta con el esperado.",
+          "medido": "403 de 403 pares endpoint por credencial con el código esperado (69 endpoints)",
+          "umbral": "100 % de los pares endpoint x credencial con el código esperado (401 sin token, 403 rol fuera de la lista)",
+          "resultado": "CUMPLE",
+          "base": "VIVA (GET, API :8000) y COPIA (POST/PUT/PATCH/DELETE solo 401 y 403, API :8010)",
+          "notas": [
+            "Se omiten 80 pares con rol permitido para no ejecutar escrituras (78) ni revelaciones (2); su rechazo se prueba con los roles no permitidos."
+          ],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_01_02.json",
+            "clave": "criterios.RNF01-C1"
+          }
+        },
+        {
+          "id": "RNF01-C2",
+          "etiqueta": "Contraseñas cifradas",
+          "metodo": "Lee en la tabla de usuarios el prefijo y el costo del hash de cada contraseña, sin leer el hash completo.",
+          "medido": "5 de 5 contraseñas con formato bcrypt en la copia y 5 de 5 en la viva",
+          "umbral": "0 contraseñas sin formato bcrypt",
+          "resultado": "CUMPLE",
+          "base": "COPIA y VIVA (solo SELECT)",
+          "notas": [],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_01_02.json",
+            "clave": "criterios.RNF01-C2"
+          }
+        },
+        {
+          "id": "RNF01-C3",
+          "etiqueta": "Credenciales fuera del repositorio",
+          "metodo": "Busca en los archivos versionados la contraseña de demostración del seed y el patrón de asignación de contraseñas; el .env no debe estar versionado.",
+          "medido": "0 archivos versionados con la contraseña de demostración y 0 coincidencias del patrón de asignación de contraseñas, de 2.461 archivos leídos; el .env no está versionado y sí está ignorado por git",
+          "umbral": "0 coincidencias",
+          "resultado": "CUMPLE",
+          "base": "repositorio (git ls-files; sin base de datos)",
+          "notas": [
+            "incluye valores de prueba en pruebas y colecciones (p. ej. cuentas inventadas para tests); no se filtra ninguno para no mover el umbral",
+            "La contraseña de demostración se rotó en las cuentas; el valor vigente y el anterior se buscaron en los archivos versionados y modificados (la medición no guarda ni imprime ninguno de los dos).",
+            "El historial de git conserva la contraseña anterior; ya no sirve para entrar porque está rotada."
+          ],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_01_02.json",
+            "clave": "criterios.RNF01-C3"
+          }
+        },
+        {
+          "id": "RNF01-C4",
+          "etiqueta": "Sesión inválida rechazada",
+          "metodo": "Envía a un endpoint protegido tokens alterados, firmados con otra clave o sin firma, y comprueba que todos reciben 401.",
+          "medido": "3 de 3 tokens inválidos rechazados con 401; el control con token legítimo responde 200",
+          "umbral": "3 de 3 con 401",
+          "resultado": "CUMPLE",
+          "base": "COPIA (GET /api/v1/cmi/scorecard en el API :8010)",
+          "notas": [
+            "Un token caducado con firma válida no se puede fabricar sin la clave del servidor, que no se usa; el caso de caducidad se prueba alterando exp, lo que además invalida la firma."
+          ],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_01_02.json",
+            "clave": "criterios.RNF01-C4"
+          }
+        },
+        {
+          "id": "RNF01-C5",
+          "etiqueta": "Cabeceras de protección",
+          "metodo": "Pide el gateway y comprueba que las cinco cabeceras de protección declaradas en su configuración aparecen una vez cada una.",
+          "medido": "5 de 5 cabeceras presentes, una vez cada una (HTTP 200)",
+          "umbral": "5 de 5 presentes, 1 vez cada una",
+          "resultado": "CUMPLE",
+          "base": "VIVA (gateway, GET http://localhost/health)",
+          "notas": [],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_01_02.json",
+            "clave": "criterios.RNF01-C5"
+          }
+        }
+      ]
+    },
+    {
+      "id": "RNF-02",
+      "titulo": "Privacidad",
+      "criterios": [
+        {
+          "id": "RNF02-C1",
+          "etiqueta": "Cédulas ocultas",
+          "metodo": "Divide las respuestas de los endpoints de DataOps, riesgos y CMI en cadenas de texto y busca cédulas completas.",
+          "medido": "0 cédulas completas confirmadas en 388 respuestas (2.867.343 cadenas revisadas); 1.144 coincidencias del patrón de 6 a 10 dígitos, todas clasificadas como falsos positivos",
+          "umbral": "0 cédulas completas confirmadas",
+          "resultado": "CUMPLE",
+          "base": "VIVA (GET con token ADMIN y AUDITOR_CALIDAD; datos sin revelar)",
+          "notas": [
+            "2 descargas excedieron el tiempo de espera (GET /api/v1/dataops/plain-text-records); el recuento de esos endpoints puede ser parcial.",
+            "Cuenta coincidencias en respuestas con una cédula real de la base; no es un recorrido de todos los datos del lote."
+          ],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_01_02.json",
+            "clave": "criterios.RNF02-C1"
+          }
+        },
+        {
+          "id": "RNF02-C2",
+          "etiqueta": "Correos ocultos",
+          "metodo": "Busca correos completos en las mismas respuestas que RNF02-C1.",
+          "medido": "0 correos completos en 388 respuestas",
+          "umbral": "0 correos completos",
+          "resultado": "CUMPLE",
+          "base": "VIVA (las mismas respuestas de RNF02-C1; sin /users ni /auth)",
+          "notas": [],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_01_02.json",
+            "clave": "criterios.RNF02-C2"
+          }
+        },
+        {
+          "id": "RNF02-C3",
+          "etiqueta": "Revelación con registro",
+          "metodo": "Realiza revelaciones de prueba y cuenta las filas nuevas de la bitácora; cada revelación debe dejar una fila con usuario y hora.",
+          "medido": "16 filas nuevas para 16 revelaciones con 200; 0 sin usuario u hora; 0 valores reales en la bitácora; 7 de 7 llamadas sin permiso con 403 y sin filas nuevas",
+          "umbral": "100 % (filas nuevas igual a revelaciones con 200, usuario y hora presentes, 0 valores reales en la bitácora, 403 con 0 filas para el resto)",
+          "resultado": "CUMPLE",
+          "base": "COPIA (API :8010 sobre f14_copia; bitácora leída por SELECT en la copia)",
+          "notas": [
+            "El texto dice solo ADMIN o AUDITOR; el segundo endpoint no admite AUDITOR_CALIDAD y sí ANALISTA_FINANCIERO y DIRECTOR_ACADEMICO.",
+            "En ambos endpoints el registro va dentro de try/except que solo avisa y devuelve igual el dato; solo se mide el caso normal."
+          ],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_01_02.json",
+            "clave": "criterios.RNF02-C3"
+          }
+        },
+        {
+          "id": "RNF02-C4",
+          "etiqueta": "Revelación que se vuelve a ocultar",
+          "metodo": "Revisa el recorrido de campos censurados: cada campo debe tener botón Ver y volver a ocultarse, y no se guardan valores en el almacenamiento del navegador.",
+          "medido": "37 de 37 campos censurados con botón Ver que vuelven a ocultarse (100,0 %)",
+          "umbral": "100 % de campos censurados con botón que revela y vuelve a ocultar; 0 valores revelados en localStorage o sessionStorage",
+          "resultado": "CUMPLE",
+          "base": "docs/mediciones/f14_censura_despues.csv y docs/mediciones/f14_pruebas_front.txt (F14-R0/R1; no se mide por el backend)",
+          "notas": [
+            "Prueba del almacenamiento del navegador: unitaria (vitest con ejecutor de hooks, sin DOM ni navegador real).",
+            "0 escrituras en localStorage y sessionStorage y ningun valor revelado en ellos",
+            "nada se escribe en localStorage ni sessionStorage",
+            "4 filas del inventario quedan fuera del total por no ser campos de pantalla con datos personales (archivos descargados, ids técnicos y cifras agregadas); cada una se lista con su motivo en el JSON de medición.",
+            "El inventario sale de la lectura del código y de pruebas unitarias; no es un recorrido con navegador real."
+          ],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_01_02.json",
+            "clave": "criterios.RNF02-C4"
+          }
+        }
+      ]
+    },
+    {
+      "id": "RNF-05",
+      "titulo": "Integridad",
+      "criterios": [
+        {
+          "id": "RNF05-C1",
+          "etiqueta": "Sin registros repetidos",
+          "metodo": "Busca grupos repetidos con los índices únicos de los 10 hechos.",
+          "medido": "0 grupos repetidos en 10 hechos; el reproceso (parte b) no se midió",
+          "umbral": "0 grupos repetidos en los 10 hechos y 0 filas nuevas en hechos y carga_fila_origen tras reprocesar",
+          "resultado": "INFORMATIVO",
+          "base": "COPIA (parte a); parte b no medida",
+          "notas": [
+            "Sin filas repetidas en los índices únicos; la parte b no se pudo medir en esta corrida."
+          ],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_05.json",
+            "clave": "criterios.RNF05-C1"
+          }
+        },
+        {
+          "id": "RNF05-C2",
+          "etiqueta": "Origen y destino cuadran",
+          "metodo": "Cuenta hechos sin documento de origen y compara el total de la bandeja de revisión entre la copia y la viva.",
+          "medido": "0 hechos sin origen en la copia y 0 en la viva; bandeja por SQL: 1.578 en la copia y 1.591 en la viva; bandeja por API de la copia: 1.578 (diferencia 0)",
+          "umbral": "0 hechos sin origen y diferencia 0 en el cuadre de bandeja; tabla por archivo INFORMATIVA con cada diferencia explicada",
+          "resultado": "CUMPLE",
+          "base": "COPIA y VIVA (SELECT); total de la bandeja por API: COPIA (la API de la viva no se usa para esto)",
+          "notas": [
+            "La identidad literal staging = hechos + revisión + descartes no se cumple en f9_completo.json (solo 1 de 10 libros cuadra); cobranzas abre cada fila por mes. Se reporta por archivo.",
+            "La diferencia de 13 entre copia y viva son pendientes de otro origen, no del Lote #1. El cuadre por API se hizo sobre la copia."
+          ],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_05.json",
+            "clave": "criterios.RNF05-C2"
+          }
+        },
+        {
+          "id": "RNF05-C3",
+          "etiqueta": "Referencias sin huérfanos",
+          "metodo": "Cuenta filas huérfanas en las llaves foráneas de los 10 hechos.",
+          "medido": "0 huérfanas en las 34 llaves foráneas validadas en la copia y 0 en las 34 de la viva",
+          "umbral": "0 huérfanas en las llaves foráneas de los 10 hechos",
+          "resultado": "CUMPLE",
+          "base": "COPIA y VIVA (SELECT)",
+          "notas": [],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_05.json",
+            "clave": "criterios.RNF05-C3"
+          }
+        },
+        {
+          "id": "RNF05-C4",
+          "etiqueta": "Fuente sin cambios",
+          "metodo": "Calcula el SHA-256 del snapshot antes y después de la medición y lo compara con la línea base.",
+          "medido": "Sin cambios: el SHA-256 antes y después de la medición coincide con la línea base (14d45f5a…a2eb)",
+          "umbral": "Idéntico en las tres lecturas (esperado 14d45f5a128f44543927911dc0ad453f681d524ac05037203f5c0c2787e3a2eb)",
+          "resultado": "CUMPLE",
+          "base": "SNAPSHOT (archivo, solo lectura)",
+          "notas": [],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_05.json",
+            "clave": "criterios.RNF05-C4"
+          }
+        },
+        {
+          "id": "RNF05-C5",
+          "etiqueta": "Decisiones humanas con responsable",
+          "metodo": "Verifica que cada resolución humana registre usuario y hora en la bitácora.",
+          "medido": "0 resoluciones humanas en la copia (las 3 acciones por API no se midieron); en la viva, 1 registro individual, con usuario en 1 y hora en 1",
+          "umbral": "Usuario y hora presentes en 100 % de las resoluciones; justificación INFORMATIVA (sin umbral)",
+          "resultado": "INFORMATIVO",
+          "base": "COPIA (3 acciones, no medidas) y VIVA (SELECT)",
+          "notas": [
+            "stg_entidad_no_resuelta.resuelto_por no se asigna en la resolución individual; el usuario solo aparece en log_pipeline_ingesta (metadata y mensaje). Si el criterio se midiera en resuelto_por, saldría NO CUMPLE en la viva.",
+            "no medida: el formulario la hace opcional y el camino individual no la guarda (revision_formularios / revision_acciones_descriptor.py:96)",
+            "En la viva, el responsable queda en resuelto_por en 0 de 1 resoluciones humanas."
+          ],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_05.json",
+            "clave": "criterios.RNF05-C5"
+          }
+        }
+      ]
+    },
+    {
+      "id": "RNF-03",
+      "titulo": "Rendimiento",
+      "criterios": [
+        {
+          "id": "RNF03-C1",
+          "etiqueta": "Ciclo completo de carga",
+          "metodo": "Toma el tiempo total de la carga de 10 libros medida en F9 y verifica que la suma por libro coincida.",
+          "medido": "655,91 s para 10 libros (carga fría); la suma por libro da 655,88 s",
+          "umbral": "< 900 s (aceptable < 1.200 s)",
+          "resultado": "CUMPLE",
+          "base": "Carga historica fria de 10 libros, Modo B, base f6_completo, marca 2026-11-25T13:45:40 (docs/mediciones/f9_completo.json)",
+          "notas": [
+            "cifras >= 900 s de otras bases; la etiqueta debe decir la base",
+            "Otra medición de carga en f11_carga_limpia.json: 2.070,00 s (tiempo_total_seg); no es comparable con esta."
+          ],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_03_06.json",
+            "clave": "criterios.RNF03-C1"
+          }
+        },
+        {
+          "id": "RNF03-C2",
+          "etiqueta": "Respuesta de CMI y alertas",
+          "metodo": "Mide el p95 de 10 endpoints de lectura con 10 repeticiones cada uno.",
+          "medido": "p95 máximo de 1.827,8 ms (GET /api/v1/cmi/scorecard?gestion=2025) en 10 endpoints; 0 errores en 100 peticiones",
+          "umbral": "p95 < 3000 ms por endpoint",
+          "resultado": "CUMPLE",
+          "base": "VIVA (GET autenticado a la API en localhost:8000, solo lectura)",
+          "notas": [],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_03_06.json",
+            "clave": "criterios.RNF03-C2"
+          }
+        },
+        {
+          "id": "RNF03-C3",
+          "etiqueta": "Sin fallos bajo carga",
+          "metodo": "Suma los fallos y peticiones de las pruebas de carga citadas y de la medición de RNF03-C2.",
+          "medido": "0 fallos de 2.473 peticiones (dos pruebas de carga citadas y RNF03-C2)",
+          "umbral": "0 fallos",
+          "resultado": "CUMPLE",
+          "base": "b7_limpia_llena (f3s), f3v_completo (f3v) y COPIA/VIVA (GET de RNF03-C2)",
+          "notas": [],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_03_06.json",
+            "clave": "criterios.RNF03-C3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "RNF-06",
+      "titulo": "Disponibilidad",
+      "criterios": [
+        {
+          "id": "RNF06-C1",
+          "etiqueta": "Servicios en marcha",
+          "metodo": "Cuenta los servicios de Docker Compose en estado running.",
+          "medido": "9 de 9 servicios en estado running",
+          "umbral": "9 de 9 servicios en estado running",
+          "resultado": "CUMPLE",
+          "base": "VIVA (solo lectura del estado de Docker)",
+          "notas": [],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_03_06.json",
+            "clave": "criterios.RNF06-C1"
+          }
+        },
+        {
+          "id": "RNF06-C2",
+          "etiqueta": "Servicios que responden",
+          "metodo": "Comprueba que cada servicio responde: pg_isready o healthcheck de Docker para las bases, y respuesta HTTP para el resto.",
+          "medido": "9 de 9 con respuesta sana; healthcheck declarado en el Compose en 2 de 9",
+          "umbral": "9 de 9 con respuesta sana",
+          "resultado": "CUMPLE",
+          "base": "VIVA (GET y pg_isready, sin escritura)",
+          "notas": [
+            "docker-compose.yml declara healthcheck solo en 2 de 9 servicios; el criterio mide respuesta real"
+          ],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_03_06.json",
+            "clave": "criterios.RNF06-C2"
+          }
+        },
+        {
+          "id": "RNF06-C3",
+          "etiqueta": "Restauración de la copia de seguridad",
+          "metodo": "Restaura el respaldo en una base temporal de la copia, mide el tiempo y compara los conteos con la copia.",
+          "medido": "6,27 s de restauración; código de salida 0; conteos iguales a la copia",
+          "umbral": "codigo 0, conteos iguales y tiempo <= 60 s (propuesta, Lean lo fija)",
+          "resultado": "CUMPLE",
+          "base": "COPIA (beto_pg_tmpfs, base temporal f14_restore_test)",
+          "notas": [
+            "docs/mediciones/f11_backup_verificacion.json: tiempo_restauracion_s = 9,99 (medido el 2026-11-25 sobre el dump de 65,01 MB, sha256 3b84f53a...)",
+            "docs/cierres/CIERRE_F11_PREDEFENSA_SEMILLA.md: restauracion de snapshot_pre_defensa.dump en 9,36 s (no esta en el JSON de F11; el JSON dice 9,99 s). Ver 'busqueda_9_36'.",
+            "El dump restaurado tiene el SHA-256 de la línea base."
+          ],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_03_06.json",
+            "clave": "criterios.RNF06-C3"
+          }
+        },
+        {
+          "id": "RNF06-C4",
+          "etiqueta": "Reinicio automático",
+          "metodo": "Lee de la configuración de Compose la política de reinicio de cada servicio.",
+          "medido": "9 de 9 servicios con reinicio automático (unless-stopped)",
+          "umbral": "9 de 9 con restart: unless-stopped",
+          "resultado": "CUMPLE",
+          "base": "archivo de configuracion (docker-compose.yml, sin base)",
+          "notas": [],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_03_06.json",
+            "clave": "criterios.RNF06-C4"
+          }
+        },
+        {
+          "id": "RNF06-C5",
+          "etiqueta": "Sin licencias comerciales",
+          "metodo": "Compara la imagen base de cada servicio con una lista cerrada de imágenes abiertas.",
+          "medido": "9 de 9 servicios con imágenes de la lista abierta",
+          "umbral": "9 de 9 dentro de la lista (INFORMATIVO: la licencia es un juicio, no una medicion)",
+          "resultado": "INFORMATIVO",
+          "base": "archivo de configuracion",
+          "notas": [],
+          "fuente": {
+            "archivo": "docs/mediciones/f14_rnf_03_06.json",
+            "clave": "criterios.RNF06-C5"
+          }
+        }
+      ]
+    }
+  ],
+  "totales": [
+    {
+      "id": "RNF-01",
+      "titulo": "Seguridad",
+      "cumple": 5,
+      "no_cumple": 0,
+      "informativo": 0,
+      "total": 5
+    },
+    {
+      "id": "RNF-02",
+      "titulo": "Privacidad",
+      "cumple": 4,
+      "no_cumple": 0,
+      "informativo": 0,
+      "total": 4
+    },
+    {
+      "id": "RNF-05",
+      "titulo": "Integridad",
+      "cumple": 3,
+      "no_cumple": 0,
+      "informativo": 2,
+      "total": 5
+    },
+    {
+      "id": "RNF-03",
+      "titulo": "Rendimiento",
+      "cumple": 3,
+      "no_cumple": 0,
+      "informativo": 0,
+      "total": 3
+    },
+    {
+      "id": "RNF-06",
+      "titulo": "Disponibilidad",
+      "cumple": 4,
+      "no_cumple": 0,
+      "informativo": 1,
+      "total": 5
+    }
+  ]
+}

@@ -1,4 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import Paginacion from '../../components/shared/Paginacion';
+import Button from '../../components/shared/Button';
+import usePaginacion from '../../hooks/usePaginacion';
 import { Plus, Trash2, Shield, UserCheck, AlertTriangle, X, User } from 'lucide-react';
 import PageHeader from '../../components/shared/PageHeader';
 import ResponsiveTable from '../../components/shared/ResponsiveTable';
@@ -6,11 +9,15 @@ import { usersApi } from '../../api/usersApi';
 import { useAuth } from '../../context/AuthContext';
 import useKineticScroll from '../../hooks/useKineticScroll';
 import ProfileModal from '../../components/profile/ProfileModal';
-import { sileoToast } from '../../services/sileoToast';
+import { sileoToast, confirmar } from '../../services/sileoToast';
+import useRevealUsuario from '../../hooks/useRevealUsuario';
+import CampoCensurado, { BotonOcultarTodo } from '../../components/shared/CampoCensurado';
 
 export default function GestionUsuarios() {
   useKineticScroll();
   const { user: currentUser } = useAuth();
+  // F14B-S2: el listado trae el correo enmascarado; el completo se revela por el endpoint auditado (solo ADMIN).
+  const revelador = useRevealUsuario();
 
   const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -18,6 +25,25 @@ export default function GestionUsuarios() {
   const [successMsg, setSuccessMsg] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const createInputRef = useRef(null);
+  const prevFocusRef = useRef(null);
+
+  useEffect(() => {
+    if (!isModalOpen) return undefined;
+    prevFocusRef.current = document.activeElement;
+    const timer = setTimeout(() => createInputRef.current?.focus(), 0);
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setIsModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('keydown', onKeyDown);
+      if (prevFocusRef.current && typeof prevFocusRef.current.focus === 'function') {
+        prevFocusRef.current.focus();
+      }
+    };
+  }, [isModalOpen]);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -46,10 +72,14 @@ export default function GestionUsuarios() {
     loadUsers();
   }, []);
 
+  const [creating, setCreating] = useState(false);
+
   const handleCreateUser = async (e) => {
     e.preventDefault();
+    if (creating) return;
     setErrorMsg('');
     setSuccessMsg('');
+    setCreating(true);
 
     try {
       const created = await usersApi.createUser(formData);
@@ -58,15 +88,17 @@ export default function GestionUsuarios() {
       setFormData({ username: '', email: '', phone: '', password: '', role: 'AUDITOR_CALIDAD' });
       loadUsers();
     } catch (err) {
-      setErrorMsg(err.response?.data?.detail || 'Error al crear el usuario en la base de datos.');
+      setErrorMsg(err.response?.data?.detail || 'No se pudo crear el usuario. Intenta de nuevo.');
+    } finally {
+      setCreating(false);
     }
   };
 
   const handleDeleteUser = async (userToDelete) => {
     // Anti-orphan client-side checks
-    if (userToDelete.id === currentUser?.id || userToDelete.email === currentUser?.email) {
+    if (esPropia(userToDelete)) {
       sileoToast.error({
-        title: 'Violación de Política RBAC',
+        title: 'Acción no permitida',
         description: 'No se puede eliminar el único administrador activo del sistema.'
       });
       setErrorMsg('No puedes auto-eliminar tu propia cuenta de administrador.');
@@ -76,14 +108,14 @@ export default function GestionUsuarios() {
     const adminCount = users.filter((u) => u.role === 'ADMIN').length;
     if (userToDelete.role === 'ADMIN' && adminCount <= 1) {
       sileoToast.error({
-        title: 'Violación de Política RBAC',
+        title: 'Acción no permitida',
         description: 'No se puede eliminar el único administrador activo del sistema.'
       });
       setErrorMsg('Acción denegada: No se puede dejar el sistema sin al menos un Administrador activo.');
       return;
     }
 
-    if (!window.confirm(`¿Estás seguro de revocar y eliminar a ${userToDelete.username} (${userToDelete.email})?`)) {
+    if (!(await confirmar({ title: 'Eliminar usuario', description: `Se revocará el acceso de ${userToDelete.username}.`, confirmText: 'Eliminar' }))) {
       return;
     }
 
@@ -95,6 +127,9 @@ export default function GestionUsuarios() {
       setErrorMsg(err.response?.data?.detail || 'Error al eliminar usuario.');
     }
   };
+
+  // El listado ya no trae el correo completo: la cuenta propia se reconoce por id o nombre de usuario.
+  const esPropia = (u) => u.id === currentUser?.id || (Boolean(currentUser?.username) && u.username === currentUser.username);
 
   const getRoleBadge = (role) => {
     switch (role) {
@@ -113,13 +148,15 @@ export default function GestionUsuarios() {
     }
   };
 
+  const pag = usePaginacion(users);
+
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', paddingBottom: '60px' }}>
       <PageHeader
         category="GOBERNANZA &amp; SEGURIDAD"
         title="Gestión de Usuarios y Control"
-        italicWord="RBAC"
-        subtitle="Administración de credenciales de acceso institucional bajo el Principio de Mínimo Privilegio (PoLP) con salvaguardas anti-huérfano."
+        italicWord="de Accesos"
+        subtitle="Administración de las cuentas institucionales. Cada rol accede solo a lo que necesita y el sistema siempre conserva un administrador."
         action={
           <button
             onClick={() => setIsModalOpen(true)}
@@ -186,9 +223,9 @@ export default function GestionUsuarios() {
             </tr>
           </thead>
           <tbody>
-            {users.map((u) => {
+            {pag.visibles.map((u) => {
               const badge = getRoleBadge(u.role);
-              const isSelf = u.id === currentUser?.id || u.email === currentUser?.email;
+              const isSelf = esPropia(u);
               return (
                 <tr key={u.id}>
                   <td style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--color-slate-gray)' }}>
@@ -205,13 +242,25 @@ export default function GestionUsuarios() {
                           backgroundColor: 'var(--color-mist-gray)',
                           borderRadius: '4px',
                           color: 'var(--color-slate-gray)',
+                          whiteSpace: 'nowrap',
                         }}
                       >
                         (Tu sesión)
                       </span>
                     )}
                   </td>
-                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '13px' }}>{u.email}</td>
+                  <td style={{ fontSize: '13px' }}>
+                    <CampoCensurado
+                      id={u.id}
+                      campo="correo"
+                      origen="usuario"
+                      etiqueta="correo"
+                      mascara={u.email}
+                      revelador={revelador}
+                      hayDato={Boolean(u.email)}
+                      mono
+                    />
+                  </td>
                   <td>
                     <span
                       style={{
@@ -248,17 +297,17 @@ export default function GestionUsuarios() {
                       {u.is_active !== false ? 'Activo' : 'Inactivo'}
                     </span>
                   </td>
-                  <td style={{ textAlign: 'right' }}>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                       <button
                         onClick={() => setIsProfileModalOpen(true)}
                         className="btn-pill-ghost"
                         style={{
-                          padding: '6px 12px',
+                          padding: '4px 10px',
                           display: 'inline-flex',
                           alignItems: 'center',
-                          gap: '6px',
-                          fontSize: '12px',
+                          gap: '5px',
+                          fontSize: '11.5px',
                           color: 'var(--color-ink-black)',
                         }}
                         title="Ver Perfil y Gestión de Credenciales"
@@ -272,15 +321,15 @@ export default function GestionUsuarios() {
                         onClick={() => handleDeleteUser(u)}
                         className="btn-pill-ghost"
                         style={{
-                          padding: '6px 10px',
-                          color: isSelf ? '#9ca3af' : 'var(--color-alert-red)',
-                          borderColor: isSelf ? '#e5e7eb' : '#fee2e2',
+                          padding: '4px 8px',
+                          color: isSelf ? 'var(--color-slate-gray)' : 'var(--color-alert-red)',
+                          borderColor: isSelf ? 'var(--color-border)' : 'var(--color-alert-red)',
                           cursor: 'pointer',
                         }}
                         title={isSelf ? 'No puedes auto-eliminar tu propia cuenta' : 'Revocar usuario'}
                         type="button"
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={13} />
                       </button>
                     </div>
                   </td>
@@ -289,7 +338,12 @@ export default function GestionUsuarios() {
             })}
           </tbody>
         </table>
+        <Paginacion {...pag} onChange={pag.setPagina} />
       </ResponsiveTable>
+
+      <div style={{ marginTop: '12px', display: 'flex', justifyContent: 'flex-end' }}>
+        <BotonOcultarTodo />
+      </div>
 
       <div
         style={{
@@ -302,7 +356,7 @@ export default function GestionUsuarios() {
         }}
       >
         <Shield size={14} color="var(--color-sienna-brown)" />
-        <span>Salvaguarda anti-huérfano activa: El sistema prohíbe eliminar al último administrador registrado.</span>
+        <span>El sistema no permite eliminar al último administrador.</span>
       </div>
 
       {/* ── Modal de Creación de Usuario ────────────────────── */}
@@ -321,6 +375,9 @@ export default function GestionUsuarios() {
           }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="crear-usuario-titulo"
             className="floating-artifact"
             style={{
               width: '100%',
@@ -333,12 +390,13 @@ export default function GestionUsuarios() {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <h3 className="serif-heading" style={{ fontSize: '22px', margin: 0 }}>
+              <h3 id="crear-usuario-titulo" className="serif-heading" style={{ fontSize: '22px', margin: 0 }}>
                 Crear Nuevo Usuario
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
                 type="button"
+                aria-label="Cerrar diálogo"
                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-slate-gray)' }}
               >
                 <X size={20} />
@@ -351,6 +409,7 @@ export default function GestionUsuarios() {
                   Nombre de usuario
                 </label>
                 <input
+                  ref={createInputRef}
                   type="text"
                   required
                   value={formData.username}
@@ -403,7 +462,7 @@ export default function GestionUsuarios() {
 
               <div>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 500, marginBottom: '6px' }}>
-                  Rol del Sistema (PoLP)
+                  Rol del usuario
                 </label>
                 <select
                   value={formData.role}
@@ -420,16 +479,12 @@ export default function GestionUsuarios() {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '12px' }}>
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="btn-pill-ghost"
-                >
+                <Button variant="ghost" onClick={() => setIsModalOpen(false)} disabled={creating}>
                   Cancelar
-                </button>
-                <button type="submit" className="btn-pill-dark">
+                </Button>
+                <Button type="submit" isLoading={creating} loadingText="Guardando…">
                   Guardar Usuario
-                </button>
+                </Button>
               </div>
             </form>
           </div>

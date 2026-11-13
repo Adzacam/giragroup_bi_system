@@ -1,0 +1,18 @@
+/* Panel de acción del Paso 2: contraste AA (hallado en la revisión de accesibilidad de F14).
+   El estilo global del botón dorado usa texto blanco, que da entre 2,4:1 y 3,4:1 sobre el degradado.
+   Con el azul de marca da 7,0:1 sobre el extremo claro y 4,95:1 sobre el oscuro. */
+.f14-fase .btn-pill-gold:not(:disabled) {
+  color: var(--color-gira-navy) !important;
+}
+
+/* El anillo de foco global del botón dorado es gris claro de 2 px (1,2:1 sobre blanco). La tinta del sistema
+   cambia con el tema, así que se ve en claro y en oscuro. */
+.f14-fase .btn-pill-gold:focus-visible {
+  outline: 3px solid var(--color-ink-black);
+  outline-offset: 3px;
+}
+
+/* El gris de apoyo del sistema da 4,2:1 en 13 px sobre blanco. Dentro del panel se oscurece en tema claro (cerca de 7:1). */
+:root:not([data-theme="dark"]) .f14-fase {
+  --color-slate-gray: color-mix(in srgb, var(--color-ink-black) 72%, var(--color-paper-white));
+}

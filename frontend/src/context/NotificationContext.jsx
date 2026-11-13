@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { notificationService } from '../services/notificationService';
 import { sileoToast } from '../services/sileoToast';
+import { reproducir } from '../services/sonidos';
 
 const NotificationContext = createContext({
   notifications: [],
@@ -15,18 +16,37 @@ const NotificationContext = createContext({
 export function NotificationProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
+  // Base para detectar avisos nuevos de la campana: ids ya vistos y sesion a la que pertenecen.
+  const idsVistos = useRef(null);
+  const sesionVista = useRef(null);
+
+  // Un solo sonido por tanda: suena segun la severidad mas alta de los avisos nuevos sin leer.
+  // La primera carga de cada sesion es la base y no suena.
+  const sonarNuevos = useCallback((list) => {
+    if (!Array.isArray(list)) return;
+    const sesion = localStorage.getItem('gira_token');
+    const ids = new Set(list.map((n) => n?.id));
+    const hayBase = idsVistos.current !== null && sesionVista.current === sesion;
+    const nuevos = hayBase ? list.filter((n) => n && !n.is_read && !idsVistos.current.has(n.id)) : [];
+    idsVistos.current = ids;
+    sesionVista.current = sesion;
+    if (!nuevos.length) return;
+    const fuerte = nuevos.some((n) => notificationService.normalizeSeverity(n.severity) !== 'INFO');
+    reproducir(fuerte ? 'aviso_warning' : 'aviso_info');
+  }, []);
 
   const refreshNotifications = useCallback(async () => {
     setLoading(true);
     try {
       const list = await notificationService.fetchNotifications();
       setNotifications(list);
+      sonarNuevos(list);
     } catch (e) {
       console.error('[NotificationContext] Error cargando notificaciones:', e);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [sonarNuevos]);
 
   useEffect(() => {
     // Solo consultar si existe token de sesión activo en el navegador
@@ -72,7 +92,7 @@ export function NotificationProvider({ children }) {
       // Si el navegador tiene permisos de notificación nativa, despacharla también
       if ('Notification' in window && Notification.permission === 'granted') {
         try {
-          new Notification(`[GIRAGROUP] ${title}`, {
+          new Notification(title, {
             body: message,
             icon: '/favicon.ico',
           });

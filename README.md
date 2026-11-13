@@ -74,7 +74,7 @@ El acceso usa contraseña + código OTP de 6 dígitos (2FA). Si `SMTP_HOST` est�
 docker logs --tail 20 giragroup_auth_svc
 ```
 
-Usuarios iniciales (solo desarrollo), creados por `backend/seed_users.py`, donde están sus correos y la contraseña inicial:
+Usuarios iniciales (solo desarrollo), creados por `monolito/backend/seed_users.py`, donde están sus correos y la contraseña inicial:
 
 | Usuario | Rol |
 |---|---|
@@ -90,10 +90,10 @@ El sembrado no sobrescribe contraseñas ya cambiadas. En producción, cambia tod
 
 ## Motor BETO (NER)
 
-El servidor `pipeline` carga el modelo afinado de `pipeline/semantic/beto_local/`. Esa carpeta no se versiona (~420 MB):
+El servidor `pipeline` carga el modelo afinado de `monolito/pipeline/semantic/beto_local/`. Esa carpeta no se versiona (~420 MB):
 
 - Si no existe, el sistema usa como respaldo `mrm8488/bert-spanish-cased-finetuned-ner` (Hugging Face).
-- Para regenerar el modelo afinado con el corpus de `data/`, en el host, con un entorno que tenga `pipeline/requirements.txt` instalado. El contenedor `pipeline` no monta `scripts/` ni `data/`. Luego reinicia `pipeline` para que lo cargue.
+- Para regenerar el modelo afinado con el corpus de `data/`, en el host, con un entorno que tenga `monolito/pipeline/requirements.txt` instalado. El contenedor `pipeline` no monta `scripts/` ni `data/`. Luego reinicia `pipeline` para que lo cargue.
 
 ```bash
 python scripts/entrenar_beto_robusto.py
@@ -155,6 +155,20 @@ Dentro de Docker los servicios se conectan por el nombre del contenedor y el pue
 python scripts/reset_dw.py --confirm
 ```
 
+### Instalación con semilla / Restauración rápida
+
+Si cuentas con el respaldo pre-defensa (`backups/snapshot_pre_defensa.dump`, excluido de git por privacidad), puedes restaurar el Data Warehouse completo (490k+ hechos, 23 KPIs CMI y proyecciones Holt-Winters / OLS) en ~10 segundos sin esperar la ingesta completa. El script lee `POSTGRES_USER` y `POSTGRES_DB` desde `.env`:
+
+```powershell
+.\restaurar_semilla.bat
+```
+
+O directamente en PowerShell:
+
+```powershell
+.\scripts\restaurar_semilla.ps1
+```
+
 **Borrar todo**, incluidos usuarios y esquema (se recrean al volver a levantar):
 
 ```bash
@@ -166,7 +180,7 @@ docker compose down -v
 ## Pruebas
 
 ```bash
-python -m pytest tests backend/tests_root -q
+python -m pytest tests -q
 ```
 
 Puertas de salida a producción. Las de `-m readiness_live` necesitan la pila en marcha y variables `READINESS_*`; ver la cabecera del archivo:
@@ -178,7 +192,7 @@ python -m pytest tests/readiness -q
 Pruebas de carga (Locust; instrucciones en el propio archivo):
 
 ```bash
-locust -f tests/load/locust_readiness.py --host http://localhost
+locust -f tests/sprint6/locust_readiness.py --host http://localhost
 ```
 
 ---
@@ -211,26 +225,42 @@ docker restart giragroup_web
 
 ---
 
-## Documentación
+## Estructura (versión 1.0): arquitectura mixta
 
-- `docs/auditoria/production_readiness_2026-11-01.md`: auditoría de preparación para producción (hallazgos y remediación).
-- `docs/auditoria/plan_maestro_ejecucion.md`: plan por fases, mediciones y estado de las correcciones.
-- `docs/apendices/diccionario_datos.md`: diccionario de datos del DW y de los catálogos.
-- `docs/architecture/`: metodología de pronóstico y auditorías de sprints.
-- `docs/postman_collection.json`: colección de la API.
-
-## Estructura
+El sistema combina un **monolito modular** (la API de datos y el pipeline con BETO comparten código y modelos) con **microservicios** independientes, detrás de un gateway Nginx.
 
 ```text
-backend/          API FastAPI (routers, services, models, schemas, tests_root)
-services/         Microservicios auth, notifications y audit
-pipeline/         Ingesta, normalización, BETO (semantic/) y analítica (analytics/)
-frontend/         SPA React + Vite (PWA)
-db/               Esquemas SQL, migraciones y semillas
-gateway/          Configuración de Nginx
-infrastructure/   Dockerfiles
-powerbi/          Tablero y guía de Power BI
-scripts/          Entrenamiento y evaluación de BETO, reset del DW, figuras de la tesis
-tests/            Pruebas por sprint, readiness y carga
-docs/             Documentación técnica y apéndices
+                 web (React, :5173)
+                        │
+                 gateway (Nginx, :80)
+        ┌───────────────┼─────────────────────────┐
+  monolito                            microservicios
+  ├─ api       (FastAPI, :8000)       ├─ auth-service          (inicio de sesión, OTP)
+  └─ pipeline  (BETO, :8006)          ├─ notifications-service (avisos)
+        │                             └─ audit-service         (bitácora)
+  db (DW PostgreSQL) · catalog_db (catálogos)
 ```
+
+```text
+monolito/
+  backend/        API FastAPI (routers, services, models, schemas) y migraciones en backend/scripts/
+  pipeline/       Ingesta, normalización, BETO (semantic/) y analítica (analytics/)
+    semantic/referencia_beto_v2/   Ficha y métricas medidas de beto-v2
+microservicios/
+  auth-service/  notifications-service/  audit-service/
+  shared/         Middleware de autenticación común a los microservicios
+frontend/         SPA React + Vite (PWA)
+gateway/          Configuración de Nginx
+db/               Esquemas SQL, migraciones y semillas de las bases
+infrastructure/   Dockerfiles de los 9 servicios
+config/           Mapeo de fuentes (sinónimos de columnas) y reglas de relaciones
+scripts/          Entrenamiento de BETO, semilla de beto-v2, anonimización, reset del DW y restauración de la semilla
+tests/            Pruebas del sistema por sprint, readiness y carga (tests/rutas.py resuelve las carpetas)
+e2e/              Prueba de punta a punta en el navegador (salida en output/e2e/)
+data/             Corpus de BETO (train/dev, gold_510, test.conll) y lotes de ingesta
+uploads/          Libros fuente (data/) y archivos de prueba (test/)
+```
+
+Dentro de los contenedores las rutas no cambian: la API vive en `/app` y el pipeline en `/app/pipeline` con `/app/backend`. En el equipo, el código detecta que está en `monolito/` y toma la raíz del proyecto un nivel más arriba.
+
+La documentación de la tesis (mediciones, evidencias, cierres de fase, figuras), los scripts de medición y los respaldos de cada fase se retiraron del repositorio en la versión 1.0. Siguen en el historial de git.

@@ -6,7 +6,7 @@ import { useNotifications } from '../../context/NotificationContext';
 export default function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false);
   const wrapperRef = useRef(null);
-  const { notifications, unreadCount, markAllRead } = useNotifications();
+  const { notifications, unreadCount, markAllRead, refreshNotifications } = useNotifications();
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -14,8 +14,17 @@ export default function NotificationBell() {
         setIsOpen(false);
       }
     }
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const requestBrowserPermission = async () => {
@@ -30,6 +39,7 @@ export default function NotificationBell() {
 
   const togglePopover = () => {
     requestBrowserPermission();
+    if (!isOpen) refreshNotifications();
     setIsOpen((prev) => !prev);
   };
 
@@ -60,6 +70,8 @@ export default function NotificationBell() {
           e.currentTarget.style.backgroundColor = 'transparent';
         }}
         aria-label="Notificaciones"
+        aria-expanded={isOpen}
+        aria-haspopup="dialog"
         title="Notificaciones"
       >
         <Bell size={20} />

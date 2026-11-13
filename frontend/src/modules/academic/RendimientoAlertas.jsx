@@ -1,5 +1,10 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
+import { FILAS_POR_PAGINA } from '../../hooks/usePaginacion';
+import Paginacion from '../../components/shared/Paginacion';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import AnimatedNumberV2 from '../../v2/motion/AnimatedNumberV2';
+import AnimatedProgressBarV2 from '../../v2/motion/AnimatedProgressBarV2';
 import {
   AlertCircle,
   AlertTriangle,
@@ -10,8 +15,6 @@ import {
   Download,
   FileSpreadsheet,
   FileText,
-  Eye,
-  EyeOff,
   X,
   CheckCircle2,
   BookOpen,
@@ -24,15 +27,15 @@ import {
 import PageHeader from '../../components/shared/PageHeader';
 import ResponsiveTable from '../../components/shared/ResponsiveTable';
 import { academicApi } from '../../api/academicApi';
+import useRevealEstudiante from '../../hooks/useRevealEstudiante';
 import { reportesApi } from '../../api/reportesApi';
 import { sileoToast } from '../../services/sileoToast';
-import { useAuth } from '../../context/AuthContext';
+import CampoCensurado, { BotonOcultarTodo } from '../../components/shared/CampoCensurado';
+import { maskCiCliente } from '../../utils/censura';
 
 export default function RendimientoAlertas() {
-  const { role } = useAuth();
-  const canRevealPii = ['ADMIN', 'DIRECTOR_ACADEMICO', 'ANALISTA_FINANCIERO', 'AUDITOR_CALIDAD'].includes(role);
-
-  const [revealCi, setRevealCi] = useState(false);
+  // Revelación auditada de CI y nombre (F14-R1): endpoint riesgos estudiante revelar, roles ADMIN, ANALISTA_FINANCIERO y DIRECTOR_ACADEMICO.
+  const revelador = useRevealEstudiante();
   const [errorMsg, setErrorMsg] = useState('');
 
   // Filtros multi-criterio (sin forzar 2026-II fijo; por defecto TODOS)
@@ -43,6 +46,7 @@ export default function RendimientoAlertas() {
   const [reglaFiltro, setReglaFiltro] = useState('TODOS');
   const [busqueda, setBusqueda] = useState('');
   const [debouncedBusqueda, setDebouncedBusqueda] = useState('');
+  const [pagina, setPagina] = useState(1);
 
   // Debounce para búsqueda nominal (350 ms)
   useEffect(() => {
@@ -51,6 +55,10 @@ export default function RendimientoAlertas() {
     }, 350);
     return () => clearTimeout(handler);
   }, [busqueda]);
+
+  useEffect(() => {
+    setPagina(1);
+  }, [periodo, programa, modulo, docente, reglaFiltro, debouncedBusqueda]);
 
   // Selección de alumno y Modal de Ficha Cruzada Académico-Financiera
   const [selectedStudentId, setSelectedStudentId] = useState(null);
@@ -74,7 +82,7 @@ export default function RendimientoAlertas() {
         riesgo_desercion: {
           codigo: 'DESERCION',
           titulo: 'RIESGO DESERC.',
-          regla_texto: 'Regla: Incumpl. > 30%',
+          regla_texto: 'Regla: Incumpl. > 30% o Deserción/Abandono',
           severidad: 'ROJO',
           total_alumnos: 0,
           porcentaje_matricula: 0,
@@ -120,7 +128,7 @@ export default function RendimientoAlertas() {
     isError,
     refetch: cargarAlertas,
   } = useQuery({
-    queryKey: ['alertasTempranas', periodo, programa, modulo, docente, reglaFiltro, debouncedBusqueda],
+    queryKey: ['alertasTempranas', periodo, programa, modulo, docente, reglaFiltro, debouncedBusqueda, pagina],
     queryFn: async () => {
       setErrorMsg('');
       const res = await academicApi.getAlertasTempranas({
@@ -130,6 +138,8 @@ export default function RendimientoAlertas() {
         docente,
         regla_filtro: reglaFiltro,
         busqueda: debouncedBusqueda || undefined,
+        limit: FILAS_POR_PAGINA,
+        offset: (pagina - 1) * FILAS_POR_PAGINA,
       });
       if (res && res.status === 'success') {
         return res;
@@ -148,6 +158,41 @@ export default function RendimientoAlertas() {
     }
   }, [datosAlertas.estudiantes, selectedStudentId]);
 
+  const totalEstudiantesFiltrados = datosAlertas.total_estudiantes_filtrados || 0;
+  const totalPaginas = Math.max(1, Math.ceil(totalEstudiantesFiltrados / FILAS_POR_PAGINA));
+  const estudiantesVisibles = datosAlertas.estudiantes || [];
+
+  const periodosOptions = useMemo(
+    () => (datosAlertas.filtros_disponibles?.periodos || []).map((p) => (
+      <option key={p} value={p}>{p}</option>
+    )),
+    [datosAlertas.filtros_disponibles?.periodos],
+  );
+  // El backend acota cada selector (más casos primero); si hay más valores, un aviso remite a la búsqueda.
+  const opcionesConAviso = (lista = [], total = 0) => {
+    const opciones = lista.map((valor) => <option key={valor} value={valor}>{valor}</option>);
+    if (total > lista.length) {
+      opciones.push(
+        <option key="__mas__" value="__mas__" disabled>
+          {`… ${total - lista.length} más: usa la búsqueda`}
+        </option>,
+      );
+    }
+    return opciones;
+  };
+  const programasOptions = useMemo(
+    () => opcionesConAviso(datosAlertas.filtros_disponibles?.programas, datosAlertas.filtros_totales?.programas),
+    [datosAlertas.filtros_disponibles?.programas, datosAlertas.filtros_totales?.programas],
+  );
+  const modulosOptions = useMemo(
+    () => opcionesConAviso(datosAlertas.filtros_disponibles?.modulos, datosAlertas.filtros_totales?.modulos),
+    [datosAlertas.filtros_disponibles?.modulos, datosAlertas.filtros_totales?.modulos],
+  );
+  const docentesOptions = useMemo(
+    () => opcionesConAviso(datosAlertas.filtros_disponibles?.docentes, datosAlertas.filtros_totales?.docentes),
+    [datosAlertas.filtros_disponibles?.docentes, datosAlertas.filtros_totales?.docentes],
+  );
+
   // Query separada e independiente para la ficha del estudiante seleccionado
   const {
     data: fichaData = null,
@@ -159,13 +204,8 @@ export default function RendimientoAlertas() {
     staleTime: 120_000,
   });
 
-  const maskCi = (ci) => {
-    if (!ci || ci === 'S/C') return 'S/C';
-    const str = String(ci).trim();
-    if (revealCi && canRevealPii) return str;
-    if (str.length <= 4) return str;
-    return `${str.slice(0, 3)}***${str.slice(-2)}`;
-  };
+  // Idempotente: una cédula que ya llega enmascarada del servidor (••••190) no se vuelve a cortar (F14B-S5).
+  const maskCi = maskCiCliente;
 
   const handleToggleRegla = (codigo) => {
     setReglaFiltro((prev) => (prev === codigo ? 'TODOS' : codigo));
@@ -210,8 +250,27 @@ export default function RendimientoAlertas() {
     }
   };
 
-  const handleExportarCsv = () => {
-    const filas = datosAlertas.estudiantes || [];
+  const handleExportarCsv = async () => {
+    let filas = datosAlertas.estudiantes || [];
+    if (totalEstudiantesFiltrados > filas.length) {
+      try {
+        const resAll = await academicApi.getAlertasTempranas({
+          periodo,
+          programa,
+          modulo,
+          docente,
+          regla_filtro: reglaFiltro,
+          busqueda: debouncedBusqueda || undefined,
+          limit: 5000,
+          offset: 0,
+        });
+        if (resAll?.estudiantes?.length) {
+          filas = resAll.estudiantes;
+        }
+      } catch (err) {
+        console.error('Error al obtener listado completo para CSV:', err);
+      }
+    }
     if (filas.length === 0) return;
 
     const cabeceras = [
@@ -274,7 +333,7 @@ export default function RendimientoAlertas() {
     {
       key: 'riesgo_academico',
       data: tarjetas.riesgo_academico || {},
-      badgeText: '[ROJO] RIESGO ACADÉM.',
+      badgeText: 'Rojo · RIESGO ACADÉM.',
       accentColor: '#D9383A',
       bgTint: 'rgba(217, 56, 58, 0.08)',
       icon: AlertCircle,
@@ -282,7 +341,7 @@ export default function RendimientoAlertas() {
     {
       key: 'riesgo_desercion',
       data: tarjetas.riesgo_desercion || {},
-      badgeText: '[ROJO] RIESGO DESERC.',
+      badgeText: 'Rojo · RIESGO DESERC.',
       accentColor: '#D9383A',
       bgTint: 'rgba(217, 56, 58, 0.08)',
       icon: AlertTriangle,
@@ -290,7 +349,7 @@ export default function RendimientoAlertas() {
     {
       key: 'riesgo_financiero',
       data: tarjetas.riesgo_financiero || {},
-      badgeText: '[ÁMBAR] RIESGO FINANC.',
+      badgeText: 'Ámbar · RIESGO FINANC.',
       accentColor: '#D99B26',
       bgTint: 'rgba(217, 155, 38, 0.10)',
       icon: CreditCard,
@@ -299,8 +358,8 @@ export default function RendimientoAlertas() {
       key: 'alerta_critica',
       data: tarjetas.alerta_critica || {},
       badgeText: 'ALERTA CRÍTICA',
-      accentColor: '#991B1B',
-      bgTint: 'rgba(153, 27, 27, 0.10)',
+      accentColor: 'var(--color-alert-red-text, var(--color-alert-red))',
+      bgTint: 'rgba(217, 56, 58, 0.14)',
       icon: ShieldAlert,
     },
   ];
@@ -344,32 +403,10 @@ export default function RendimientoAlertas() {
           category="DIRECCIÓN ACADÉMICA & FINANCIERA · VISTA 3"
           title="Monitoreo de Reglas de Umbral y"
           italicWord="Alertas Tempranas"
-          subtitle="Auditoría determinística estricta (IF/THEN) sobre tablas de hechos consolidadas (fact_rendimiento_academico y fact_situacion_financiera) sin incertidumbre estadística individual."
+          subtitle="Alertas por reglas fijas sobre el rendimiento académico y la situación financiera consolidados, sin estimaciones estadísticas por estudiante."
         />
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '16px', flexWrap: 'wrap' }}>
-          {canRevealPii && (
-            <button
-              type="button"
-              onClick={() => setRevealCi((prev) => !prev)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '7px',
-                padding: '8px 13px',
-                fontSize: '12.5px',
-                fontWeight: 600,
-                borderRadius: '10px',
-                border: '1px solid var(--color-border)',
-                background: 'var(--color-paper-white)',
-                color: 'var(--color-ink-black)',
-                cursor: 'pointer',
-              }}
-              title="Conmutar visualización de Cédula de Identidad"
-            >
-              {revealCi ? <EyeOff size={14} /> : <Eye size={14} />}
-              {revealCi ? 'Ocultar CI' : 'Revelar CI'}
-            </button>
-          )}
+          <BotonOcultarTodo />
           <button
             type="button"
             onClick={cargarAlertas}
@@ -577,11 +614,7 @@ export default function RendimientoAlertas() {
               style={{ width: '100%', padding: '8px 12px', fontSize: '12.5px' }}
             >
               <option value="TODOS">Todos los periodos</option>
-              {(datosAlertas.filtros_disponibles?.periodos || []).map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
+              {periodosOptions}
             </select>
           </div>
 
@@ -606,11 +639,7 @@ export default function RendimientoAlertas() {
               style={{ width: '100%', padding: '8px 12px', fontSize: '12.5px' }}
             >
               <option value="TODOS">Todos los programas</option>
-              {(datosAlertas.filtros_disponibles?.programas || []).map((prog) => (
-                <option key={prog} value={prog}>
-                  {prog}
-                </option>
-              ))}
+              {programasOptions}
             </select>
           </div>
 
@@ -635,11 +664,7 @@ export default function RendimientoAlertas() {
               style={{ width: '100%', padding: '8px 12px', fontSize: '12.5px' }}
             >
               <option value="TODOS">Todos los módulos</option>
-              {(datosAlertas.filtros_disponibles?.modulos || []).map((mod) => (
-                <option key={mod} value={mod}>
-                  {mod}
-                </option>
-              ))}
+              {modulosOptions}
             </select>
           </div>
 
@@ -664,11 +689,7 @@ export default function RendimientoAlertas() {
               style={{ width: '100%', padding: '8px 12px', fontSize: '12.5px' }}
             >
               <option value="TODOS">Todos los docentes</option>
-              {(datosAlertas.filtros_disponibles?.docentes || []).map((doc) => (
-                <option key={doc} value={doc}>
-                  {doc}
-                </option>
-              ))}
+              {docentesOptions}
             </select>
           </div>
 
@@ -873,7 +894,7 @@ export default function RendimientoAlertas() {
                   lineHeight: 1.1,
                 }}
               >
-                {Number(data.total_alumnos || 0).toLocaleString()}{' '}
+                <AnimatedNumberV2 value={Number(data.total_alumnos || 0).toLocaleString('es-BO')} />{' '}
                 <span style={{ fontSize: '15px', fontWeight: 500, color: 'var(--color-slate-gray)' }}>
                   Alumnos
                 </span>
@@ -888,7 +909,7 @@ export default function RendimientoAlertas() {
                   color: accentColor,
                 }}
               >
-                {data.subtitulo_secundario}
+                <AnimatedNumberV2 value={data.subtitulo_secundario} />
               </div>
             </button>
           );
@@ -982,7 +1003,7 @@ export default function RendimientoAlertas() {
                         color: item.total_alumnos > 0 ? '#D9383A' : 'var(--color-slate-gray)',
                       }}
                     >
-                      {item.total_alumnos} casos
+                      <AnimatedNumberV2 value={item.total_alumnos} /> casos
                     </span>
                   </button>
                 );
@@ -1067,26 +1088,23 @@ export default function RendimientoAlertas() {
                               flexShrink: 0,
                             }}
                           >
-                            ({tp.total_afectados} afectados)
+                            (<AnimatedNumberV2 value={tp.total_afectados} /> afectados)
                           </span>
                         </div>
-                        <div
+                        <AnimatedProgressBarV2
+                          value={pctBar}
+                          max={100}
+                          color={idx === 0 ? '#D9383A' : '#D99B26'}
+                          trackColor="rgba(119, 123, 134, 0.16)"
                           style={{
                             height: '5px',
                             borderRadius: '999px',
-                            backgroundColor: 'rgba(119, 123, 134, 0.16)',
                             overflow: 'hidden',
+                            position: 'relative',
                           }}
-                        >
-                          <div
-                            style={{
-                              width: `${pctBar}%`,
-                              height: '100%',
-                              backgroundColor: idx === 0 ? '#D9383A' : '#D99B26',
-                              borderRadius: '999px',
-                            }}
-                          />
-                        </div>
+                          barStyle={{ display: 'block', height: '100%', borderRadius: '999px' }}
+                          ariaLabel={`Afectados en ${tp.programa}`}
+                        />
                       </div>
                     );
                   })}
@@ -1174,7 +1192,7 @@ export default function RendimientoAlertas() {
                   </tr>
                 </thead>
                 <tbody>
-                  {(datosAlertas.estudiantes || []).length === 0 ? (
+                  {estudiantesVisibles.length === 0 ? (
                     <tr>
                       <td
                         colSpan="8"
@@ -1188,7 +1206,7 @@ export default function RendimientoAlertas() {
                       </td>
                     </tr>
                   ) : (
-                    datosAlertas.estudiantes.map((est) => {
+                    estudiantesVisibles.map((est) => {
                       const isRowSelected = selectedStudentId === est.id_estudiante;
                       const promStr =
                         est.promedio_notas !== null && est.promedio_notas !== undefined
@@ -1206,12 +1224,14 @@ export default function RendimientoAlertas() {
                             backgroundColor: isRowSelected ? 'rgba(217, 155, 38, 0.08)' : undefined,
                           }}
                         >
-                          <td style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', fontWeight: 600 }}>
-                            {maskCi(est.ci)}
+                          <td style={{ fontSize: '12px', fontWeight: 600 }} onClick={(e) => e.stopPropagation()}>
+                            <CampoCensurado id={est.id_estudiante} campo="ci" origen="estudiante" etiqueta="cédula" mascara={maskCi(est.ci)} revelador={revelador} hayDato={Boolean(est.ci) && est.ci !== 'S/C'} mono />
                           </td>
                           <td>
-                            <div style={{ fontWeight: 700, color: 'var(--color-ink-black)', fontSize: '13px' }}>
-                              {est.nombre_completo}
+                            <div style={{ fontWeight: 700, color: 'var(--color-ink-black)', fontSize: '13px', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                              <span onClick={(e) => e.stopPropagation()}>
+                                <CampoCensurado id={est.id_estudiante} campo="nombre" origen="estudiante" etiqueta="nombre" mascara={est.nombre_enmascarado || est.nombre_completo} revelador={revelador} />
+                              </span>
                             </div>
                             <div style={{ fontSize: '11px', color: 'var(--color-slate-gray)' }}>
                               Periodo: {est.periodo} · Docente: {est.docente}
@@ -1237,7 +1257,7 @@ export default function RendimientoAlertas() {
                                   border: '1px solid rgba(217, 56, 58, 0.35)',
                                 }}
                               >
-                                [{promStr}]
+                                {promStr}
                               </span>
                             ) : (
                               <span style={{ color: 'var(--color-ink-black)' }}>{promStr}</span>
@@ -1255,7 +1275,7 @@ export default function RendimientoAlertas() {
                                   border: '1px solid rgba(217, 56, 58, 0.35)',
                                 }}
                               >
-                                [{incStr}]
+                                {incStr}
                               </span>
                             ) : (
                               <span style={{ color: 'var(--color-slate-gray)' }}>{incStr}</span>
@@ -1273,7 +1293,7 @@ export default function RendimientoAlertas() {
                                   border: '1px solid rgba(217, 155, 38, 0.45)',
                                 }}
                               >
-                                [{moraStr}]
+                                {moraStr}
                               </span>
                             ) : (
                               <span style={{ color: 'var(--color-slate-gray)' }}>{moraStr}</span>
@@ -1322,6 +1342,13 @@ export default function RendimientoAlertas() {
                   )}
                 </tbody>
               </table>
+              <Paginacion
+                pagina={pagina}
+                totalPaginas={totalPaginas}
+                total={totalEstudiantesFiltrados}
+                filasPorPagina={FILAS_POR_PAGINA}
+                onChange={setPagina}
+              />
             </ResponsiveTable>
 
             {/* Barra de acciones al pie de la Tabla Nominal */}
@@ -1357,7 +1384,7 @@ export default function RendimientoAlertas() {
                 }}
               >
                 <UserCheck size={15} style={{ color: '#D99B26' }} />
-                [Ver Ficha Cruzada Académico-Financiera]
+                Ver Ficha Cruzada Académico-Financiera
               </button>
 
               <button
@@ -1380,7 +1407,7 @@ export default function RendimientoAlertas() {
                 }}
               >
                 <Download size={15} />
-                [Exportar CSV]
+                Exportar CSV
               </button>
             </div>
           </div>
@@ -1400,24 +1427,25 @@ export default function RendimientoAlertas() {
       `}</style>
 
       {/* ── MODAL: FICHA CRUZADA ACADÉMICO-FINANCIERA DEL ESTUDIANTE ── */}
-      {fichaModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Ficha Cruzada Académico-Financiera del Estudiante"
-          onClick={() => setFichaModalOpen(false)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 9999,
-            backgroundColor: 'rgba(12, 30, 51, 0.68)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '20px',
-          }}
-        >
+      {fichaModalOpen && (() => {
+        const modalNode = (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Ficha Cruzada Académico-Financiera del Estudiante"
+            onClick={() => setFichaModalOpen(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 2200,
+              backgroundColor: 'rgba(12, 30, 51, 0.68)',
+              backdropFilter: 'blur(4px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '20px',
+            }}
+          >
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
@@ -1466,12 +1494,14 @@ export default function RendimientoAlertas() {
                     margin: '4px 0',
                   }}
                 >
-                  {fichaData?.nombre_completo || 'Cargando Ficha Cruzada...'}
+                  {fichaData
+                    ? <CampoCensurado id={selectedStudentId} campo="nombre" origen="estudiante" etiqueta="nombre" mascara={fichaData.nombre_enmascarado || fichaData.nombre_completo} revelador={revelador} />
+                    : 'Cargando Ficha Cruzada...'}
                 </h2>
                 {fichaData && (
                   <div style={{ fontSize: '12.5px', color: 'var(--color-slate-gray)', display: 'flex', gap: '14px', flexWrap: 'wrap' }}>
                     <span>
-                      CI: <strong style={{ fontFamily: 'var(--font-mono)' }}>{maskCi(fichaData.ci)}</strong>
+                      <CampoCensurado id={selectedStudentId} campo="ci" origen="estudiante" rotulo="CI" etiqueta="cédula" mascara={maskCi(fichaData.ci)} revelador={revelador} hayDato={Boolean(fichaData.ci) && fichaData.ci !== 'S/C'} mono />
                     </span>
                     <span>
                       Programa Origen: <strong>{fichaData.programa_origen}</strong>
@@ -1615,7 +1645,7 @@ export default function RendimientoAlertas() {
                     marginBottom: '10px',
                   }}
                 >
-                  1. Historial en fact_rendimiento_academico ({fichaData.historial_academico?.length || 0})
+                  1. Historial en fact_rendimiento_academico{fichaData.historial_academico?.length > 0 ? ` (${fichaData.historial_academico.length})` : ''}
                 </h4>
                 <ResponsiveTable>
                   <table className="steep-table" style={{ marginBottom: '22px' }}>
@@ -1683,7 +1713,7 @@ export default function RendimientoAlertas() {
                     marginBottom: '10px',
                   }}
                 >
-                  2. Historial en fact_situacion_financiera ({fichaData.historial_financiero?.length || 0})
+                  2. Historial en fact_situacion_financiera{fichaData.historial_financiero?.length > 0 ? ` (${fichaData.historial_financiero.length})` : ''}
                 </h4>
                 <ResponsiveTable>
                   <table className="steep-table">
@@ -1739,7 +1769,11 @@ export default function RendimientoAlertas() {
             )}
           </div>
         </div>
-      )}
+        );
+        return typeof document !== 'undefined' && document.body?.appendChild
+          ? createPortal(modalNode, document.body)
+          : modalNode;
+      })()}
     </div>
   );
 }

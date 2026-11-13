@@ -22,6 +22,10 @@
   --dataops-success-border: rgba(27, 135, 84, 0.28);
   --dataops-success-text: #1B8754;
 
+  --dataops-danger-bg: rgba(185, 28, 28, 0.08);
+  --dataops-danger-border: rgba(185, 28, 28, 0.28);
+  --dataops-danger-text: #B91C1C;
+
   --dataops-chip-bg: var(--color-paper-white, #FFFFFF);
   --dataops-row-hover: rgba(12, 30, 51, 0.04);
   --dataops-row-selected: rgba(217, 155, 38, 0.14);
@@ -45,10 +49,14 @@
   --dataops-success-border: rgba(27, 135, 84, 0.45);
   --dataops-success-text: #4ADE80;
 
+  --dataops-danger-bg: rgba(239, 68, 68, 0.14);
+  --dataops-danger-border: rgba(248, 113, 113, 0.40);
+  --dataops-danger-text: #FCA5A5;
+
   --dataops-chip-bg: #20252e;
   --dataops-row-hover: rgba(241, 184, 68, 0.08);
   --dataops-row-selected: rgba(241, 184, 68, 0.20);
-  --dataops-input-bg: #161920;
+  --dataops-input-bg: var(--color-paper-white);
 }
 
 /* ── Banners Informativos y de Regla de Negocio ── */
@@ -90,6 +98,16 @@
   line-height: 1.45;
 }
 
+.dataops-btn-danger {
+  background-color: var(--dataops-danger-bg) !important;
+  border: 1px solid var(--dataops-danger-border) !important;
+  color: var(--dataops-danger-text) !important;
+}
+
+.dataops-btn-danger:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+
 /* ── Selects e Inputs Adaptativos para DataOps ── */
 .dataops-select,
 .dataops-input {
@@ -97,12 +115,26 @@
   padding: 10px 14px;
   border-radius: 10px;
   border: 1px solid var(--color-border);
-  background-color: var(--dataops-input-bg);
+  background-color: var(--color-paper-white, var(--dataops-input-bg));
   color: var(--color-ink-black);
   font-family: var(--font-sohne, 'Plus Jakarta Sans', sans-serif);
   font-size: 13px;
   outline: none;
   transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.dataops-select option {
+  background-color: var(--color-paper-white);
+  color: var(--color-ink-black);
+}
+
+[data-theme="dark"] .dataops-select,
+[data-theme="dark"] .dataops-select option,
+[data-theme="dark"] .dataops-input {
+  background-color: var(--color-paper-white);
+  color: var(--color-ink-black);
+  border-color: var(--color-border);
+  color-scheme: dark;
 }
 
 .dataops-select:focus,
@@ -136,8 +168,13 @@
   filter: brightness(1.05);
 }
 
-.btn-pill-gold:disabled {
-  opacity: 0.55;
+.btn-pill-gold:disabled,
+[data-ui-version="v2"] .btn-pill-gold:disabled,
+[data-ui-version="v2"] .btn-pill-ghost.btn-pill-gold:disabled {
+  background: var(--color-mist-gray);
+  color: var(--color-ink-black) !important;
+  border: 1.5px solid var(--color-border);
+  opacity: 0.78;
   cursor: not-allowed;
   box-shadow: none;
 }
@@ -146,6 +183,16 @@
   background: linear-gradient(135deg, #F1B844 0%, #D99B26 100%);
   color: #0C1E33 !important;
   box-shadow: 0 4px 14px rgba(241, 184, 68, 0.30);
+}
+
+[data-theme="dark"] .btn-pill-gold:disabled,
+[data-theme="dark"] [data-ui-version="v2"] .btn-pill-gold:disabled,
+[data-theme="dark"] [data-ui-version="v2"] .btn-pill-ghost.btn-pill-gold:disabled {
+  background: var(--color-mist-gray);
+  color: var(--color-ink-black) !important;
+  border: 1.5px solid var(--color-border);
+  opacity: 0.82;
+  box-shadow: none;
 }
 
 .btn-pill-secondary {
@@ -215,10 +262,64 @@
   align-items: stretch;
 }
 
+.batch-flow-container {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.dataops-split-view > * {
+  min-width: 0;
+}
+
 .dataops-section-a {
   display: grid;
   grid-template-columns: 1.35fr 1fr;
   gap: 24px;
+}
+
+.dataops-section-a > * {
+  min-width: 0;
+}
+
+.dataops-queue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dataops-bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.dataops-row-detail {
+  background-color: var(--color-mist-gray);
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--color-slate-gray);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  white-space: normal;
+}
+
+@media (max-width: 480px) {
+  .batch-flow-container {
+    padding: 0 4px !important;
+  }
+  .dataops-table th,
+  .dataops-table td {
+    padding: 8px 10px;
+  }
 }
 
 /* ── Mini-Grid Inspector de Aplanamiento Asimétrico ── */
@@ -359,7 +460,18 @@
 
 /* ── Adaptabilidad Móvil (<= 960px y 390x844) ── */
 @media (max-width: 960px) {
-  .dataops-section-a {
+  .batch-flow-container {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.dataops-split-view > * {
+  min-width: 0;
+}
+
+.dataops-section-a {
     grid-template-columns: 1fr;
     gap: 16px;
   }

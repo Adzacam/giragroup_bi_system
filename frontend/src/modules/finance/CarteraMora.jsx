@@ -1,4 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import usePaginacion from '../../hooks/usePaginacion';
+import Paginacion from '../../components/shared/Paginacion';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Search, RefreshCw, ExternalLink } from 'lucide-react';
@@ -6,6 +8,9 @@ import PageHeader from '../../components/shared/PageHeader';
 import KpiCard from '../../components/shared/KpiCard';
 import ResponsiveTable from '../../components/shared/ResponsiveTable';
 import useKineticScroll from '../../hooks/useKineticScroll';
+import useRevealEstudiante from '../../hooks/useRevealEstudiante';
+import CampoCensurado, { BotonOcultarTodo } from '../../components/shared/CampoCensurado';
+import { maskCiCliente } from '../../utils/censura';
 import { academicApi } from '../../api/academicApi';
 import { kpiApi } from '../../api/kpiApi';
 
@@ -13,13 +18,11 @@ export default function CarteraMora() {
   useKineticScroll();
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
+  // Revelación auditada (F14-R1): endpoint riesgos estudiante revelar, roles ADMIN, ANALISTA_FINANCIERO y DIRECTOR_ACADEMICO.
+  const revelador = useRevealEstudiante();
 
-  const maskCi = (ci) => {
-    if (!ci || ci === 'S/C') return 'S/C';
-    const str = String(ci).trim();
-    if (str.length <= 4) return str;
-    return `${str.slice(0, 3)}***${str.slice(-2)}`;
-  };
+  // Idempotente: una cédula que ya llega enmascarada del servidor (••••190) no se vuelve a cortar (F14B-S5).
+  const maskCi = maskCiCliente;
 
   const {
     data: carteraData,
@@ -89,6 +92,9 @@ export default function CarteraMora() {
         (m.programa || '').toLowerCase().includes(q)
     );
   }, [registrosMora, searchTerm]);
+  const pag = usePaginacion(filtered);
+  const { setPagina } = pag;
+  useEffect(() => { setPagina(1); }, [searchTerm, setPagina]);
 
 
   return (
@@ -98,7 +104,7 @@ export default function CarteraMora() {
           category="ANÁLISIS FINANCIERO · DATOS REALES DW"
           title="Gestión de Cartera, Mora y"
           italicWord="Riesgo"
-          subtitle="Control de cuentas por cobrar vencidas consolidado desde fact_situacion_financiera y acoplado al Motor Determinístico de Alertas Tempranas."
+          subtitle="Control de las cuentas por cobrar vencidas, vinculado a las alertas tempranas."
         />
         <div style={{ display: 'flex', gap: '10px', marginTop: '18px' }}>
           <button
@@ -167,7 +173,7 @@ export default function CarteraMora() {
           numberPrefix="Bs. "
           number={Number(resumenFin.saldoVencidoBs || 0).toLocaleString()}
           numberSuffix=""
-          sublabel="Total deuda consolidada en fact_situacion_financiera"
+          sublabel="Deuda total consolidada"
           badgeText="Cartera Vencida"
           badgeType="warning"
         />
@@ -195,6 +201,7 @@ export default function CarteraMora() {
             style={{ paddingLeft: '40px' }}
           />
         </div>
+        <BotonOcultarTodo />
       </div>
 
       {/* ── Tabla de Cartera y Mora (Sin Datos Demo) ──────────── */}
@@ -219,17 +226,19 @@ export default function CarteraMora() {
                 </td>
               </tr>
             ) : (
-              filtered.map((item) => (
+              pag.visibles.map((item) => (
                 <tr key={item.id_estudiante} className={item.cantidad_reglas >= 2 ? 'row-critical-alert' : ''}>
-                  <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 600, fontSize: '13px' }}>
-                    {maskCi(item.ci)}
+                  <td style={{ fontWeight: 600, fontSize: '13px' }}>
+                    <CampoCensurado id={item.id_estudiante} campo="ci" origen="estudiante" etiqueta="cédula" mascara={maskCi(item.ci)} revelador={revelador} hayDato={Boolean(item.ci) && item.ci !== 'S/C'} mono />
                   </td>
-                  <td style={{ fontWeight: 600 }}>{item.nombre_completo}</td>
+                  <td style={{ fontWeight: 600 }}>
+                    <CampoCensurado id={item.id_estudiante} campo="nombre" origen="estudiante" etiqueta="nombre" mascara={item.nombre_enmascarado || item.nombre_completo} revelador={revelador} />
+                  </td>
                   <td style={{ fontSize: '12.5px', color: 'var(--color-slate-gray)' }}>
                     {item.programa} · {item.modulo}
                   </td>
                   <td style={{ fontFamily: 'var(--font-mono)', fontSize: '13px', fontWeight: 700, color: '#D99B26' }}>
-                    [{item.cuotas_mora}]
+                    {item.cuotas_mora}
                   </td>
                   <td style={{ fontFamily: 'var(--font-mono)', fontSize: '13px', fontWeight: 600 }}>
                     Bs. {Number(item.deuda_mora_bs || 0).toLocaleString()}
@@ -256,6 +265,7 @@ export default function CarteraMora() {
             )}
           </tbody>
         </table>
+        <Paginacion {...pag} onChange={pag.setPagina} />
       </ResponsiveTable>
     </div>
   );

@@ -8,11 +8,12 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 # Copiar e instalar dependencias de la API
-COPY backend/requirements.txt .
+COPY monolito/backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copiar el código fuente
-COPY backend/ .
+# Copiar el código fuente y la configuración de mapeo de fuentes (M5)
+COPY monolito/backend/ .
+COPY config/ ./config/
 
 EXPOSE 8000
 

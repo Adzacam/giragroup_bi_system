@@ -10,11 +10,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Copiar e instalar requerimientos del pipeline
-COPY pipeline/requirements.txt /app/pipeline/requirements.txt
+COPY monolito/pipeline/requirements.txt /app/pipeline/requirements.txt
 RUN pip install --no-cache-dir -r /app/pipeline/requirements.txt
 
-# Copiar el código fuente
-COPY . /app
+# Copiar el código del monolito y lo que el pipeline usa (mismas rutas que antes dentro de /app)
+COPY monolito/pipeline/ /app/pipeline/
+COPY monolito/backend/ /app/backend/
+COPY scripts/ /app/scripts/
+COPY config/ /app/config/
+COPY db/ /app/db/
+COPY data/ /app/data/
+COPY tests/ /app/tests/
+COPY pyproject.toml conftest.py /app/
 
 ENV PYTHONPATH=/app
 

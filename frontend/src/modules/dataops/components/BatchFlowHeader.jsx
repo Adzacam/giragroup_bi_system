@@ -1,12 +1,19 @@
 import React from 'react';
 import { Layers, FileSpreadsheet, Scale, Building2, Shield, Calendar, BookOpen, Sparkles } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
+import Button from '../../../components/shared/Button';
 import { useCatalogProgramCount } from '../../../hooks/useCatalogProgramCount';
+import AnimatedNumberV2 from '../../../v2/motion/AnimatedNumberV2';
+
+// Altura reservada: el encabezado no cambia de tamaño cuando termina de cargar el contexto del lote.
+const HEADER_MIN_HEIGHT = 132;
 
 export default function BatchFlowHeader({ batchContext, currentStep = 1, onSelectBatch }) {
   const { role, user } = useAuth();
   const totalProgramas = useCatalogProgramCount();
-  const activeRole = role || user?.role || 'AUDITOR_CALIDAD';
+  const activeRole = role || user?.role;
+  const roleLabel = { ADMIN: 'Administrador', AUDITOR_CALIDAD: 'Auditor de calidad', DIRECTOR_ACADEMICO: 'Director académico', ANALISTA_FINANCIERO: 'Analista financiero', ANALISTA_MARKETING: 'Analista de marketing' }[activeRole] || 'Sin dato';
+  const stepTitle = { 1: 'Carga de archivos', 2: 'Lectura de BETO', 3: 'Revisión de registros' }[currentStep];
 
   const renderContextualBadges = () => (
     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -24,7 +31,7 @@ export default function BatchFlowHeader({ batchContext, currentStep = 1, onSelec
           border: '1px solid var(--dataops-gold-border, rgba(217, 155, 38, 0.35))',
         }}
       >
-        <Calendar size={12} /> Fechas: Reconocimiento Automático
+        <Calendar size={12} /> Fechas: reconocimiento automático
       </span>
       <span
         style={{
@@ -35,12 +42,12 @@ export default function BatchFlowHeader({ batchContext, currentStep = 1, onSelec
           borderRadius: '999px',
           fontSize: '11.5px',
           fontWeight: 700,
-          backgroundColor: 'rgba(12, 30, 51, 0.08)',
+          backgroundColor: 'var(--dataops-info-bg)',
           color: 'var(--color-ink-black)',
-          border: '1px solid rgba(12, 30, 51, 0.22)',
+          border: '1px solid var(--dataops-info-border)',
         }}
       >
-        <BookOpen size={12} /> Catálogo Maestro: {totalProgramas ?? '—'} Prog. Activos
+        <BookOpen size={12} /> Programas activos: {totalProgramas != null ? totalProgramas.toLocaleString('es-BO') : 'Sin dato'}
       </span>
       <span
         style={{
@@ -56,7 +63,7 @@ export default function BatchFlowHeader({ batchContext, currentStep = 1, onSelec
           border: '1px solid var(--color-border)',
         }}
       >
-        <Shield size={12} color="#1B8754" /> Rol: {activeRole === 'AUDITOR_CALIDAD' ? 'Coordinador ACRA' : activeRole}
+        <Shield size={12} color="var(--dataops-success-text)" /> Rol: {roleLabel}
       </span>
     </div>
   );
@@ -70,7 +77,8 @@ export default function BatchFlowHeader({ batchContext, currentStep = 1, onSelec
         flexWrap: 'wrap',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: '12px'
+        gap: '12px',
+        minHeight: currentStep >= 2 ? HEADER_MIN_HEIGHT : undefined
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div style={{
@@ -81,11 +89,11 @@ export default function BatchFlowHeader({ batchContext, currentStep = 1, onSelec
             <Layers size={18} />
           </div>
           <div>
-            <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--color-ink-black)', fontFamily: 'var(--font-sohne)' }}>
-              Flujo de Ingesta & Procesamiento de Lote
-            </div>
+            <h1 className="serif-heading" style={{ fontSize: '20px', color: 'var(--color-ink-black)' }}>
+              {stepTitle}
+            </h1>
             <div style={{ fontSize: '12px', color: 'var(--color-slate-gray)' }}>
-              Carga multifuente (1 a N archivos .xlsx, .csv) y aplanamiento asimétrico
+              Carga archivos .xlsx o .csv y sigue su procesamiento en tres pasos.
             </div>
           </div>
         </div>
@@ -100,7 +108,7 @@ export default function BatchFlowHeader({ batchContext, currentStep = 1, onSelec
     id_documento,
     nombre_archivo = 'Lote sin nombre',
     institucion = 'GiraGroup Posgrado',
-    tipo_fuente = 'GSHEETS_ACTA_NOTAS',
+    tipo_fuente_label = 'Sin dato',
     escala_label = 'No aplica',
     periodo = 'Por detectar',
     total_archivos = 1,
@@ -117,8 +125,11 @@ export default function BatchFlowHeader({ batchContext, currentStep = 1, onSelec
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: '16px',
-      borderLeft: '4px solid var(--color-gira-gold, #D99B26)'
+      borderLeft: '4px solid var(--color-gira-gold, #D99B26)',
+      minHeight: HEADER_MIN_HEIGHT
     }}>
+      <p style={{ flexBasis: '100%', margin: 0, fontSize: '11.5px', fontWeight: 700, color: 'var(--color-slate-gray)' }}>Paso {currentStep} de 3</p>
+      <h1 className="serif-heading" style={{ flexBasis: '100%', fontSize: '20px', margin: 0 }}>{stepTitle}</h1>
       {/* Información del Lote */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
         <div style={{
@@ -133,7 +144,7 @@ export default function BatchFlowHeader({ batchContext, currentStep = 1, onSelec
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '15px', fontWeight: '700', color: 'var(--color-ink-black)', fontFamily: 'var(--font-mono)' }}>
-              {id_lote ? `Lote #${id_lote}: ` : 'Lote: '}{nombre_archivo}
+              {id_lote && !nombre_archivo.startsWith(`Lote #${id_lote}`) ? `Lote #${id_lote}: ` : ''}{nombre_archivo}
             </span>
             <span style={{ color: 'var(--color-border)' }}>·</span>
             <span style={{ fontSize: '13px', color: 'var(--color-slate-gray)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -141,7 +152,7 @@ export default function BatchFlowHeader({ batchContext, currentStep = 1, onSelec
             </span>
             <span style={{ color: 'var(--color-border)' }}>·</span>
             <span style={{ fontSize: '13px', color: 'var(--color-slate-gray)' }}>
-              {tipo_fuente}
+              {tipo_fuente_label?.startsWith('Multi-fuente') ? 'Varios tipos de archivo' : tipo_fuente_label}
             </span>
             <span style={{ color: 'var(--color-border)' }}>·</span>
             <span style={{
@@ -193,7 +204,7 @@ export default function BatchFlowHeader({ batchContext, currentStep = 1, onSelec
         {renderContextualBadges()}
 
         {onSelectBatch && (
-          <button
+          <Button variant="ghost"
             onClick={onSelectBatch}
             className="sileo-btn"
             style={{
@@ -206,8 +217,8 @@ export default function BatchFlowHeader({ batchContext, currentStep = 1, onSelec
               cursor: 'pointer'
             }}
           >
-            Cambiar Lote
-          </button>
+            Cambiar lote
+          </Button>
         )}
       </div>
     </div>

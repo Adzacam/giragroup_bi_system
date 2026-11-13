@@ -138,7 +138,7 @@ class TestStagingTableContract:
             INSERT INTO stg_entidad_no_resuelta 
             (tipo_entidad, texto_original, mejor_match_cat, score_similitud, archivo_origen)
             VALUES (?, ?, ?, ?, ?)
-        """, ("docente", "Marcos Jimenez G.", "Ugarte Monica Ivan Carlos", 0.8125, "actas_2025.xlsx"))
+        """, ("docente", "Marcos Jimenez G.", "Paula Paz Julio Poma", 0.8125, "actas_2025.xlsx"))
         conn.commit()
 
         # Consulta y verificación

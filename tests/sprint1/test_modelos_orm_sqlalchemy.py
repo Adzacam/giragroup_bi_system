@@ -19,6 +19,9 @@ from models.fact_financiero import FactSituacionFinanciera
 from models.user import User
 
 
+HASH_DE_PRUEBA = "hashed_secret_example"
+
+
 class TestModelosORMSQLAlchemy:
     """Verificación de mapeo de clases ORM SQLAlchemy."""
 
@@ -83,7 +86,7 @@ class TestModelosORMSQLAlchemy:
         user = User(
             username="test_admin",
             email="test@giragroup.bo",
-            hashed_password="hashed_secret_example",
+            hashed_password=HASH_DE_PRUEBA,
             role="ADMIN",
             is_active=True,
             is_mfa_enabled=True,

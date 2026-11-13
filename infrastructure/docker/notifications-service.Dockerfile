@@ -7,11 +7,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
-COPY services/notifications-service/requirements.txt ./
+COPY microservicios/notifications-service/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY services/notifications-service/ /app/
-COPY shared/ /app/shared/
+COPY microservicios/notifications-service/ /app/
+COPY microservicios/shared/ /app/shared/
 
 EXPOSE 8002
 

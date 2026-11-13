@@ -220,6 +220,8 @@ CREATE TABLE public.fact_rendimiento_academico (
     estado_tutoria VARCHAR(50),
     estado_arca VARCHAR(50),
     tipo_alerta VARCHAR(30),
+    resultado VARCHAR(20) CONSTRAINT chk_fact_rendimiento_resultado CHECK (resultado IS NULL OR resultado IN ('APROBADO', 'REPROBADO', 'INASISTENCIA', 'EXIMIDO', 'SIN_NOTA')),  -- FU-L4 (migración 024, DA-FU2)
+    estado_de_fuente BOOLEAN,                 -- FU-L4 (migración 024): el estado viene de la fuente (no se dedujo de la nota)
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -235,7 +237,9 @@ CREATE TABLE public.fact_situacion_financiera (
     monto_deuda NUMERIC(12, 2) DEFAULT 0.00,
     monto_pagado NUMERIC(12, 2) DEFAULT 0.00,
     cuotas_impagas INTEGER DEFAULT 0,
-    estado_cartera VARCHAR(20),
+    estado_cartera VARCHAR(20),               -- DA3: 'Mora' si cuotas_impagas >= 2; NULL en un pago mensual (FU-L2)
+    estado_cartera_fuente VARCHAR(20),        -- FU-L2 (migración 022): estado de la fuente, solo descriptivo
+    dias_mora INTEGER,                        -- FU-L2 (migración 022): días de mora de la fuente
     tipo_alerta VARCHAR(30) DEFAULT 'NORMAL',
     nivel_confianza_ia NUMERIC(5, 4) DEFAULT 1.0000,
     requiere_revision BOOLEAN DEFAULT FALSE,
@@ -278,8 +282,12 @@ CREATE TABLE public.fact_marketing (
     leads INTEGER DEFAULT 0,
     reservas INTEGER DEFAULT 0,
     inscritos INTEGER DEFAULT 0,
-    costo_programa NUMERIC(12, 2)
+    leads_captacion INTEGER,
+    inscritos_captacion INTEGER,
+    costo_programa NUMERIC(12, 2),
+    id_documento INTEGER REFERENCES public.dim_origen_documental(id_documento) ON DELETE CASCADE  -- FU-L3 (migración 023)
 );
+CREATE INDEX IF NOT EXISTS ix_fact_marketing_documento ON public.fact_marketing (id_documento);
 
 -- E. Rentabilidad General / OKR's Ejecutivos
 CREATE TABLE public.fact_rentabilidad (
@@ -289,7 +297,8 @@ CREATE TABLE public.fact_rentabilidad (
     id_categoria INTEGER REFERENCES public.dim_categoria_financiera(id_categoria) ON DELETE CASCADE,
     monto_ejecutado NUMERIC(14, 2),
     monto_meta NUMERIC(14, 2),
-    id_documento INTEGER REFERENCES public.dim_origen_documental(id_documento) ON DELETE SET NULL
+    id_documento INTEGER REFERENCES public.dim_origen_documental(id_documento) ON DELETE SET NULL,
+    granularidad_meta VARCHAR(10) CONSTRAINT chk_fact_rentabilidad_granularidad_meta CHECK (granularidad_meta IS NULL OR granularidad_meta IN ('MENSUAL', 'ANUAL'))  -- FU-L6 (migración 026, DA4): MENSUAL o ANUAL; NULL = anterior a la 026 (se lee como MENSUAL)
 );
 
 -- E2. Costos por programa (grano: un POS; fact_rentabilidad es mensual por categoría)
@@ -494,7 +503,7 @@ CREATE POLICY "Analista_Insert_Dims" ON public.dim_estudiante FOR INSERT WITH CH
 -- ==========================================
 -- 8. RESTRICCIONES DE UNICIDAD (DEDUPLICACIÓN AUTOMÁTICA EN INGESTA)
 -- ==========================================
-ALTER TABLE public.fact_marketing ADD CONSTRAINT uq_fact_marketing_modulo_tiempo UNIQUE (id_modulo, id_tiempo);
+CREATE UNIQUE INDEX uq_fact_marketing_modulo_tiempo_documento ON public.fact_marketing (id_modulo, id_tiempo, COALESCE(id_documento, 0));  -- FU-L3 (023): reemplaza uq_fact_marketing_modulo_tiempo (modulo, tiempo)
 ALTER TABLE public.fact_rentabilidad ADD CONSTRAINT uq_fact_rentabilidad_categoria_tiempo UNIQUE (id_categoria, id_tiempo);
 ALTER TABLE public.fact_rendimiento_academico ADD CONSTRAINT uq_fact_rendimiento_estudiante_modulo UNIQUE (id_estudiante, id_modulo);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_fact_fin_est_mod_tiempo ON public.fact_situacion_financiera (id_estudiante, COALESCE(id_modulo, 0), id_tiempo);

@@ -1,0 +1,472 @@
+{
+  "bases": [
+    "f9_aporte 10 archivos",
+    "f9_completo",
+    "f11_lote1_predefensa",
+    "f12_bandeja_lote1"
+  ],
+  "cifras": [
+    {
+      "archivo_fuente": "docs/mediciones/f11_carga_limpia.json",
+      "base": "f11_lote1_predefensa",
+      "clave": "f11_lote1.casos_a_revision",
+      "clave_o_ruta": "consolidacion/inserted_revision",
+      "texto": "14.365",
+      "tipo": "medida",
+      "unidad": "casos",
+      "valor": 14365
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f11_carga_limpia.json",
+      "base": "f11_lote1_predefensa",
+      "clave": "f11_lote1.casos_enviados_hitl",
+      "clave_o_ruta": "consolidacion/sent_hitl",
+      "texto": "1.573",
+      "tipo": "medida",
+      "unidad": "casos",
+      "valor": 1573
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f11_carga_limpia.json",
+      "base": "f11_lote1_predefensa",
+      "clave": "f11_lote1.hechos_insertados_dw",
+      "clave_o_ruta": "consolidacion/inserted_dw",
+      "texto": "490.549",
+      "tipo": "medida",
+      "unidad": "hechos",
+      "valor": 490549
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f11_carga_limpia.json",
+      "base": "f11_lote1_predefensa",
+      "clave": "f11_lote1.hechos_suma_tablas_fact",
+      "clave_o_ruta": "conteos/fact_* (excluye fact_forecast)",
+      "formula": "suma de conteos/fact_* sin fact_forecast",
+      "insumos": [
+        "conteos/fact_costo_programa",
+        "conteos/fact_evaluacion_docente",
+        "conteos/fact_marketing",
+        "conteos/fact_planificacion_programa",
+        "conteos/fact_rendimiento_academico",
+        "conteos/fact_rentabilidad",
+        "conteos/fact_situacion_financiera",
+        "conteos/fact_techo_convenio"
+      ],
+      "texto": "473.848",
+      "tipo": "calculada",
+      "unidad": "hechos",
+      "valor": 473848
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f11_carga_limpia.json",
+      "base": "f11_lote1_predefensa",
+      "clave": "f11_lote1.tiempo_beto_s",
+      "clave_o_ruta": "tiempo_beto_seg",
+      "texto": "1.592,61 s",
+      "tipo": "medida",
+      "unidad": "s",
+      "valor": 1592.61
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f11_carga_limpia.json",
+      "base": "f11_lote1_predefensa",
+      "clave": "f11_lote1.tiempo_consolidacion_s",
+      "clave_o_ruta": "tiempo_consolidacion_seg",
+      "texto": "385,08 s",
+      "tipo": "medida",
+      "unidad": "s",
+      "valor": 385.08
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f11_carga_limpia.json",
+      "base": "f11_lote1_predefensa",
+      "clave": "f11_lote1.tiempo_total_lote_s",
+      "clave_o_ruta": "tiempo_total_seg",
+      "texto": "2.070,00 s",
+      "tipo": "medida",
+      "unidad": "s",
+      "valor": 2070.0
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f12_grupos_api_test.txt",
+      "base": "f12_bandeja_lote1",
+      "clave": "f12_bandeja.casos_hechos_en_revision",
+      "clave_o_ruta": "regex: total_casos ... (\\d+) hechos",
+      "texto": "5",
+      "tipo": "medida",
+      "unidad": "casos",
+      "valor": 5
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f12_grupos_api_test.txt",
+      "base": "f12_bandeja_lote1",
+      "clave": "f12_bandeja.casos_staging",
+      "clave_o_ruta": "regex: total_casos ... (\\d+) staging",
+      "texto": "1.573",
+      "tipo": "medida",
+      "unidad": "casos",
+      "valor": 1573
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f12_grupos_api_test.txt",
+      "base": "f12_bandeja_lote1",
+      "clave": "f12_bandeja.casos_totales",
+      "clave_o_ruta": "regex: total_casos:\\s*(\\d+)",
+      "texto": "1.578",
+      "tipo": "medida",
+      "unidad": "casos",
+      "valor": 1578
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f12_grupos_api_test.txt",
+      "base": "f12_bandeja_lote1",
+      "clave": "f12_bandeja.grupos_antes",
+      "clave_o_ruta": "regex: total_grupos:\\s*(\\d+)\\s*\\(antes:\\s*(\\d+)\\), grupo 2",
+      "texto": "839",
+      "tipo": "medida",
+      "unidad": "grupos",
+      "valor": 839
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f12_grupos_api_test.txt",
+      "base": "f12_bandeja_lote1",
+      "clave": "f12_bandeja.grupos_despues",
+      "clave_o_ruta": "regex: total_grupos:\\s*(\\d+)\\s*\\(antes:\\s*(\\d+)\\), grupo 1",
+      "texto": "126",
+      "tipo": "medida",
+      "unidad": "grupos",
+      "valor": 126
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f12_grupos_api_test.txt",
+      "base": "f12_bandeja_lote1",
+      "clave": "f12_bandeja.paginas_antes",
+      "clave_o_ruta": "regex: total_pages:\\s*(\\d+)\\s*\\(antes:\\s*(\\d+)\\), grupo 2",
+      "texto": "168",
+      "tipo": "medida",
+      "unidad": "paginas",
+      "valor": 168
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f12_grupos_api_test.txt",
+      "base": "f12_bandeja_lote1",
+      "clave": "f12_bandeja.paginas_despues",
+      "clave_o_ruta": "regex: total_pages:\\s*(\\d+)\\s*\\(antes:\\s*(\\d+)\\), grupo 1",
+      "texto": "26",
+      "tipo": "medida",
+      "unidad": "paginas",
+      "valor": 26
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f12_grupos_api_test.txt",
+      "base": "f12_bandeja_lote1",
+      "clave": "f12_bandeja.reduccion_grupos_pct",
+      "clave_o_ruta": "grupos_antes y grupos_despues",
+      "formula": "(despues - antes) / antes * 100",
+      "insumos": [
+        "grupos_antes",
+        "grupos_despues"
+      ],
+      "texto": "-85,0 %",
+      "tipo": "calculada",
+      "unidad": "%",
+      "valor": -84.98
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f9_aporte_10archivos.json",
+      "base": "f9_aporte 10 archivos",
+      "clave": "f9_aporte.acuerdos_modo_B",
+      "clave_o_ruta": "modos/B/beto_totales/acuerdos",
+      "texto": "29",
+      "tipo": "medida",
+      "unidad": "conteo",
+      "valor": 29
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f9_aporte_10archivos.json",
+      "base": "f9_aporte 10 archivos",
+      "clave": "f9_aporte.bandeja_pendientes_modo_A",
+      "clave_o_ruta": "modos/A/bandeja_pendientes_no_ruido",
+      "texto": "405",
+      "tipo": "medida",
+      "unidad": "casos",
+      "valor": 405
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f9_aporte_10archivos.json",
+      "base": "f9_aporte 10 archivos",
+      "clave": "f9_aporte.bandeja_pendientes_modo_B",
+      "clave_o_ruta": "modos/B/bandeja_pendientes_no_ruido",
+      "texto": "141",
+      "tipo": "medida",
+      "unidad": "casos",
+      "valor": 141
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f9_aporte_10archivos.json",
+      "base": "f9_aporte 10 archivos",
+      "clave": "f9_aporte.comparadas_acuerdo_modo_B",
+      "clave_o_ruta": "modos/B/beto_totales/comparadas_acuerdo",
+      "texto": "29",
+      "tipo": "medida",
+      "unidad": "conteo",
+      "valor": 29
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f9_aporte_10archivos.json",
+      "base": "f9_aporte 10 archivos",
+      "clave": "f9_aporte.incremento_tiempo_modo_B_vs_A_pct",
+      "clave_o_ruta": "modos/A/tiempo_total_seg y modos/B/tiempo_total_seg",
+      "formula": "(tiempo_B - tiempo_A) / tiempo_A * 100",
+      "insumos": [
+        "modos/A/tiempo_total_seg",
+        "modos/B/tiempo_total_seg"
+      ],
+      "texto": "+33,3 %",
+      "tipo": "calculada",
+      "unidad": "%",
+      "valor": 33.33
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f9_aporte_10archivos.json",
+      "base": "f9_aporte 10 archivos",
+      "clave": "f9_aporte.reduccion_bandeja_modo_A_a_B_pct",
+      "clave_o_ruta": "modos/A/bandeja_pendientes_no_ruido y modos/B/bandeja_pendientes_no_ruido",
+      "formula": "(B - A) / A * 100",
+      "insumos": [
+        "modos/A/bandeja_pendientes_no_ruido",
+        "modos/B/bandeja_pendientes_no_ruido"
+      ],
+      "texto": "-65,2 %",
+      "tipo": "calculada",
+      "unidad": "%",
+      "valor": -65.19
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f9_aporte_10archivos.json",
+      "base": "f9_aporte 10 archivos",
+      "clave": "f9_aporte.tasa_acuerdo_modo_B_pct",
+      "clave_o_ruta": "modos/B/beto_totales/tasa_acuerdo",
+      "formula": "tasa_acuerdo * 100",
+      "texto": "100,0 %",
+      "tipo": "medida_convertida",
+      "unidad": "%",
+      "valor": 100.0
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f9_aporte_10archivos.json",
+      "base": "f9_aporte 10 archivos",
+      "clave": "f9_aporte.tiempo_modo_A_s",
+      "clave_o_ruta": "modos/A/tiempo_total_seg",
+      "texto": "89,87 s",
+      "tipo": "medida",
+      "unidad": "s",
+      "valor": 89.87
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f9_aporte_10archivos.json",
+      "base": "f9_aporte 10 archivos",
+      "clave": "f9_aporte.tiempo_modo_B_s",
+      "clave_o_ruta": "modos/B/tiempo_total_seg",
+      "texto": "119,82 s",
+      "tipo": "medida",
+      "unidad": "s",
+      "valor": 119.82
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f9_completo.json",
+      "base": "f9_completo",
+      "clave": "f9_completo.ciclo_sobre_umbral_rnf03_pct",
+      "clave_o_ruta": "tiempo_total_seg y umbral 900 s",
+      "formula": "tiempo_total_seg / 900 * 100",
+      "insumos": [
+        "tiempo_total_seg"
+      ],
+      "texto": "72,9 %",
+      "tipo": "calculada",
+      "unidad": "%",
+      "valor": 72.88
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f9_completo.json",
+      "base": "f9_completo",
+      "clave": "f9_completo.hechos_arca_total",
+      "clave_o_ruta": "auditoria/arca_total_hechos",
+      "texto": "23.907",
+      "tipo": "medida",
+      "unidad": "hechos",
+      "valor": 23907
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f9_kpi10_check.json",
+      "base": "f9_completo",
+      "clave": "f9_completo.kpi10_meta_pct",
+      "clave_o_ruta": "scorecard_kpi_10_2025/meta",
+      "texto": "85,0 %",
+      "tipo": "medida",
+      "unidad": "%",
+      "valor": 85.0
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f9_kpi10_check.json",
+      "base": "f9_completo",
+      "clave": "f9_completo.kpi10_promedio_confianza_pct",
+      "clave_o_ruta": "fact_situacion_financiera/promedio_confianza",
+      "formula": "promedio_confianza * 100",
+      "texto": "98,36 %",
+      "tipo": "medida_convertida",
+      "unidad": "%",
+      "valor": 98.36
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f9_kpi10_check.json",
+      "base": "f9_completo",
+      "clave": "f9_completo.kpi10_semaforo",
+      "clave_o_ruta": "scorecard_kpi_10_2025/semaforo",
+      "texto": "VERDE",
+      "tipo": "medida",
+      "unidad": "texto",
+      "valor": "VERDE"
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f9_kpi10_check.json",
+      "base": "f9_completo",
+      "clave": "f9_completo.kpi10_valor_scorecard_pct",
+      "clave_o_ruta": "scorecard_kpi_10_2025/valor",
+      "texto": "99,99 %",
+      "tipo": "medida",
+      "unidad": "%",
+      "valor": 99.99
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f9_completo.json",
+      "base": "f9_completo",
+      "clave": "f9_completo.rnf03_cumplido_15m",
+      "clave_o_ruta": "rnf03_cumplido_15m",
+      "texto": "Cumple",
+      "tipo": "medida",
+      "unidad": "booleano",
+      "valor": true
+    },
+    {
+      "archivo_fuente": "docs/mediciones/f9_completo.json",
+      "base": "f9_completo",
+      "clave": "f9_completo.tiempo_ciclo_rnf03_s",
+      "clave_o_ruta": "tiempo_total_seg",
+      "texto": "655,91 s",
+      "tipo": "medida",
+      "unidad": "s",
+      "valor": 655.91
+    },
+    {
+      "archivo_fuente": "CLAUDE.md",
+      "base": "f9_completo",
+      "clave": "f9_completo.umbral_rnf03_s",
+      "clave_o_ruta": "Invariantes: RNF-03 < 15 min (constante documental, no medida)",
+      "texto": "900,00 s",
+      "tipo": "constante_documental",
+      "unidad": "s",
+      "valor": 900
+    }
+  ],
+  "descripcion": "Cifras medidas del aporte para BETO (DataOps) y CMI. Cada cifra lleva su base; no se suman ni mezclan bases.",
+  "discrepancias": [
+    {
+      "accion": "Usar el valor del scorecard solo con su nombre; confirmar con Lean antes de publicar.",
+      "detalle": "El scorecard (valor) y el promedio_confianza de fact_situacion_financiera no coinciden. Son medidas distintas o una esta desactualizada; no se corrige aqui.",
+      "tema": "KPI-10 en f9_kpi10_check.json",
+      "valores": {
+        "promedio_confianza_pct": 98.36,
+        "scorecard_valor_pct": 99.99
+      }
+    },
+    {
+      "accion": "Mostrar inserted_dw con su clave; no mezclar con la suma.",
+      "detalle": "inserted_dw no coincide con la suma de conteos/fact_* (sin fact_forecast).",
+      "tema": "Hechos f11 lote 1",
+      "valores": {
+        "inserted_dw": 490549,
+        "suma_fact": 473848
+      }
+    },
+    {
+      "accion": "Citar RNF-03 solo con base f9_completo y etiquetar el tiempo del lote 1 aparte.",
+      "detalle": "El lote 1 predefensa (f11) dura mas de 15 min. El RNF-03 citado usa f9_completo (carga fria de 10 libros). Son bases distintas y no se suman.",
+      "tema": "Tiempo de carga de lote 1 frente a RNF-03",
+      "valores": {
+        "f11_lote1_tiempo_total_s": 2070.0,
+        "f9_completo_tiempo_ciclo_s": 655.91
+      }
+    },
+    {
+      "accion": "Cada cifra se cita con su base.",
+      "detalle": "fact_rendimiento_academico difiere entre f11_lote1_predefensa y f9_completo. Son corridas distintas; no se mezclan.",
+      "tema": "Conteos de hechos entre bases",
+      "valores": {
+        "f11_lote1": 23773,
+        "f9_completo": 23907
+      }
+    },
+    {
+      "accion": "Ninguna; solo se documenta.",
+      "detalle": "f9_aporte trae referencia_f3_modo_b_bandeja = 676, de otra base; no se usa en el calculo de reduccion.",
+      "tema": "Bandeja de referencia F3",
+      "valores": {
+        "referencia_f3": 676
+      }
+    }
+  ],
+  "faltantes": [],
+  "fuentes": [
+    {
+      "archivo": "docs/mediciones/f9_aporte_10archivos.json",
+      "base": "f9_aporte 10 archivos",
+      "formato": "json utf-8"
+    },
+    {
+      "archivo": "docs/mediciones/f9_completo.json",
+      "base": "f9_completo",
+      "formato": "json utf-8"
+    },
+    {
+      "archivo": "docs/mediciones/f9_kpi10_check.json",
+      "base": "f9_completo",
+      "formato": "json utf-16 con BOM",
+      "nota": "base asignada por coincidencia de conteos con f9_completo"
+    },
+    {
+      "archivo": "docs/mediciones/f11_carga_limpia.json",
+      "base": "f11_lote1_predefensa",
+      "formato": "json utf-8"
+    },
+    {
+      "archivo": "docs/mediciones/f12_grupos_api_test.txt",
+      "base": "f12_bandeja_lote1",
+      "extraccion": {
+        "casos": "total_casos:\\s*(\\d+)\\s*\\((\\d+)\\s*staging\\s*\\+\\s*(\\d+)\\s*hechos\\)",
+        "grupos": "total_grupos:\\s*(\\d+)\\s*\\(antes:\\s*(\\d+)\\)",
+        "paginas": "total_pages:\\s*(\\d+)\\s*\\(antes:\\s*(\\d+)\\)"
+      },
+      "formato": "texto utf-8"
+    }
+  ],
+  "generado_por": "scripts/generar_aporte_front.py",
+  "verificaciones": [
+    {
+      "archivo_jsx": "frontend/src/modules/dataops/components/BetoMetricasTablas.jsx",
+      "calculado": "-65,2 %",
+      "clave": "f9_aporte.reduccion_bandeja_modo_A_a_B_pct",
+      "coincide": true,
+      "linea": 154,
+      "texto_en_jsx": "-65,2 %"
+    },
+    {
+      "archivo_jsx": "frontend/src/modules/dataops/components/BetoMetricasTablas.jsx",
+      "calculado": "405 a 141 casos",
+      "clave": "f9_aporte.bandeja_pendientes_modo_A y _modo_B",
+      "coincide": true,
+      "linea": 154,
+      "texto_en_jsx": "405 a 141 casos"
+    }
+  ]
+}

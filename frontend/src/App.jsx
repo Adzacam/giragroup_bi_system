@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useState, useEffect, useRef, useCallback } from 'react';
-import { BrowserRouter, Routes, Route, Outlet, Navigate, useLocation } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter, Routes, Route, Outlet, Navigate, useLocation, useParams } from 'react-router-dom';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import TareasSegundoPlano from './components/shared/TareasSegundoPlano';
 import { NotificationProvider } from './context/NotificationContext';
@@ -14,12 +14,17 @@ import MobileBottomNav from './components/layout/MobileBottomNav';
 const LoginPage           = lazy(() => import('./modules/auth/LoginPage'));
 const NotificationsPage   = lazy(() => import('./modules/notifications/NotificationsPage'));
 
-// DataOps (Flujo Canónico Guiado de 4 Pasos & Módulos Especializados)
+// DataOps (Flujo Canónico Guiado de 3 Pasos & Módulos Especializados)
 const IngestView                  = lazy(() => import('./modules/dataops/IngestView'));
-const PlainTextTransformationView = lazy(() => import('./modules/dataops/PlainTextTransformationView'));
 const BetoReadingFlowView         = lazy(() => import('./modules/dataops/BetoReadingFlowView'));
 const HumanReviewFlowView         = lazy(() => import('./modules/dataops/HumanReviewFlowView'));
 const MasterDataView              = lazy(() => import('./modules/dataops/MasterDataView'));
+
+function TextoRedirect({ prefix = '' }) {
+  const { id } = useParams();
+  const target = id ? `${prefix}/dataops/lote/${id}/beto?tab=texto` : `${prefix}/dataops/beto?tab=texto`;
+  return <Navigate to={target} replace />;
+}
 
 // Academic
 const RendimientoAlertas  = lazy(() => import('./modules/academic/RendimientoAlertas'));
@@ -42,19 +47,12 @@ const AjustesSistema      = lazy(() => import('./modules/settings/AjustesSistema
 const CentroReportes      = lazy(() => import('./modules/reports/CentroReportes'));
 
 import { ThemeProvider } from './context/ThemeContext';
+import { UiVersionProvider } from './v2/context/UiVersionContext';
+import { V2_ROLE_REDIRECTS, toV1Path } from './v2/utils/v2Routes';
+import MainLayoutV2 from './v2/layout/MainLayoutV2';
 
-/* ─── React Query Client Optimizado para Navegación Instantánea ─── */
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 60_000,
-      gcTime: 300_000,
-      refetchOnWindowFocus: false,
-      refetchOnMount: false,
-      retry: 1,
-    },
-  },
-});
+import { queryClient } from './api/queryClient';
+import { LoteFlowRoute } from './modules/dataops/context/LoteFlowContext';
 
 /* ─── Structured Institutional Section Loading Fallback ─── */
 function LoadingFallback() {
@@ -133,28 +131,31 @@ function LoadingFallback() {
 /* ─── Protected Route ─── */
 function ProtectedRoute({ children }) {
   const { isAuthenticated } = useAuth();
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
   return children;
 }
 
 /* ─── Role-based route guard ─── */
-function RoleRoute({ allowedRoles, children }) {
+function RoleRoute({ allowedRoles, fallbackPath = '/dashboard', children }) {
   const { role } = useAuth();
-  if (!allowedRoles.includes(role)) return <Navigate to="/dashboard" replace />;
+  if (!allowedRoles.includes(role)) return <Navigate to={fallbackPath} replace />;
   return children;
 }
 
-/* ─── Default dashboard redirect by role ─── */
+/* ─── Default dashboard redirect by role (UI oficial en raíz) ─── */
 function DashboardRedirect() {
   const { role } = useAuth();
-  const redirectMap = {
-    ADMIN: '/dashboard',
-    AUDITOR_CALIDAD: '/dataops/ingesta',
-    DIRECTOR_ACADEMICO: '/academico/rendimiento',
-    ANALISTA_FINANCIERO: '/financiero/recaudacion',
-    ANALISTA_MARKETING: '/dashboard',
-  };
-  return <Navigate to={redirectMap[role] || '/dashboard'} replace />;
+  return <Navigate to={V2_ROLE_REDIRECTS[role] || '/dashboard'} replace />;
+}
+
+/* ─── Retrocompatibilidad /v2/* -> /* ─── */
+function V2LegacyRedirect() {
+  const location = useLocation();
+  const stripped = toV1Path(location.pathname);
+  const target = !stripped || stripped === '/' ? '/dashboard' : stripped;
+  return <Navigate to={`${target}${location.search || ''}${location.hash || ''}`} replace />;
 }
 
 /* ─── Main Layout (navbar + top loading bar + sidebar + content) ─── */
@@ -358,9 +359,12 @@ function App() {
       <BrowserRouter>
         <AuthProvider>
           <ThemeProvider>
+            <UiVersionProvider>
             <NotificationProvider>
+              {/* Un solo Toaster dibuja las dos zonas: arriba al centro y cargas abajo a la derecha (ver services/sileoToast.js) */}
               <Toaster
                 position="top-center"
+                offset={{ top: 12, right: 16, bottom: 20 }}
                 options={{
                   fill: "#17191c",
                   roundness: 16,
@@ -377,12 +381,13 @@ function App() {
               <Routes>
                 {/* Public */}
                 <Route path="/login" element={<LoginPage />} />
+                <Route path="/v2/login" element={<Navigate to="/login" replace />} />
 
 
-                {/* Protected shell */}
+                {/* Protected shell (Interfaz oficial) */}
                 <Route path="/" element={
                   <ProtectedRoute>
-                    <MainLayout />
+                    <MainLayoutV2 />
                   </ProtectedRoute>
                 }>
                   {/* Default redirect */}
@@ -405,22 +410,16 @@ function App() {
                   {/* System Settings (all roles) */}
                   <Route path="ajustes" element={<AjustesSistema />} />
 
-                {/* ─── DataOps: Flujo Canónico Guiado de 4 Pasos (AUDITOR_CALIDAD + ADMIN) ─── */}
+                {/* ─── DataOps: Flujo Canónico Guiado de 3 Pasos (AUDITOR_CALIDAD + ADMIN) ─── */}
                 <Route path="dataops/ingesta" element={
                   <RoleRoute allowedRoles={['AUDITOR_CALIDAD', 'ADMIN']}>
                     <IngestView />
                   </RoleRoute>
                 } />
-                <Route path="dataops/texto" element={
-                  <RoleRoute allowedRoles={['AUDITOR_CALIDAD', 'ADMIN']}>
-                    <PlainTextTransformationView />
-                  </RoleRoute>
-                } />
-                <Route path="dataops/lote/:id/texto" element={
-                  <RoleRoute allowedRoles={['AUDITOR_CALIDAD', 'ADMIN']}>
-                    <PlainTextTransformationView />
-                  </RoleRoute>
-                } />
+                {/* Pasos ②③ comparten borradores y estado de solo lectura (LoteFlowContext) */}
+                <Route element={<LoteFlowRoute />}>
+                <Route path="dataops/texto" element={<TextoRedirect />} />
+                <Route path="dataops/lote/:id/texto" element={<TextoRedirect />} />
                 <Route path="dataops/beto" element={
                   <RoleRoute allowedRoles={['AUDITOR_CALIDAD', 'ADMIN']}>
                     <BetoReadingFlowView />
@@ -441,6 +440,7 @@ function App() {
                     <HumanReviewFlowView />
                   </RoleRoute>
                 } />
+                </Route>
 
                 {/* Vistas Avanzadas y de Soporte */}
                 <Route path="dataops/datos-maestros" element={
@@ -536,13 +536,28 @@ function App() {
                     <AuditoriaSistema />
                   </RoleRoute>
                 } />
+                <Route path="admin/human-review" element={
+                  <RoleRoute allowedRoles={['ADMIN', 'AUDITOR_CALIDAD']}>
+                    <HumanReviewFlowView />
+                  </RoleRoute>
+                } />
+                <Route path="admin/revision" element={
+                  <RoleRoute allowedRoles={['ADMIN', 'AUDITOR_CALIDAD']}>
+                    <HumanReviewFlowView />
+                  </RoleRoute>
+                } />
               </Route>
+
+              {/* ─── Retrocompatibilidad /v2/* -> rutas raíz oficiales /* ─── */}
+              <Route path="/v2" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/v2/*" element={<V2LegacyRedirect />} />
 
               {/* Catch-all */}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
             </NotificationProvider>
+            </UiVersionProvider>
           </ThemeProvider>
         </AuthProvider>
       </BrowserRouter>

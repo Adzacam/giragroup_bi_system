@@ -11,6 +11,7 @@
   --color-pure-white: #FFFFFF;
 
   --color-paper-white: #FFFFFF;
+  --color-toast-background: #17191C;
   --color-fog-white: #FAF9F6;
   --color-slate-gray: #777b86;
   --color-ash-gray: #979799;
@@ -49,6 +50,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --color-gira-gold: #F1B844;
   --color-gira-gold-light: #F6C866;
   --color-ink-black: #FAF9F6;
@@ -56,6 +58,7 @@
   --color-alabaster: #161920;
   --color-pure-white: #161920;
   --color-paper-white: #161920;
+  --color-toast-background: #161920;
   --color-mist-gray: #20252e;
   --color-fog-white: #0c0e12;
   --color-slate-gray: #9ca3af;
@@ -148,77 +151,81 @@ em, i, cite, .serif-heading em, .serif-display em {
   background-color: var(--color-mist-gray);
 }
 
-/* ── Sileo Toast Global Theming & Contrast Fix (Modo Claro y Oscuro) ── */
+/* ── Avisos (sileo) en dos zonas: arriba al centro y cargas abajo a la derecha ──
+   El aviso siempre es oscuro (navy en claro, tinta en oscuro) y el color del
+   estado vive solo en el borde y en el icono; el icono cambia de forma por
+   estado, asi que el color nunca es la unica señal. Sobre ambos fondos los
+   acentos superan 4,5:1 (texto) y 3:1 (borde). */
+:root {
+  --aviso-fondo: #0C1E33;
+  --aviso-texto: #FAF9F6;
+  --aviso-ok: #4ade80;
+  --aviso-error: #f87171;
+  --aviso-warn: #fbbf24;
+  --aviso-info: #60a5fa;
+  --aviso-carga: #F1B844;
+}
+
+[data-theme="dark"] {
+  --aviso-fondo: #161920;
+}
+
 [data-sileo-viewport] {
   z-index: 99999 !important;
 }
 
 [data-sileo-toast] {
+  --aviso-acento: var(--aviso-info);
   font-family: var(--font-sohne) !important;
   filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.4)) !important;
   overflow: visible !important;
 }
 
-/* Modo Claro: Fondo Ink Black refinado y borde */
+[data-sileo-toast][data-state="success"] { --aviso-acento: var(--aviso-ok); }
+[data-sileo-toast][data-state="error"] { --aviso-acento: var(--aviso-error); }
+[data-sileo-toast][data-state="warning"] { --aviso-acento: var(--aviso-warn); }
+[data-sileo-toast][data-state="info"] { --aviso-acento: var(--aviso-info); }
+[data-sileo-toast][data-state="loading"],
+[data-sileo-toast][data-state="action"] { --aviso-acento: var(--aviso-carga); }
+
+/* Fondo del aviso y borde de color por estado */
 [data-sileo-pill],
 [data-sileo-body] {
-  fill: #17191C !important;
-  stroke: rgba(255, 255, 255, 0.12) !important;
-  stroke-width: 1px !important;
+  fill: var(--aviso-fondo) !important;
+  stroke: var(--aviso-acento) !important;
+  stroke-width: 1.5px !important;
 }
 
-/* Modo Oscuro: Fondo Ink Black refinado y borde */
-[data-theme="dark"] [data-sileo-pill],
-[data-theme="dark"] [data-sileo-body] {
-  fill: #161920 !important;
-  stroke: rgba(255, 255, 255, 0.18) !important;
-  stroke-width: 1px !important;
-}
-
-/* Título de Sileo: Visible, brillante y legible en cualquier modo */
+/* Titulo 15 px, sin mayusculas */
 [data-sileo-title] {
+  text-transform: none !important;
   font-family: var(--font-sohne) !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
   font-weight: 600 !important;
-  color: #FFFFFF !important;
-  letter-spacing: 0.2px !important;
+  line-height: 1.3 !important;
+  color: var(--aviso-texto) !important;
+  letter-spacing: 0.1px !important;
 }
 
-[data-sileo-title][data-state="action"] {
-  color: #F1B844 !important;
-}
-
-[data-sileo-title][data-state="success"] {
-  color: #4ade80 !important;
-}
-
-[data-sileo-title][data-state="error"] {
-  color: #f87171 !important;
-}
-
-[data-sileo-title][data-state="warning"] {
-  color: #fbbf24 !important;
-}
-
-[data-sileo-title][data-state="info"] {
-  color: #60a5fa !important;
-}
-
-/* Badge de Icono de Sileo */
+/* Icono: circulo tenue del color del estado, trazo del mismo color */
 [data-sileo-badge] {
-  background-color: rgba(255, 255, 255, 0.12) !important;
+  width: 26px !important;
+  height: 26px !important;
+  color: var(--aviso-acento) !important;
+  background-color: color-mix(in srgb, var(--aviso-acento) 22%, transparent) !important;
 }
 
-/* Descripción de Sileo: NUNCA hereda color oscuro, SIEMPRE blanco/gris claro nítido */
+/* Descripcion 14 px, siempre clara sobre el fondo oscuro */
 [data-sileo-description] {
   font-family: var(--font-sohne) !important;
-  font-size: 12.5px !important;
-  line-height: 1.45 !important;
-  color: #E2E8F0 !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  color: var(--aviso-texto) !important;
+  opacity: 0.96 !important;
   padding: 10px 14px 14px !important;
 }
 
-/* Botón de Acción Sileo: Botón dorado institucional visible y táctil */
+/* Boton de accion: dorado institucional */
 [data-sileo-button] {
   display: inline-flex !important;
   align-items: center !important;
@@ -228,12 +235,12 @@ em, i, cite, .serif-heading em, .serif-display em {
   padding: 6px 18px !important;
   border-radius: 9999px !important;
   font-family: var(--font-sohne) !important;
-  font-size: 12px !important;
+  font-size: 13px !important;
   font-weight: 700 !important;
   letter-spacing: 0.3px !important;
   cursor: pointer !important;
   text-decoration: none !important;
-  transition: all 0.15s ease-in-out !important;
+  transition: background-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out !important;
   border: none !important;
   background-color: #D99B26 !important;
   color: #0C1E33 !important;
@@ -243,19 +250,45 @@ em, i, cite, .serif-heading em, .serif-display em {
 [data-sileo-button]:hover {
   background-color: #F1B844 !important;
   color: #0C1E33 !important;
-  transform: translateY(-1px) !important;
   box-shadow: 0 4px 14px rgba(217, 155, 38, 0.6) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sileo-button] {
+    transition: none !important;
+  }
 }
 
 /* Clases utilitarias de fallback */
 .sileo-title,
 .text-white {
-  color: #FFFFFF !important;
+  color: #FAF9F6 !important;
 }
 
 .sileo-desc,
 .text-slate-300 {
-  color: #E2E8F0 !important;
+  color: #FAF9F6 !important;
+}
+
+@keyframes v2-notif-cascade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.v2-notif-cascade-item {
+  animation: v2-notif-cascade 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v2-notif-cascade-item {
+    animation: none !important;
+  }
 }
 
 .sileo-btn {
@@ -404,6 +437,8 @@ em, i, cite, .serif-heading em, .serif-display em {
   box-shadow: var(--shadow-artifact);
   border: 1px solid var(--color-border);
   padding: 32px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .form-input {
@@ -1243,14 +1278,57 @@ em, i, cite, .serif-heading em, .serif-display em {
   }
   .notif-popover-dropdown {
     position: fixed !important;
-    top: 64px !important;
+    top: 76px !important;
     left: 12px !important;
     right: 12px !important;
     width: auto !important;
+    max-width: calc(100vw - 24px) !important;
+    padding: 0 !important;
   }
   .section-loading-banner {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .floating-navbar {
+    padding: 0 8px !important;
+  }
+  .navbar-left-group {
+    gap: 6px;
+    min-width: 0;
+    flex-shrink: 1;
+  }
+  .navbar-brand-trigger {
+    gap: 6px;
+    min-width: 0;
+  }
+  .navbar-right-group {
+    gap: 4px;
+  }
+  .navbar-settings-btn {
+    display: none !important;
+  }
+  .navbar-v2-btn {
+    padding: 0 8px !important;
+    font-size: 11px !important;
+    height: 32px !important;
+  }
+  /* A 375 px el botón "Versión 2" queda solo con el icono para evitar scroll horizontal */
+  .navbar-v2-label {
+    display: none;
+  }
+  .navbar-brand-trigger > div {
+    min-width: 0;
+  }
+  .floating-navbar {
+    max-width: 100vw;
+  }
+  .navbar-action-btn,
+  .navbar-hamburger-btn {
+    width: 32px;
+    height: 32px;
   }
 }
 
@@ -1614,4 +1692,40 @@ em, i, cite, .serif-heading em, .serif-display em {
   }
 }
 
+
+
+/* ── Botones: estados de interacción y carga ── */
+.btn-base { display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: opacity .2s, transform .1s, background-color .2s; }
+.btn-base:active:not(:disabled) { transform: scale(0.97); }
+.btn-base:disabled { opacity: .55; cursor: not-allowed; }
+.btn-base:focus-visible { outline: 2px solid var(--color-border); outline-offset: 2px; }
+.btn-spinner { animation: spin 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .btn-spinner, .animate-spin { animation: none !important; }
+}
+.btn-pill-dark:active:not(:disabled), .btn-pill-ghost:active:not(:disabled) { transform: scale(0.97); }
+
+/* ── Paginación de tablas (5 filas por defecto) ── */
+.paginacion { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--color-border); font-size: 13px; color: var(--color-slate-gray); flex-wrap: wrap; }
+.paginacion-controles { display: flex; align-items: center; gap: 10px; }
+.paginacion-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 9999px; border: 1px solid var(--color-border); background: transparent; color: var(--color-ink-black); cursor: pointer; transition: background-color .2s, transform .1s; }
+.paginacion-btn:hover:not(:disabled) { background-color: var(--color-mist-gray); }
+.paginacion-btn:active:not(:disabled) { transform: scale(0.94); }
+.paginacion-btn:disabled { opacity: .4; cursor: not-allowed; }
+[data-theme="dark"] .paginacion-btn { color: #f8fafc; border-color: #2d3442; }
+[data-theme="dark"] .paginacion-btn:hover:not(:disabled) { background-color: #20252e; }
+
+/* ── Glosario flotante (ayuda contextual) ── */
+.glosario-barra { width: 100%; display: flex; justify-content: flex-end; align-items: center; margin: 0 0 12px; }
+.glosario-abrir { padding: 6px 14px; font-size: 12.5px; }
+.glosario-fondo { position: fixed; inset: 0; z-index: 2200; background: rgba(12, 14, 18, 0.58); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.glosario-ventana { position: relative; width: min(640px, 100%); max-height: 90vh; overflow: auto; padding: 22px; border-radius: 20px; background: var(--color-paper-white); color: var(--color-ink-black); border: 1px solid var(--color-border); box-shadow: var(--shadow-subtle); }
+.glosario-ventana h3 { margin: 4px 0 6px; }
+.glosario-cerrar { position: absolute; top: 12px; right: 12px; }
+.glosario-etiqueta { font-size: 11px; font-weight: 600; letter-spacing: 1.1px; text-transform: uppercase; color: var(--color-slate-gray); }
+.glosario-intro { font-size: 13px; color: var(--color-slate-gray); margin: 0; }
+.glosario-lista { margin: 14px 0 0; display: grid; gap: 12px; }
+.glosario-lista dt { font-weight: 700; font-size: 13.5px; }
+.glosario-lista dd { margin: 2px 0 0; font-size: 13px; color: var(--color-slate-gray); line-height: 1.5; }
+[data-theme="dark"] .glosario-ventana { background: #161920; color: #faf9f6; border-color: #2d3442; }
 

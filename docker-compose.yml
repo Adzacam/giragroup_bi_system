@@ -9,7 +9,7 @@ services:
     environment:
       POSTGRES_DB: giragroup_catalog_db
       POSTGRES_USER: giragroup_user
-      POSTGRES_PASSWORD: giragroup_secret_2026
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD en el entorno privado}
     ports:
       - "127.0.0.1:5433:5432" # Puerto 5433 solo en localhost
     volumes:
@@ -27,7 +27,7 @@ services:
     environment:
       POSTGRES_DB: giragroup_db
       POSTGRES_USER: giragroup_user
-      POSTGRES_PASSWORD: giragroup_secret_2026
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD en el entorno privado}
     ports:
       - "127.0.0.1:5434:5432"
     volumes:
@@ -73,11 +73,22 @@ services:
     env_file: .env
     environment:
       STANDALONE_MONOLITH: "false"
+      BETO_MODELO_VERSION: ${BETO_MODELO_VERSION:-beto-v2}
+      BETO_CASCADA_FINAL: ${BETO_CASCADA_FINAL:-true}
+      BETO_RESCATE_ACADEMICO: ${BETO_RESCATE_ACADEMICO:-false}
+      BETO_ACUERDO_QC: ${BETO_ACUERDO_QC:-true}
+      BETO_SUGERENCIA_HITL: ${BETO_SUGERENCIA_HITL:-true}
+      BETO_VENTANA: ${BETO_VENTANA:-false}
+      BETO_CACHE_PERSISTENTE: ${BETO_CACHE_PERSISTENTE:-true}
+      # F15-6: mínimo de ejemplos nuevos para habilitar Entrenar. PIPELINE_TOKEN_INTERNO llega solo por env_file (.env).
+      BETO_REENTRENAR_MINIMO: ${BETO_REENTRENAR_MINIMO:-50}
     # RNF-03: varios workers para atender concurrencia (un solo proceso con --reload saturaba con 50 usuarios).
     # API_RELOAD=1 vuelve al modo desarrollo con recarga automática.
     command: >
       sh -c 'if [ "$${API_RELOAD:-0}" = "1" ];
              then exec uvicorn main:app --host 0.0.0.0 --port 8000 --reload;
+             elif [ "$${API_MAX_REQUESTS:-0}" -gt 0 ];
+             then exec uvicorn main:app --host 0.0.0.0 --port 8000 --workers $${API_WORKERS:-4} --limit-max-requests $${API_MAX_REQUESTS};
              else exec uvicorn main:app --host 0.0.0.0 --port 8000 --workers $${API_WORKERS:-4}; fi'
     depends_on:
       db:
@@ -85,12 +96,17 @@ services:
       catalog_db:
         condition: service_healthy
     volumes:
-      - ./backend:/app
-      - ./pipeline:/app/pipeline
+      - ./monolito/backend:/app
+      - ./monolito/pipeline:/app/pipeline
       - ./tests:/app/tests
       - ./uploads:/app/uploads
-      # Catálogo guía (seed_catalogos.sql) que lee pipeline/normalization/catalog_repository.py
+      # Catálogo guía (seed_catalogos.sql) que lee monolito/pipeline/normalization/catalog_repository.py
       - ./db:/app/db:ro
+      # Catálogo M5 de encabezados y extracción (config/mapeo_fuentes.yaml)
+      - ./config:/app/config:ro
+      # F15-6: el conteo de ejemplos nuevos usa el conversor (scripts/) y las referencias gold/dev (data/); solo lectura
+      - ./scripts:/scripts:ro
+      - ./data:/data:ro
 
   # 5. Microservicio Auth & IAM (Puerto 8001 aislado en red interna Docker)
   auth-service:
@@ -106,8 +122,8 @@ services:
       db:
         condition: service_healthy
     volumes:
-      - ./services/auth-service:/app
-      - ./shared:/app/shared
+      - ./microservicios/auth-service:/app
+      - ./microservicios/shared:/app/shared
 
   # 6. Microservicio Notifications & WebSockets (Puerto 8002 aislado en red interna Docker)
   notifications-service:
@@ -123,8 +139,8 @@ services:
       db:
         condition: service_healthy
     volumes:
-      - ./services/notifications-service:/app
-      - ./shared:/app/shared
+      - ./microservicios/notifications-service:/app
+      - ./microservicios/shared:/app/shared
 
   # 7. Microservicio Audit & Observability (Puerto 8004 aislado en red interna Docker)
   audit-service:
@@ -140,8 +156,8 @@ services:
       db:
         condition: service_healthy
     volumes:
-      - ./services/audit-service:/app
-      - ./shared:/app/shared
+      - ./microservicios/audit-service:/app
+      - ./microservicios/shared:/app/shared
 
   # 8. Pipeline BETO NER Motor de Inferencia
   pipeline:
@@ -154,21 +170,34 @@ services:
     environment:
       # Hilos de PyTorch: sin límite usa los 24 núcleos del host y cada forward tarda ~1 s
       TORCH_NUM_THREADS: ${TORCH_NUM_THREADS:-4}
+      # Procesos del servidor (cada uno carga el modelo, ~0,6 GiB): medido 1 proceso 20,8 líneas/s, 2 procesos 31,8, 3 procesos no mejora
+      BETO_WORKERS: ${BETO_WORKERS:-2}
+      # Cuantización dinámica INT8 en CPU (RNF-03): ~1.7x más rápido manteniendo F1 >= 0.85 (RNF-04)
+      BETO_INT8: ${BETO_INT8:-1}
+      # F15-3: reentrenamiento en segundo plano (subproceso aparte, nice +10). PIPELINE_TOKEN_INTERNO llega solo por env_file (.env).
+      BETO_ENTRENAR_HILOS: ${BETO_ENTRENAR_HILOS:-1}
+      BETO_REENTRENAR_MINIMO: ${BETO_REENTRENAR_MINIMO:-50}
+      # Cache persistente de Hugging Face (en ./output, fuera de git): el trabajo corre con HF_HUB_OFFLINE=1.
+      # Se llena una sola vez con scripts/f15_descargar_modelo_base.py.
+      HF_HOME: /app/output/hf_cache
     depends_on:
       db:
         condition: service_healthy
       catalog_db:
         condition: service_healthy
     volumes:
-      - ./pipeline:/app/pipeline
-      - ./backend:/app/backend
+      - ./monolito/pipeline:/app/pipeline
+      - ./monolito/backend:/app/backend
       - ./tests:/app/tests
       - ./uploads:/app/uploads
       - ./db:/app/db
       - ./output:/app/output
+      # F15-3: el trabajo necesita el corpus (train/dev/test_gold_real) y los scripts de entrenamiento
+      - ./scripts:/app/scripts:ro
+      - ./data:/app/data:ro
     expose:
       - "8006"
-    command: python -m pipeline.semantic.inference_server --host 0.0.0.0 --port 8006
+    command: sh -c "uvicorn pipeline.semantic.inference_server:app --host 0.0.0.0 --port 8006 --workers ${BETO_WORKERS:-2}"
 
   # 11. Frontend Web SPA React 18 + Vite
   web:
