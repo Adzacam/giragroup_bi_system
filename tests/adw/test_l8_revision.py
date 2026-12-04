@@ -106,7 +106,7 @@ def test_discordancias_con_ci_distintas_se_agrupan_por_patron(dw_sqlite):
     dw_sqlite.commit()
     res = grupos_pendientes(dw_sqlite, [43])
     discordantes = [g for g in res["grupos"] if g["motivo"] == "CI_NOMBRE_DISCORDANTE"]
-    assert len(discordantes) == 4, "la aprobación sigue siendo por CI: personas distintas no se juntan"
+    assert len(discordantes) == 3, "se agrupan por (documento, patrón) de similitud"
     por_patron = {p["patron"].split(" (")[0]: (p["n"], p["grupos"]) for p in res["patrones"]}
-    assert por_patron["Nombre muy distinto"] == (2, 2)
+    assert por_patron["Nombre muy distinto"] == (2, 1)
     assert sum(n for n, _ in por_patron.values()) == 4

@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId, useMemo } from 'react';
 import {
-  FileSpreadsheet, FileText, Download, Shield, ShieldAlert,
-  Clock, CheckCircle2, AlertTriangle, Filter, RefreshCw,
-  Building2, Layers, UserCheck, Sparkles, Database
+  FileSpreadsheet, FileText, Download, Shield,
+  Clock, CheckCircle2, AlertTriangle, RefreshCw,
+  Building2, Layers
 } from 'lucide-react';
+import { TablaDensa } from '../../components/tablero';
+import './CentroReportes.css';
 import { sileoToast } from '../../services/sileoToast';
 import { useAuth } from '../../context/AuthContext';
 import { reportesApi } from '../../api/reportesApi';
@@ -13,27 +15,27 @@ import { useParentChildTransitionV2 } from '../../v2/transitions/useParentChildT
 const TIPOS_REPORTE = [
   {
     id: 'kpis',
-    titulo: 'Cuadro de Mando Integral (CMI)',
+    titulo: 'Cuadro de mando integral',
     subtitulo: 'Indicadores estratégicos de las 4 perspectivas según tu rol',
     icono: Layers,
-    color: 'var(--color-gira-navy)',
-    badge: 'ESTRATÉGICO',
+    color: 'var(--v2-cat-1)',
+    badge: 'Estratégico',
   },
   {
     id: 'alertas',
-    titulo: 'Alertas Tempranas',
+    titulo: 'Alertas tempranas',
     subtitulo: 'Casos estudiantiles con umbrales críticos de notas y asistencia',
     icono: AlertTriangle,
-    color: 'var(--color-gira-gold)',
-    badge: 'OPERATIVO',
+    color: 'var(--v2-cat-2)',
+    badge: 'Operativo',
   },
   {
     id: 'cierre',
-    titulo: 'Cierre de Gestión y Rendimiento',
+    titulo: 'Cierre de gestión y rendimiento',
     subtitulo: 'Matrícula consolidada, recaudación y ticket promedio por programa',
     icono: Building2,
-    color: 'var(--color-alert-green)',
-    badge: 'CONSOLIDADO',
+    color: 'var(--v2-cat-3)',
+    badge: 'Consolidado',
   },
 ];
 
@@ -43,14 +45,14 @@ const FORMATOS = [
     nombre: 'Microsoft Excel (.xlsx)',
     descripcion: 'Libro de cálculo estructurado con estilos y cabeceras oficiales',
     icono: FileSpreadsheet,
-    color: 'var(--color-alert-green)',
+    color: 'var(--v2-cat-3)',
   },
   {
     id: 'pdf',
     nombre: 'Documento PDF (.pdf)',
     descripcion: 'Reporte ejecutivo formal para impresión y presentación directiva',
     icono: FileText,
-    color: 'var(--color-alert-red)',
+    color: 'var(--v2-cat-4)',
   },
 ];
 
@@ -61,15 +63,20 @@ const GESTIONES = ['Todas', ...Array.from(
   (_, i) => String(new Date().getFullYear() - i)
 )];
 
-import usePaginacion from '../../hooks/usePaginacion';
-import Paginacion from '../../components/shared/Paginacion';
+const NOMBRE_TIPO = {
+  kpis: 'Cuadro de mando integral',
+  alertas: 'Alertas tempranas',
+  cierre: 'Cierre de gestión y rendimiento',
+};
+const COLOR_TIPO = { kpis: 'var(--v2-cat-1)', alertas: 'var(--v2-cat-2)', cierre: 'var(--v2-cat-3)' };
+const COLOR_FORMATO = { xlsx: 'var(--v2-cat-3)', pdf: 'var(--v2-cat-4)' };
 
 const ROL_LEGIBLE = {
   ADMIN: 'Administrador',
-  DIRECTOR_ACADEMICO: 'Director Académico',
-  ANALISTA_FINANCIERO: 'Analista Financiero',
-  ANALISTA_MARKETING: 'Analista de Marketing',
-  AUDITOR_CALIDAD: 'Auditor de Calidad',
+  DIRECTOR_ACADEMICO: 'Director académico',
+  ANALISTA_FINANCIERO: 'Analista financiero',
+  ANALISTA_MARKETING: 'Analista de marketing',
+  AUDITOR_CALIDAD: 'Auditor de calidad',
 };
 
 export default function CentroReportes() {
@@ -82,14 +89,14 @@ export default function CentroReportes() {
   const [loadingExport, setLoadingExport] = useState(false);
   const [loadingHistorial, setLoadingHistorial] = useState(false);
   const [historial, setHistorial] = useState([]);
-  const pagHist = usePaginacion(historial);
+  const uid = useId();
   const [programas, setProgramas] = useState(['Todos']);
 
   // Programas del Catálogo Maestro institucional (sin lista local de relleno)
   useEffect(() => {
     catalogApi.getInstitutionalSummary().then((res) => {
       const nombres = (res?.programas || []).map((p) => p.nombre).filter(Boolean);
-      setProgramas(['Todos', ...nombres]);
+      setProgramas(['Todos', ...Array.from(new Set(nombres))]);
     });
   }, []);
 
@@ -117,8 +124,8 @@ export default function CentroReportes() {
     try {
       setLoadingExport(true);
       sileoToast.info({
-        title: 'Generando Reporte',
-        description: `Compilando reporte de ${tipoSeleccionado.toUpperCase()} en formato ${formatoSeleccionado.toUpperCase()}...`,
+        title: 'Generando reporte',
+        description: `Preparando «${NOMBRE_TIPO[tipoSeleccionado] || tipoSeleccionado}» en formato ${formatoSeleccionado}…`,
       });
 
       const res = await reportesApi.exportarReporte({
@@ -129,7 +136,7 @@ export default function CentroReportes() {
       });
 
       sileoToast.success({
-        title: 'Descarga Completada',
+        title: 'Descarga completada',
         description: `Se descargó exitosamente: ${res.filename}`,
       });
 
@@ -138,7 +145,7 @@ export default function CentroReportes() {
     } catch (err) {
       console.error('Error al exportar reporte:', err);
       sileoToast.error({
-        title: 'Error de Exportación',
+        title: 'No se pudo exportar',
         description: err.response?.data?.detail || 'No se pudo generar el reporte solicitado.',
       });
     } finally {
@@ -151,39 +158,52 @@ export default function CentroReportes() {
     switch (role) {
       case 'DIRECTOR_ACADEMICO':
         return {
-          titulo: 'Alcance Académico & Pedagógico',
+          titulo: 'Alcance académico y pedagógico',
           descripcion: 'Tiene acceso a notas, promedios, alertas de riesgo y matrícula. Por seguridad, los montos financieros se exportan ocultos como [RESTRINGIDO].',
-          badgeColor: '#2563EB',
+          badgeColor: 'var(--v2-cat-6)',
         };
       case 'ANALISTA_FINANCIERO':
         return {
-          titulo: 'Alcance Financiero & Cartera',
-          descripcion: 'Tiene acceso irrestricto a cobranzas, recaudaciones, mora de cartera y tickets promedio en Bolivianos (Bs). Los datos no financieros se limitan a agregaciones de soporte.',
-          badgeColor: '#059669',
+          titulo: 'Alcance financiero y de cartera',
+          descripcion: 'Tiene acceso irrestricto a cobranzas, recaudaciones, mora de cartera y tickets promedio en bolivianos (Bs). Los datos no financieros se limitan a agregaciones de soporte.',
+          badgeColor: 'var(--v2-cat-3)',
         };
       case 'AUDITOR_CALIDAD':
         return {
-          titulo: 'Alcance de Calidad DataOps & Auditoría',
+          titulo: 'Alcance de calidad de datos y auditoría',
           descripcion: 'Tiene acceso a las métricas del procesamiento de datos, la confianza de la lectura automática, los registros enviados a revisión humana y la auditoría.',
-          badgeColor: '#D97706',
+          badgeColor: 'var(--v2-cat-4)',
         };
       case 'ANALISTA_MARKETING':
         return {
-          titulo: 'Alcance de Demanda & Mercado',
+          titulo: 'Alcance de demanda y mercado',
           descripcion: 'Tiene acceso a tasas de conversión, cohortes de captación, retención neta y demanda curricular por programa.',
-          badgeColor: '#7C3AED',
+          badgeColor: 'var(--v2-cat-5)',
         };
       case 'ADMIN':
       default:
         return {
-          titulo: 'Alcance Administrativo Global',
+          titulo: 'Alcance administrativo global',
           descripcion: 'Tiene acceso irrestricto a todas las perspectivas del CMI, alertas institucionales y cifras financieras completas sin censura.',
-          badgeColor: '#D99B26',
+          badgeColor: 'var(--v2-cat-2)',
         };
     }
   };
 
   const polpInfo = getDescripcionPoLP();
+
+  const columnasHistorial = useMemo(() => [
+    { id: 'fecha', titulo: 'Fecha y hora', valor: (f) => (f.fecha ? new Date(f.fecha).toLocaleString() : 'Sin fecha') },
+    { id: 'tipo', titulo: 'Reporte', valor: (f) => NOMBRE_TIPO[f.tipo] || f.tipo },
+    {
+      id: 'formato', titulo: 'Formato', valor: (f) => f.formato,
+      render: (f) => (
+        <span className="rep-pildora" style={{ '--rep-acento': COLOR_FORMATO[f.formato] || 'var(--v2-cat-6)' }}>
+          {f.formato}
+        </span>
+      ),
+    },
+  ], []);
 
   return (
     <div className="fade-in" style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto' }}>
@@ -192,39 +212,18 @@ export default function CentroReportes() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  fontFamily: 'var(--font-mono)',
-                  padding: '4px 10px',
-                  borderRadius: '9999px',
-                  backgroundColor: 'rgba(217, 155, 38, 0.15)',
-                  color: 'var(--color-gira-gold)',
-                  letterSpacing: '0.05em',
-                }}
-              >
-                GOBERNANZA Y EXPORTACIÓN
+              <span className="rep-pildora" style={{ '--rep-acento': 'var(--v2-cat-2)' }}>
+                Gobernanza y exportación
               </span>
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  fontFamily: 'var(--font-mono)',
-                  padding: '4px 10px',
-                  borderRadius: '9999px',
-                  backgroundColor: 'rgba(37, 99, 235, 0.12)',
-                  color: '#2563EB',
-                }}
-              >
+              <span className="rep-pildora" style={{ '--rep-acento': 'var(--v2-cat-6)' }}>
                 Rol: {ROL_LEGIBLE[role] || 'Invitado'}
               </span>
             </div>
-            <h1 style={{ fontSize: '24px', fontWeight: 700, color: 'var(--color-ink-black)', margin: '8px 0 4px 0' }}>
-              Centro de Reportes y Exportación Institucional
+            <h1 style={{ fontSize: '24px', fontWeight: 700, color: 'var(--v2-tab-text)', margin: '8px 0 4px 0' }}>
+              Centro de reportes y exportación institucional
             </h1>
-            <p style={{ fontSize: '14px', color: 'var(--color-slate-gray)', margin: 0 }}>
-              Generación y descarga de informes ejecutivos oficiales en XLSX y PDF con trazabilidad y auditoría estricta.
+            <p style={{ fontSize: '14px', color: 'var(--v2-tab-text-muted)', margin: 0 }}>
+              Generación y descarga de informes ejecutivos oficiales en XLSX y PDF con trazabilidad y auditoría.
             </p>
           </div>
 
@@ -244,7 +243,7 @@ export default function CentroReportes() {
             }}
           >
             <RefreshCw size={15} className={loadingHistorial ? 'animate-spin' : ''} />
-            <span>{loadingHistorial ? 'Actualizando historial...' : 'Actualizar Historial'}</span>
+            <span>{loadingHistorial ? 'Actualizando historial…' : 'Actualizar historial'}</span>
           </button>
         </div>
       </div>
@@ -267,7 +266,7 @@ export default function CentroReportes() {
           style={{
             padding: '10px',
             borderRadius: '10px',
-            backgroundColor: `${polpInfo.badgeColor}18`,
+            backgroundColor: `color-mix(in srgb, ${polpInfo.badgeColor} 14%, var(--v2-tab-surface))`,
             color: polpInfo.badgeColor,
             flexShrink: 0,
           }}
@@ -276,23 +275,17 @@ export default function CentroReportes() {
         </div>
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-            <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--color-ink-black)' }}>
+            <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--v2-tab-text)' }}>
               {polpInfo.titulo}
             </span>
             <span
-              style={{
-                fontSize: '10.5px',
-                fontWeight: 700,
-                padding: '2px 8px',
-                borderRadius: '6px',
-                backgroundColor: `${polpInfo.badgeColor}20`,
-                color: polpInfo.badgeColor,
-              }}
+              className="rep-pildora"
+              style={{ '--rep-acento': polpInfo.badgeColor, fontSize: '11.5px', padding: '2px 8px' }}
             >
-              ACCESO POR ROL
+              Acceso por rol
             </span>
           </div>
-          <p style={{ fontSize: '13px', color: 'var(--color-slate-gray)', margin: 0, lineHeight: 1.5 }}>
+          <p style={{ fontSize: '13px', color: 'var(--v2-tab-text-muted)', margin: 0, lineHeight: 1.5 }}>
             {polpInfo.descripcion} Cada exportación queda registrada en la bitácora de auditoría.
           </p>
         </div>
@@ -317,72 +310,31 @@ export default function CentroReportes() {
             boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
           }}
         >
-          <h2 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--color-ink-black)', marginTop: 0, marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span>1. Seleccionar Tipo de Reporte</span>
-          </h2>
-          <div className="v2-pill-segment" style={{ display: 'flex', flexDirection: 'column', gap: '10px', borderRadius: '24px', padding: '8px', background: 'transparent', border: 'none' }}>
+          <fieldset className="rep-opciones">
+            <legend style={{ fontSize: '15px', fontWeight: 700, color: 'var(--v2-tab-text)' }}>1. Tipo de reporte</legend>
             {TIPOS_REPORTE.map((tipo) => {
               const Icon = tipo.icono;
-              const isSelected = tipoSeleccionado === tipo.id;
               return (
-                <div
-                  key={tipo.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-pressed={isSelected}
-                  className={`v2-pill-segment-btn ${isSelected ? 'is-active' : ''}`}
-                  onClick={(e) => triggerParentChild(e.currentTarget, () => setTipoSeleccionado(tipo.id))}
-                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), triggerParentChild(e.currentTarget, () => setTipoSeleccionado(tipo.id)))}
-                  style={{
-                    padding: '14px',
-                    borderRadius: '18px',
-                    border: `2px solid ${isSelected ? tipo.color : 'var(--color-border)'}`,
-                    backgroundColor: isSelected ? 'var(--dataops-surface-tint)' : 'transparent',
-                    cursor: 'pointer',
-                    transition: 'all 0.18s ease',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    width: '100%',
-                  }}
-                >
-                  <div
-                    style={{
-                      padding: '8px',
-                      borderRadius: '8px',
-                      backgroundColor: 'var(--color-mist-gray)',
-                      color: tipo.color,
-                      flexShrink: 0,
-                    }}
-                  >
-                    <Icon size={20} />
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--color-ink-black)' }}>
-                        {tipo.titulo}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: '10px',
-                          fontWeight: 700,
-                          padding: '2px 6px',
-                          borderRadius: '4px',
-                          backgroundColor: `${tipo.color}15`,
-                          color: tipo.color,
-                        }}
-                      >
-                        {tipo.badge}
-                      </span>
-                    </div>
-                    <p style={{ fontSize: '12px', color: 'var(--color-slate-gray)', margin: '3px 0 0 0' }}>
-                      {tipo.subtitulo}
-                    </p>
-                  </div>
-                </div>
+                <label key={tipo.id} className="rep-opcion" style={{ '--rep-acento': tipo.color }}>
+                  <input
+                    type="radio"
+                    name={`${uid}-tipo`}
+                    value={tipo.id}
+                    checked={tipoSeleccionado === tipo.id}
+                    onChange={(e) => triggerParentChild(e.currentTarget.closest('label'), () => setTipoSeleccionado(tipo.id))}
+                  />
+                  <span className="rep-opcion__marca"><Icon size={20} aria-hidden="true" /></span>
+                  <span style={{ flex: 1 }}>
+                    <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                      <span className="rep-opcion__titulo">{tipo.titulo}</span>
+                      <span className="rep-opcion__sello">{tipo.badge}</span>
+                    </span>
+                    <span className="rep-opcion__sub" style={{ display: 'block' }}>{tipo.subtitulo}</span>
+                  </span>
+                </label>
               );
             })}
-          </div>
+          </fieldset>
         </div>
 
         {/* Selector de Formato & Filtros */}
@@ -400,87 +352,52 @@ export default function CentroReportes() {
           }}
         >
           <div>
-            <h2 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--color-ink-black)', marginTop: 0, marginBottom: '14px' }}>
-              2. Formato de Salida
-            </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
+            <fieldset className="rep-opciones rep-opciones--dos" style={{ marginBottom: 20 }}>
+              <legend style={{ fontSize: '15px', fontWeight: 700, color: 'var(--v2-tab-text)', gridColumn: '1 / -1' }}>2. Formato de salida</legend>
               {FORMATOS.map((fmt) => {
                 const Icon = fmt.icono;
-                const isSelected = formatoSeleccionado === fmt.id;
                 return (
-                  <div
-                    key={fmt.id}
-                    onClick={() => setFormatoSeleccionado(fmt.id)}
-                    style={{
-                      padding: '14px',
-                      borderRadius: '10px',
-                      border: `2px solid ${isSelected ? fmt.color : 'var(--color-border)'}`,
-                      backgroundColor: isSelected ? `${fmt.color}08` : 'transparent',
-                      cursor: 'pointer',
-                      transition: 'all 0.18s ease',
-                      textAlign: 'center',
-                    }}
-                  >
-                    <Icon size={24} style={{ color: fmt.color, margin: '0 auto 8px auto' }} />
-                    <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-ink-black)' }}>
-                      {fmt.nombre}
-                    </div>
-                  </div>
+                  <label key={fmt.id} className="rep-opcion rep-opcion--centrada" style={{ '--rep-acento': fmt.color }}>
+                    <input
+                      type="radio"
+                      name={`${uid}-formato`}
+                      value={fmt.id}
+                      checked={formatoSeleccionado === fmt.id}
+                      onChange={() => setFormatoSeleccionado(fmt.id)}
+                    />
+                    <Icon size={24} style={{ color: fmt.color }} aria-hidden="true" />
+                    <span className="rep-opcion__titulo">{fmt.nombre}</span>
+                  </label>
                 );
               })}
-            </div>
+            </fieldset>
 
-            <h2 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--color-ink-black)', marginBottom: '14px' }}>
-              3. Filtros Opcionales
+            <h2 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--v2-tab-text)', marginBottom: '14px' }}>
+              3. Filtros opcionales
             </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
-              <div>
-                <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-slate-gray)', display: 'block', marginBottom: '6px' }}>
-                  Gestión / Periodo
-                </label>
-                <select
-                  value={gestion}
-                  onChange={(e) => setGestion(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '8px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--color-border)',
-                    backgroundColor: 'var(--color-bg-base)',
-                    color: 'var(--color-ink-black)',
-                    fontSize: '13px',
-                  }}
-                >
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '20px' }}>
+              <div className="rep-campo">
+                <label htmlFor={`${uid}-gestion`}>Gestión o periodo</label>
+                <select id={`${uid}-gestion`} value={gestion} onChange={(e) => setGestion(e.target.value)}>
                   {GESTIONES.map((g) => (
                     <option key={g} value={g}>{g}</option>
                   ))}
                 </select>
               </div>
 
-              <div>
-                <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-slate-gray)', display: 'block', marginBottom: '6px' }}>
-                  Programa Académico
-                </label>
+              <div className="rep-campo">
+                <label htmlFor={`${uid}-programa`}>Programa académico</label>
                 <input
+                  id={`${uid}-programa`}
                   type="text"
-                  list="programas-reportes"
+                  list={`${uid}-programas`}
                   value={programa === 'Todos' ? '' : programa}
                   onChange={(e) => setPrograma(e.target.value.trim() === '' ? 'Todos' : e.target.value)}
-                  placeholder="Todos los programas · escribe para buscar"
-                  aria-label="Programa académico"
-                  style={{
-                    width: '100%',
-                    padding: '8px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--color-border)',
-                    backgroundColor: 'var(--color-bg-base)',
-                    color: 'var(--color-ink-black)',
-                    fontSize: '13px',
-                  }}
+                  placeholder="Todos · escribe para buscar"
                 />
-                <datalist id="programas-reportes">
-                  {programas.filter((p) => p !== 'Todos').map((p) => (
-                    <option key={p} value={p} />
+                <datalist id={`${uid}-programas`}>
+                  {programas.filter((p) => p !== 'Todos').map((p, i) => (
+                    <option key={`${p}-${i}`} value={p} />
                   ))}
                 </datalist>
               </div>
@@ -488,36 +405,19 @@ export default function CentroReportes() {
           </div>
 
           {/* Botón Primario de Descarga */}
-          <button
-            onClick={handleDescargar}
-            disabled={loadingExport}
-            style={{
-              width: '100%',
-              padding: '12px 18px',
-              borderRadius: '10px',
-              backgroundColor: 'var(--color-gira-gold)',
-              color: '#000000',
-              fontWeight: 700,
-              fontSize: '14px',
-              border: 'none',
-              cursor: loadingExport ? 'wait' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '10px',
-              boxShadow: '0 4px 12px rgba(217, 155, 38, 0.25)',
-              transition: 'all 0.2s ease',
-              opacity: loadingExport ? 0.75 : 1,
-            }}
-          >
-            <Download size={18} className={loadingExport ? 'animate-bounce' : ''} />
-            {loadingExport ? 'Generando Reporte Oficial...' : `Descargar Reporte (${formatoSeleccionado.toUpperCase()})`}
+          <p className="rep-alcance" aria-live="polite">
+            Se descargará: <strong>{NOMBRE_TIPO[tipoSeleccionado]}</strong> · {formatoSeleccionado} · {gestion === 'Todas' ? 'todas las gestiones' : `gestión ${gestion}`} · {programa === 'Todos' ? 'todos los programas' : programa}
+          </p>
+          <button type="button" className="rep-descargar" onClick={handleDescargar} disabled={loadingExport} aria-busy={loadingExport}>
+            <Download size={18} className={loadingExport ? 'animate-bounce' : ''} aria-hidden="true" />
+            {loadingExport ? 'Generando reporte…' : `Descargar reporte (${formatoSeleccionado})`}
           </button>
         </div>
       </div>
 
       {/* ─── Tabla de Historial y Auditoría de Exportaciones (HU-12) ─── */}
       <div
+        className="rep-bitacora"
         style={{
           backgroundColor: 'var(--color-card-bg)',
           border: '1px solid var(--color-border)',
@@ -528,11 +428,11 @@ export default function CentroReportes() {
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
           <div>
-            <h2 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--color-ink-black)', margin: 0 }}>
-              Bitácora de Auditoría de Exportaciones Recientes
+            <h2 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--v2-tab-text)', margin: 0 }}>
+              Bitácora de exportaciones recientes
             </h2>
-            <p style={{ fontSize: '12.5px', color: 'var(--color-slate-gray)', margin: '4px 0 0 0' }}>
-              Registro de cada exportación: quién la generó, cuándo y con qué alcance, según el rol de cada usuario.
+            <p style={{ fontSize: '12.5px', color: 'var(--v2-tab-text-muted)', margin: '4px 0 0 0' }}>
+              Cada exportación: quién la generó, cuándo y con qué alcance. Abre la fila para ver usuario, rol, filas y latencia.
             </p>
           </div>
           <span
@@ -540,10 +440,10 @@ export default function CentroReportes() {
               fontSize: '12px',
               fontFamily: 'var(--font-mono)',
               fontWeight: 600,
-              color: 'var(--color-slate-gray)',
+              color: 'var(--v2-tab-text-muted)',
             }}
           >
-            {historial.length} eventos registrados
+            {historial.length} {historial.length === 1 ? 'evento registrado' : 'eventos registrados'}
           </span>
         </div>
 
@@ -552,7 +452,7 @@ export default function CentroReportes() {
             style={{
               textAlign: 'center',
               padding: '40px 20px',
-              color: 'var(--color-slate-gray)',
+              color: 'var(--v2-tab-text-muted)',
               fontSize: '13px',
             }}
           >
@@ -563,102 +463,23 @@ export default function CentroReportes() {
             </div>
           </div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-              <thead>
-                <tr style={{ borderBottom: '2px solid var(--color-border)', textAlign: 'left' }}>
-                  <th style={{ padding: '10px 12px', color: 'var(--color-slate-gray)', fontWeight: 600 }}>Fecha / Hora</th>
-                  <th style={{ padding: '10px 12px', color: 'var(--color-slate-gray)', fontWeight: 600 }}>Tipo</th>
-                  <th style={{ padding: '10px 12px', color: 'var(--color-slate-gray)', fontWeight: 600 }}>Formato</th>
-                  <th style={{ padding: '10px 12px', color: 'var(--color-slate-gray)', fontWeight: 600 }}>Usuario (Rol)</th>
-                  <th style={{ padding: '10px 12px', color: 'var(--color-slate-gray)', fontWeight: 600 }}>Filas</th>
-                  <th style={{ padding: '10px 12px', color: 'var(--color-slate-gray)', fontWeight: 600 }}>Latencia</th>
-                  <th style={{ padding: '10px 12px', color: 'var(--color-slate-gray)', fontWeight: 600 }}>Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pagHist.visibles.map((item, idx) => (
-                  <tr
-                    key={item.id || idx}
-                    style={{
-                      borderBottom: '1px solid var(--color-border)',
-                      backgroundColor: idx % 2 === 0 ? 'transparent' : 'rgba(0,0,0,0.015)',
-                    }}
-                  >
-                    <td style={{ padding: '10px 12px', fontFamily: 'var(--font-mono)', fontSize: '12px' }}>
-                      {item.fecha ? new Date(item.fecha).toLocaleString() : 'N/A'}
-                    </td>
-                    <td style={{ padding: '10px 12px' }}>
-                      <span
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          padding: '3px 8px',
-                          borderRadius: '6px',
-                          backgroundColor:
-                            item.tipo === 'kpis'
-                              ? 'rgba(37, 99, 235, 0.12)'
-                              : item.tipo === 'alertas'
-                              ? 'rgba(217, 119, 6, 0.12)'
-                              : 'rgba(5, 150, 105, 0.12)',
-                          color:
-                            item.tipo === 'kpis'
-                              ? '#2563EB'
-                              : item.tipo === 'alertas'
-                              ? '#D97706'
-                              : '#059669',
-                        }}
-                      >
-                        {item.tipo?.toUpperCase()}
-                      </span>
-                    </td>
-                    <td style={{ padding: '10px 12px' }}>
-                      <span
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          padding: '3px 8px',
-                          borderRadius: '6px',
-                          backgroundColor:
-                            item.formato === 'xlsx'
-                              ? 'rgba(22, 163, 74, 0.12)'
-                              : 'rgba(220, 38, 38, 0.12)',
-                          color: item.formato === 'xlsx' ? '#16A34A' : '#DC2626',
-                        }}
-                      >
-                        {item.formato?.toUpperCase()}
-                      </span>
-                    </td>
-                    <td style={{ padding: '10px 12px', color: 'var(--color-ink-black)', fontWeight: 500 }}>
-                      {item.usuario} <span style={{ fontSize: '11px', color: 'var(--color-slate-gray)' }}>({item.rol})</span>
-                    </td>
-                    <td style={{ padding: '10px 12px', fontFamily: 'var(--font-mono)' }}>
-                      {item.filas}
-                    </td>
-                    <td style={{ padding: '10px 12px', fontFamily: 'var(--font-mono)', fontSize: '12px' }}>
-                      {item.tiempo_ms} ms
-                    </td>
-                    <td style={{ padding: '10px 12px' }}>
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          fontSize: '11.5px',
-                          fontWeight: 600,
-                          color: '#16A34A',
-                        }}
-                      >
-                        <CheckCircle2 size={13} />
-                        EXITOSO
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <Paginacion {...pagHist} onChange={pagHist.setPagina} />
-          </div>
+          <TablaDensa
+            nombre="bitácora de exportaciones"
+            columnas={columnasHistorial}
+            filas={historial}
+            idFila={(f, i) => f.id ?? i}
+            tamPagina={10}
+            nombreArchivo="bitacora-exportaciones"
+            expandible={(f) => (
+              <dl className="rep-detalle">
+                <div><dt>Usuario</dt><dd>{f.usuario}</dd></div>
+                <div><dt>Rol</dt><dd>{ROL_LEGIBLE[f.rol] || f.rol}</dd></div>
+                <div><dt>Filas exportadas</dt><dd>{f.filas}</dd></div>
+                <div><dt>Latencia</dt><dd>{f.tiempo_ms} ms</dd></div>
+                <div><dt>Estado</dt><dd style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><CheckCircle2 size={13} color="var(--v2-tab-ok)" aria-hidden="true" /> Exitoso</dd></div>
+              </dl>
+            )}
+          />
         )}
       </div>
     </div>

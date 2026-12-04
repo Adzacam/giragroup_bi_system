@@ -51,6 +51,13 @@ import TextoPreparadoTab from '../components/TextoPreparadoTab';
 
 const SRC = path.resolve(__dirname, '../../..');
 const leer = (rel) => fs.readFileSync(path.join(SRC, rel), 'utf-8');
+
+// V1.1-E4: la vista de alertas se partió en alertas/*.jsx; las comprobaciones leen el conjunto completo de sus archivos.
+const leerVistaAlertas = () => {
+  const dir = path.join(SRC, 'modules/academic/alertas');
+  const partes = fs.readdirSync(dir).filter((f) => f.endsWith('.jsx')).sort().map((f) => leer(`modules/academic/alertas/${f}`));
+  return [leer('modules/academic/RendimientoAlertas.jsx'), ...partes].join(String.fromCharCode(10));
+};
 const html = (nodo) => renderToStaticMarkup(nodo);
 const fila = (record) => html(<table><tbody><RegistroBetoRow record={record} /></tbody></table>);
 
@@ -164,7 +171,7 @@ describe('F14-R1 CasoDetallePanel: permiso y estados', () => {
 
 describe('F14-R1 pantallas: lectura del código', () => {
   it('Alertas: el botón Revelar CI que solo alternaba la máscara ya no existe y la CI usa el endpoint auditado', () => {
-    const src = leer('modules/academic/RendimientoAlertas.jsx');
+    const src = leerVistaAlertas();
     expect(src).not.toContain('setRevealCi');
     expect(src).not.toContain('revealCi');
     expect(src).not.toContain('Revelar CI');

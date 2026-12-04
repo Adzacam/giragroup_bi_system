@@ -1,14 +1,11 @@
-import React, { Suspense, lazy, useState, useEffect, useRef, useCallback } from 'react';
-import { BrowserRouter, Routes, Route, Outlet, Navigate, useLocation, useParams } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import TareasSegundoPlano from './components/shared/TareasSegundoPlano';
 import { NotificationProvider } from './context/NotificationContext';
 import { Toaster } from 'sileo';
 import IsometricCanvasBackground from './components/canvas3d/IsometricCanvasBackground';
-import Navbar from './components/layout/Navbar';
-import Sidebar from './components/layout/Sidebar';
-import MobileBottomNav from './components/layout/MobileBottomNav';
 
 /* ─── Lazy-loaded modules ─── */
 const LoginPage           = lazy(() => import('./modules/auth/LoginPage'));
@@ -28,27 +25,23 @@ function TextoRedirect({ prefix = '' }) {
 
 // Academic
 const RendimientoAlertas  = lazy(() => import('./modules/academic/RendimientoAlertas'));
-const DesempenoDocente    = lazy(() => import('./modules/academic/DesempenoDocente'));
-const CatalogoCurricular  = lazy(() => import('./modules/academic/CatalogoCurricular'));
-const ProyeccionAlumnos   = lazy(() => import('./modules/academic/ProyeccionAlumnos'));
+const AreaAcademica = lazy(() => import('./modules/academic/area/AreaAcademica'));
 
 // Finance
-const RecaudacionCobranzas = lazy(() => import('./modules/finance/RecaudacionCobranzas'));
-const CarteraMora         = lazy(() => import('./modules/finance/CarteraMora'));
-const MetasGestion        = lazy(() => import('./modules/finance/MetasGestion'));
-const ProyeccionFinanciera = lazy(() => import('./modules/finance/ProyeccionFinanciera'));
+const AreaFinanciera = lazy(() => import('./modules/finance/area/AreaFinanciera'));
 
 // Admin
 const CuadroMandoIntegral = lazy(() => import('./modules/admin/CuadroMandoIntegral'));
 const GestionUsuarios     = lazy(() => import('./modules/admin/GestionUsuarios'));
 const CatalogosMaestros   = lazy(() => import('./modules/admin/CatalogosMaestros'));
 const AuditoriaSistema    = lazy(() => import('./modules/admin/AuditoriaSistema'));
+const MuestrarioTablero   = lazy(() => import('./modules/admin/tablero/MuestrarioTablero'));
 const AjustesSistema      = lazy(() => import('./modules/settings/AjustesSistema'));
 const CentroReportes      = lazy(() => import('./modules/reports/CentroReportes'));
 
 import { ThemeProvider } from './context/ThemeContext';
-import { UiVersionProvider } from './v2/context/UiVersionContext';
-import { V2_ROLE_REDIRECTS, toV1Path } from './v2/utils/v2Routes';
+import { FuenteProvider } from './v2/context/FuenteContext';
+import { V2_ROLE_REDIRECTS, quitarPrefijoV2 } from './v2/utils/v2Routes';
 import MainLayoutV2 from './v2/layout/MainLayoutV2';
 
 import { queryClient } from './api/queryClient';
@@ -153,203 +146,9 @@ function DashboardRedirect() {
 /* ─── Retrocompatibilidad /v2/* -> /* ─── */
 function V2LegacyRedirect() {
   const location = useLocation();
-  const stripped = toV1Path(location.pathname);
+  const stripped = quitarPrefijoV2(location.pathname);
   const target = !stripped || stripped === '/' ? '/dashboard' : stripped;
   return <Navigate to={`${target}${location.search || ''}${location.hash || ''}`} replace />;
-}
-
-/* ─── Main Layout (navbar + top loading bar + sidebar + content) ─── */
-function MainLayout() {
-  const { role } = useAuth();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [topProgress, setTopProgress] = useState(0);
-  const [isNavigating, setIsNavigating] = useState(false);
-  const location = useLocation();
-  const suspenseActiveRef = useRef(false);
-  const timersRef = useRef([]);
-  const lastClickTriggerRef = useRef(0);
-
-  const clearTimers = useCallback(() => {
-    timersRef.current.forEach(clearTimeout);
-    timersRef.current = [];
-  }, []);
-
-  const finishLoadingAnimation = useCallback(() => {
-    clearTimers();
-    setTopProgress(100);
-    const tDone = setTimeout(() => {
-      setIsNavigating(false);
-      setTopProgress(0);
-    }, 220);
-    timersRef.current.push(tDone);
-  }, [clearTimers]);
-
-  const triggerLoadingAnimation = useCallback(() => {
-    clearTimers();
-    if (!suspenseActiveRef.current) {
-      setIsNavigating(false);
-      setTopProgress(0);
-      return;
-    }
-    setIsNavigating(true);
-    setTopProgress(65);
-  }, [clearTimers, finishLoadingAnimation]);
-
-  // Listen for instant clicks on any internal navigation link (<a href="...">)
-  useEffect(() => {
-    const handleDocumentClick = (e) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
-        return;
-      }
-      const anchor = e.target.closest ? e.target.closest('a[href]') : null;
-      if (!anchor) return;
-      const href = anchor.getAttribute('href');
-      if (
-        !href ||
-        href.startsWith('#') ||
-        href.startsWith('javascript:') ||
-        href.startsWith('mailto:') ||
-        href.startsWith('tel:') ||
-        href.startsWith('blob:') ||
-        anchor.hasAttribute('download') ||
-        anchor.target === '_blank'
-      ) {
-        return;
-      }
-      if (anchor.origin && anchor.origin !== window.location.origin) {
-        return;
-      }
-      lastClickTriggerRef.current = Date.now();
-      triggerLoadingAnimation();
-    };
-
-    document.addEventListener('click', handleDocumentClick, true);
-    return () => document.removeEventListener('click', handleDocumentClick, true);
-  }, [triggerLoadingAnimation]);
-
-  // Trigger top loading bar on route changes (including programmatic navigate())
-  useEffect(() => {
-    const elapsedSinceClick = Date.now() - lastClickTriggerRef.current;
-    if (elapsedSinceClick > 60 && !suspenseActiveRef.current) {
-      triggerLoadingAnimation();
-    }
-    setIsMobileOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [location.pathname, location.search, triggerLoadingAnimation]);
-
-  // Clean up any active timers on unmount
-  useEffect(() => {
-    return () => clearTimers();
-  }, [clearTimers]);
-
-  // Coordinate with React Suspense lazy chunk loading
-  useEffect(() => {
-    const handleSuspenseState = (e) => {
-      const active = Boolean(e.detail?.active);
-      suspenseActiveRef.current = active;
-      if (active) {
-        clearTimers();
-        setIsNavigating(true);
-        setTopProgress(90);
-      } else {
-        finishLoadingAnimation();
-      }
-    };
-
-    window.addEventListener('gira:suspense-state', handleSuspenseState);
-    return () => window.removeEventListener('gira:suspense-state', handleSuspenseState);
-  }, [clearTimers, finishLoadingAnimation]);
-
-  // Synchronize mobile drawer & collapsed state across 960px breakpoint
-  useEffect(() => {
-    const media = window.matchMedia('(max-width: 960px)');
-    const syncViewport = (matchesMobile) => {
-      if (matchesMobile) {
-        setSidebarCollapsed(false);
-      } else {
-        setIsMobileOpen(false);
-      }
-    };
-    syncViewport(media.matches);
-
-    const handleMediaChange = (e) => syncViewport(e.matches);
-    media.addEventListener('change', handleMediaChange);
-    return () => media.removeEventListener('change', handleMediaChange);
-  }, []);
-
-  const toggleSidebar = () => {
-    if (window.matchMedia('(max-width: 960px)').matches || window.innerWidth <= 960) {
-      setIsMobileOpen(prev => !prev);
-    } else {
-      setSidebarCollapsed(prev => !prev);
-    }
-  };
-
-  return (
-    <>
-      {/* Fixed Viewport Top Loading Bar when clicking to change page/section */}
-      <div
-        id="top-navigation-loading-bar"
-        className="top-navigation-loading-bar"
-        aria-hidden="true"
-      >
-        <div
-          className="top-navigation-loading-fill"
-          style={{
-            width: `${topProgress}%`,
-            opacity: isNavigating || topProgress > 0 ? 1 : 0,
-          }}
-        />
-      </div>
-
-      {/* Floating Loading Section Pill Indicator */}
-      {isNavigating && (
-        <div className="top-loading-pill" role="status" aria-live="polite">
-          <span className="top-loading-pill-spinner" />
-          <span>Cargando sección...</span>
-        </div>
-      )}
-
-      <div className="floating-header-container">
-        <Navbar
-          onToggleSidebar={toggleSidebar}
-          topLoadingProgress={topProgress}
-          isNavigating={isNavigating}
-        />
-      </div>
-
-      <div className="app-layout">
-        {isMobileOpen && (
-          <div
-            className="sidebar-backdrop"
-            onClick={() => setIsMobileOpen(false)}
-            aria-label="Cerrar menú lateral"
-          />
-        )}
-        <Sidebar
-          collapsed={sidebarCollapsed}
-          isOpen={isMobileOpen}
-          onClose={() => setIsMobileOpen(false)}
-          onToggle={toggleSidebar}
-        />
-        <main className="app-content view-content-layer">
-          <Suspense fallback={<LoadingFallback />}>
-            <Outlet />
-          </Suspense>
-        </main>
-      </div>
-
-      {/* Tareas largas de DataOps: siguen visibles y avisan al terminar aunque se cambie de página */}
-      <TareasSegundoPlano role={role} />
-
-      <MobileBottomNav
-        onOpenMenu={() => setIsMobileOpen(prev => !prev)}
-        onCloseMenu={() => setIsMobileOpen(false)}
-        isMenuOpen={isMobileOpen}
-      />
-    </>
-  );
 }
 
 /* ─── App ─── */
@@ -359,7 +158,7 @@ function App() {
       <BrowserRouter>
         <AuthProvider>
           <ThemeProvider>
-            <UiVersionProvider>
+            <FuenteProvider>
             <NotificationProvider>
               {/* Un solo Toaster dibuja las dos zonas: arriba al centro y cargas abajo a la derecha (ver services/sileoToast.js) */}
               <Toaster
@@ -442,12 +241,8 @@ function App() {
                 } />
                 </Route>
 
-                {/* Vistas Avanzadas y de Soporte */}
-                <Route path="dataops/datos-maestros" element={
-                  <RoleRoute allowedRoles={['AUDITOR_CALIDAD', 'ADMIN']}>
-                    <MasterDataView />
-                  </RoleRoute>
-                } />
+                {/* Vistas Avanzadas y de Soporte — G3: ruta única hacia /admin/catalogos */}
+                <Route path="dataops/datos-maestros" element={<Navigate to="/admin/catalogos" replace />} />
 
                 {/* Redirecciones de Compatibilidad */}
                 <Route path="dataops/beto-ner" element={<Navigate to="/dataops/beto" replace />} />
@@ -466,57 +261,18 @@ function App() {
                     <RendimientoAlertas />
                   </RoleRoute>
                 } />
-                <Route path="academico/alertas" element={
-                  <RoleRoute allowedRoles={['DIRECTOR_ACADEMICO', 'ANALISTA_FINANCIERO', 'AUDITOR_CALIDAD', 'ADMIN']}>
-                    <RendimientoAlertas />
-                  </RoleRoute>
-                } />
-                <Route path="academico/rendimiento" element={
-                  <RoleRoute allowedRoles={['DIRECTOR_ACADEMICO', 'ANALISTA_FINANCIERO', 'AUDITOR_CALIDAD', 'ADMIN']}>
-                    <RendimientoAlertas />
-                  </RoleRoute>
-                } />
-                <Route path="academico/docente" element={
-                  <RoleRoute allowedRoles={['DIRECTOR_ACADEMICO', 'ADMIN']}>
-                    <DesempenoDocente />
-                  </RoleRoute>
-                } />
-                <Route path="academico/docentes" element={<Navigate to="/academico/docente" replace />} />
-                <Route path="academico/catalogo" element={
-                  <RoleRoute allowedRoles={['DIRECTOR_ACADEMICO', 'ADMIN', 'ANALISTA_MARKETING']}>
-                    <CatalogoCurricular />
-                  </RoleRoute>
-                } />
-                <Route path="academico/programas" element={
-                  <RoleRoute allowedRoles={['DIRECTOR_ACADEMICO', 'ADMIN', 'ANALISTA_MARKETING']}>
-                    <CatalogoCurricular />
-                  </RoleRoute>
-                } />
-                <Route path="academico/proyeccion" element={
-                  <RoleRoute allowedRoles={['DIRECTOR_ACADEMICO', 'ADMIN', 'ANALISTA_MARKETING']}>
-                    <ProyeccionAlumnos />
+                {/* V1.1-E7: las vistas del área en una ruta; cada vista filtra por rol dentro de AreaAcademica */}
+                <Route path="academico/:vista" element={
+                  <RoleRoute allowedRoles={['DIRECTOR_ACADEMICO', 'ANALISTA_MARKETING', 'ANALISTA_FINANCIERO', 'AUDITOR_CALIDAD', 'ADMIN']}>
+                    <AreaAcademica />
                   </RoleRoute>
                 } />
 
                 {/* ─── Finance routes (ANALISTA_FINANCIERO + ADMIN) ─── */}
-                <Route path="financiero/recaudacion" element={
+                {/* V1.1-D7: las 5 vistas del área en una ruta; filtros compartidos en la URL */}
+                <Route path="financiero/:vista" element={
                   <RoleRoute allowedRoles={['ANALISTA_FINANCIERO', 'ADMIN']}>
-                    <RecaudacionCobranzas />
-                  </RoleRoute>
-                } />
-                <Route path="financiero/cartera" element={
-                  <RoleRoute allowedRoles={['ANALISTA_FINANCIERO', 'ADMIN']}>
-                    <CarteraMora />
-                  </RoleRoute>
-                } />
-                <Route path="financiero/metas" element={
-                  <RoleRoute allowedRoles={['ANALISTA_FINANCIERO', 'ADMIN']}>
-                    <MetasGestion />
-                  </RoleRoute>
-                } />
-                <Route path="financiero/proyeccion" element={
-                  <RoleRoute allowedRoles={['ANALISTA_FINANCIERO', 'ADMIN']}>
-                    <ProyeccionFinanciera />
+                    <AreaFinanciera />
                   </RoleRoute>
                 } />
 
@@ -524,6 +280,11 @@ function App() {
                 <Route path="admin/usuarios" element={
                   <RoleRoute allowedRoles={['ADMIN']}>
                     <GestionUsuarios />
+                  </RoleRoute>
+                } />
+                <Route path="_tablero" element={
+                  <RoleRoute allowedRoles={['ADMIN']}>
+                    <MuestrarioTablero />
                   </RoleRoute>
                 } />
                 <Route path="admin/catalogos" element={
@@ -557,7 +318,7 @@ function App() {
             </Routes>
           </Suspense>
             </NotificationProvider>
-            </UiVersionProvider>
+            </FuenteProvider>
           </ThemeProvider>
         </AuthProvider>
       </BrowserRouter>

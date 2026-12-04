@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from core.database import get_db
 from core.security import require_roles
 from models.user import User
-from services import cache_consultas, captacion_cobertura, metas_cobertura
+from services import cache_consultas, captacion_cobertura, cmi_desglose, cmi_metadatos, metas_cobertura
 from services.cmi_personalizacion_service import (
     ejecutar_consulta_medida,
     evaluar_kpi_personalizado,
@@ -102,6 +102,16 @@ def _n_respuestas_eval(db: Session, gestion: Optional[int] = None) -> Dict[tuple
     return {(int(f["gestion"]), f["tipo_pregunta"]): int(f["n"]) for f in filas}
 
 
+def _agregar_metadatos(k: dict) -> dict:
+    """V1.1-B3: campos AGREGADOS (ninguno cambia): corte de mes cerrado, dimensiones de desglose, fórmula y fuente."""
+    m = cmi_metadatos.meta(k["codigo"])
+    k["corte_mes_cerrado"] = m["corte_mes_cerrado"]
+    k["dimensiones_desglose"] = cmi_desglose.dimensiones(k["codigo"])
+    k["formula"] = m["formula"]
+    k["fuente"] = m["fuente"]
+    return k
+
+
 def _scorecard(db: Session, gestion: Optional[int], permitidas: List[str]) -> dict:
     gestiones = [r["gestion"] for r in _filas(db, "SELECT gestion FROM bi.vw_cmi_gestiones ORDER BY gestion")]
     if not gestiones:
@@ -118,7 +128,7 @@ def _scorecard(db: Session, gestion: Optional[int], permitidas: List[str]) -> di
         ORDER BY orden""", params)
     kpis = _filas(db, """
         SELECT perspectiva, codigo, nombre, descripcion, unidad, sentido, valor, valor_anterior,
-               delta, meta, umbral_verde, umbral_ambar, peso, semaforo, puntaje, tendencia
+               delta, meta, umbral_verde, umbral_ambar, peso, semaforo, puntaje, tendencia, orden
         FROM bi.vw_cmi_scorecard
         WHERE gestion = :g AND perspectiva = ANY(:p)
         ORDER BY orden""", params)
@@ -128,6 +138,7 @@ def _scorecard(db: Session, gestion: Optional[int], permitidas: List[str]) -> di
         p["kpis"] = [k for k in kpis if k["perspectiva"] == p["codigo"]]
         for k in p['kpis']:
             k['motivo_sin_dato'] = FALTANTES.get(k['codigo']) if k['valor'] is None else None
+            _agregar_metadatos(k)
             if k['codigo'] in ('KPI-19', 'KPI-20'):
                 if resp_eval is None:
                     resp_eval = _n_respuestas_eval(db, gestion)
@@ -355,7 +366,7 @@ def get_historial_kpi(
     permitidas = sorted(VISIBILIDAD[user.role])
     filas = _filas(db, """
         SELECT gestion, perspectiva, nombre, descripcion, unidad, sentido, valor, meta,
-               umbral_verde, umbral_ambar, semaforo
+               umbral_verde, umbral_ambar, semaforo, orden
         FROM bi.vw_cmi_scorecard
         WHERE codigo = :c AND perspectiva = ANY(:p)
         ORDER BY gestion""", {"c": codigo, "p": permitidas})
@@ -369,6 +380,7 @@ def get_historial_kpi(
     return {
         "codigo": codigo, "nombre": ultima["nombre"], "descripcion": ultima["descripcion"],
         "unidad": ultima["unidad"], "sentido": ultima["sentido"],
+        **_agregar_metadatos({"codigo": codigo, "orden": ultima["orden"], "perspectiva": ultima["perspectiva"]}),
         "serie": [
             {
                 **{k: f[k] for k in ("gestion", "valor", "meta", "semaforo")},
@@ -377,6 +389,32 @@ def get_historial_kpi(
             for f in filas
         ],
     }
+
+
+@router.get("/kpis/{codigo}/desglose", summary="Desglose de un indicador por dimensión (programa, mes, escuela…)")
+def get_desglose_kpi(
+    codigo: str,
+    dim: Optional[str] = Query(None, max_length=30, description="Dimensión; por defecto la primera disponible"),
+    gestion: Optional[int] = Query(None, ge=2000, le=2100),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles(list(VISIBILIDAD))),
+):
+    """V1.1-B2: filas {etiqueta, valor, n, aporte_pct} y `reconcilia` frente al valor del scorecard."""
+    fila = db.execute(text("SELECT perspectiva FROM bi.ref_kpi WHERE codigo = :c"), {"c": codigo}).first()
+    if fila is None or fila[0] not in VISIBILIDAD[user.role]:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Indicador no encontrado o sin acceso para tu rol.")
+    if codigo in cmi_desglose.SIN_DESGLOSE or not cmi_desglose.dimensiones(codigo):
+        motivo = cmi_desglose.SIN_DESGLOSE.get(codigo, "Este indicador no tiene un desglose comprobable.")
+        return {"codigo": codigo, "gestion": gestion, "dimension": None, "dimensiones": [], "filas": [],
+                "total": None, "total_recalculado": None, "reconcilia": None, "motivo": motivo}
+    dimension = dim or cmi_desglose.dimensiones(codigo)[0]
+    if dimension not in cmi_desglose.dimensiones(codigo):
+        raise HTTPException(422,
+                            f"Dimensión no disponible para este indicador: {', '.join(cmi_desglose.dimensiones(codigo))}.")
+    return cache_consultas.obtener(
+        ("cmi_desglose", codigo, dimension, gestion), TTL_SEG,
+        lambda: cmi_desglose.calcular(db, codigo, gestion, dimension),
+    )
 
 
 # ── Configuración (ADMIN + ANALISTA_FINANCIERO / ANALISTA_MARKETING por perspectiva) ──
@@ -532,7 +570,7 @@ def put_kpi(codigo: str, body: KpiIn, db: Session = Depends(get_db),
     v, a = body.umbral_verde, body.umbral_ambar
     if v is not None and a is not None and ((sentido == "MAX" and a > v) or (sentido == "MIN" and a < v)):
         regla = "menor o igual" if sentido == "MAX" else "mayor o igual"
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+        raise HTTPException(422,
                             f"En un indicador donde {'más' if sentido == 'MAX' else 'menos'} es mejor, "
                             f"el umbral ámbar debe ser {regla} que el verde.")
     _actualizar(db, """
@@ -560,7 +598,7 @@ def post_kpi_personalizado(body: KpiPersonalizadoIn, db: Session = Depends(get_d
     _exigir_perspectiva_visible(user, body.perspectiva)
     med = _obtener_medida_autorizada(db, user, body.medida_codigo)
     if body.agregacion not in (med.get("agregaciones_permitidas") or []):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Agregación no permitida para esta medida.")
+        raise HTTPException(422, "Agregación no permitida para esta medida.")
     existentes = db.execute(text("SELECT codigo FROM app.kpi_personalizado")).scalars().all()
     nums = [int(c.split("-")[1]) for c in existentes if c.startswith("KPP-") and c.split("-")[1].isdigit()]
     siguiente = (max(nums) + 1) if nums else 1
@@ -588,7 +626,7 @@ def put_kpi_personalizado(codigo: str, body: KpiPersonalizadoIn, db: Session = D
     _exigir_perspectiva_visible(user, body.perspectiva)
     med = _obtener_medida_autorizada(db, user, body.medida_codigo)
     if body.agregacion not in (med.get("agregaciones_permitidas") or []):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Agregación no permitida para esta medida.")
+        raise HTTPException(422, "Agregación no permitida para esta medida.")
     _actualizar(db, """
         UPDATE app.kpi_personalizado
         SET perspectiva = :perspectiva, nombre = :nombre, descripcion = :descripcion,

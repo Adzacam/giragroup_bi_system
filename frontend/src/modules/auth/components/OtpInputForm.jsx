@@ -15,7 +15,7 @@ export default function OtpInputForm({
   onResend,
   isLoading,
   formatTime,
-  rememberDevice = true,
+  rememberDevice = false,
   onRememberDeviceChange,
   error = '',
   isEnteringSystem = false,
@@ -69,6 +69,7 @@ export default function OtpInputForm({
             ref={(el) => (otpRefs.current[i] = el)}
             type="text"
             inputMode="numeric"
+            autoComplete={i === 0 ? 'one-time-code' : 'off'}
             maxLength={1}
             value={digit}
             aria-label={`Dígito OTP ${i + 1}`}
@@ -78,7 +79,7 @@ export default function OtpInputForm({
             onKeyDown={(e) => onOtpKeyDown(i, e)}
             onPaste={onOtpPaste}
             onFocus={(e) => {
-              e.target.style.borderColor = 'var(--color-gira-gold, #D99B26)';
+              e.target.style.borderColor = 'var(--color-gira-gold)';
               e.target.style.boxShadow = '0 0 0 3px rgba(217, 155, 38, 0.2)';
             }}
             onBlur={(e) => {
@@ -93,10 +94,9 @@ export default function OtpInputForm({
               fontSize: '26px',
               fontFamily: 'var(--font-mono)',
               borderRadius: 'var(--radius-inputs, 16px)',
-              border: digit ? '1.5px solid var(--color-gira-gold, #D99B26)' : '1px solid var(--color-border)',
+              border: digit ? '1.5px solid var(--color-gira-gold)' : '1px solid var(--color-border)',
               background: 'var(--color-fog-white)',
               color: 'var(--color-ink-black)',
-              outline: 'none',
             }}
             disabled={isLoading || otpTimeLeft <= 0 || isEnteringSystem}
             autoFocus={i === 0}
@@ -121,7 +121,7 @@ export default function OtpInputForm({
           style={{
             background: 'none',
             border: 'none',
-            color: resendCooldown > 0 ? 'var(--color-ash-gray)' : 'var(--color-sienna-brown, #D99B26)',
+            color: resendCooldown > 0 ? 'var(--color-ash-gray)' : 'var(--color-sienna-brown)',
             cursor: resendCooldown > 0 ? 'not-allowed' : 'pointer',
             textDecoration: 'underline',
             fontSize: '12.5px',
@@ -149,7 +149,7 @@ export default function OtpInputForm({
           checked={rememberDevice}
           onChange={(e) => onRememberDeviceChange?.(e.target.checked)}
           style={{
-            accentColor: 'var(--color-gira-gold, #D99B26)',
+            accentColor: 'var(--color-gira-gold)',
             width: '16px',
             height: '16px',
             cursor: 'pointer',
@@ -160,8 +160,8 @@ export default function OtpInputForm({
 
       <div
         style={{
-          backgroundColor: 'rgba(217, 155, 38, 0.08)',
-          border: '1px solid rgba(217, 155, 38, 0.25)',
+          backgroundColor: 'var(--dataops-surface-tint)',
+          border: '1px solid var(--color-border)',
           borderRadius: '10px',
           padding: '10px 14px',
           fontSize: '12px',
@@ -169,7 +169,7 @@ export default function OtpInputForm({
           lineHeight: 1.45,
         }}
       >
-        📩 Si no visualizas el correo en tu bandeja principal, por favor revisa tu carpeta de <strong>Spam</strong> o <strong>Correo no deseado</strong>.
+        Si no visualizas el correo en tu bandeja principal, por favor revisa tu carpeta de <strong>Spam</strong> o <strong>Correo no deseado</strong>.
       </div>
 
       <button
@@ -200,7 +200,7 @@ export default function OtpInputForm({
           </>
         ) : (
           <>
-            <span>Verificar e Ingresar</span>
+            <span>Verificar e ingresar</span>
             <ArrowRight size={16} />
           </>
         )}

@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
 import cmiApi from '../../../../api/cmiApi';
 import CmiDetalleKpi from '../CmiDetalleKpi';
 import { useParentChildTransitionV2 } from '../../../../v2/transitions/useParentChildTransitionV2';
@@ -14,17 +13,17 @@ import DesglosePerspectiva from './DesglosePerspectiva';
 import { isV2Active } from './TarjetaKpi';
 import '../cmi.css';
 
-function leerPerspectivaUrl() {
+function leerParamUrl(nombre) {
   if (typeof window === 'undefined') return null;
-  return new URLSearchParams(window.location.search).get('p');
+  return new URLSearchParams(window.location.search).get(nombre) || null;
 }
 
 export default function CmiScorecard() {
   const v2 = isV2Active();
   const [gestion, setGestion] = useState(null);
-  const [activa, setActiva] = useState(() => (v2 ? leerPerspectivaUrl() : null));
-  const [detalle, setDetalle] = useState(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [activa, setActiva] = useState(() => (v2 ? leerParamUrl('p') : null));
+  // El KPI abierto se conserva en la URL (?kpi=) para que recargar reabra el detalle.
+  const [detalle, setDetalle] = useState(() => leerParamUrl('kpi'));
   const { triggerParentChild } = useParentChildTransitionV2();
   const { triggerContainerExpand, triggerContainerCollapse } = useContainerTransformV2();
 
@@ -42,13 +41,23 @@ export default function CmiScorecard() {
     staleTime: 60_000,
   });
 
-  useEffect(() => {
-    if (!v2 || typeof window === 'undefined') return;
+  // Al salir del scorecard (cambio de modo) el KPI abierto no debe quedar en la URL.
+  useEffect(() => () => {
+    if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
-    if (activa) url.searchParams.set('p', activa);
+    url.searchParams.delete('kpi');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (v2 && activa) url.searchParams.set('p', activa);
     else url.searchParams.delete('p');
-    window.history.replaceState({}, '', url.pathname + url.search);
-  }, [v2, activa]);
+    if (detalle) url.searchParams.set('kpi', detalle);
+    else url.searchParams.delete('kpi');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search);
+  }, [v2, activa, detalle]);
 
   const seleccionarPerspectiva = (codigo, triggerEl) => {
     const next = activa === codigo ? null : codigo;
@@ -112,19 +121,6 @@ export default function CmiScorecard() {
             </button>
           ))}
         </div>
-        {v2 && !perspActiva && (
-          <div className="cmi-search-wrap cmi-toolbar-search">
-            <Search size={14} className="cmi-search-icon" aria-hidden="true" />
-            <input
-              type="search"
-              className="cmi-input cmi-search-input"
-              placeholder="Buscar KPI (ej. KPI-01)..."
-              aria-label="Buscar KPI en el Cuadro de Mando"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-        )}
         <Leyenda />
       </div>
 
@@ -151,7 +147,6 @@ export default function CmiScorecard() {
               <VistaGeneralCmi
                 scorecard={data}
                 resumen={resumen}
-                searchQuery={searchQuery}
                 onOpenKpi={setDetalle}
                 onSelectPerspectiva={(cod) => seleccionarPerspectiva(cod)}
               />
@@ -168,7 +163,14 @@ export default function CmiScorecard() {
         </>
       )}
 
-      {detalle && <CmiDetalleKpi codigo={detalle} onClose={() => setDetalle(null)} />}
+      {detalle && (
+        <CmiDetalleKpi
+          codigo={detalle}
+          gestion={data.gestion}
+          kpi={data.perspectivas.flatMap((p) => p.kpis).find((k) => k.codigo === detalle)}
+          onClose={() => setDetalle(null)}
+        />
+      )}
     </div>
   );
 }

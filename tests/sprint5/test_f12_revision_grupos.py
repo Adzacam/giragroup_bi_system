@@ -146,7 +146,7 @@ def test_batch_resolve_relacion_incoherente_linea_completa_toma_candidato(db_mem
     _seed(db_mem)
     linea_larga = (
         "N°: 1 | POS - ACTAS: 5381 | MES INICIO: 12 | AÑO INICIO: 2024 | "
-        "APELLIDO PATERNO: ABREGO | APELLIDO MATERNO: ANDRADE | NOMBRES: ROMEO GUNNAR | "
+        "APELLIDO PATERNO: ARROYO | APELLIDO MATERNO: ALMANZA | NOMBRES: RENZO GASTON | "
         "MÓDULO 1: 88 | MÓDULO 2: 91 | ESTADO ACADEMICO: Aprobado | ESTADO ARCA: Titulado | "
         "OBSERVACION: Fila de prueba con mas de doscientos caracteres totales"
     )
@@ -156,15 +156,15 @@ def test_batch_resolve_relacion_incoherente_linea_completa_toma_candidato(db_mem
         id_documento=1,
         tipo_entidad="ESTUDIANTE",
         texto_original=linea_larga[:250],
-        ci_temporal="8592082",
-        mejor_candidato="Erika Cardenas Sergio Carlos",
+        ci_temporal="5604380",
+        mejor_candidato="Renzo Gaston Arroyo Almanza",
         motivo="RELACION_INCOHERENTE",
         nivel_confianza=0.95,
         resuelto=False,
         payload_json={
             "raw_line": linea_larga,
-            "ci_real": "8592082",
-            "entities": [{"label": "ESTUDIANTE", "token": "ERIKA CARDENAS SERGIO CARLOS", "matchedCanonical": "Erika Cardenas Sergio Carlos"}],
+            "ci_real": "5604380",
+            "entities": [{"label": "ESTUDIANTE", "token": "RENZO GASTON ARROYO ALMANZA", "matchedCanonical": "Renzo Gaston Arroyo Almanza"}],
         },
     ))
     db_mem.commit()
@@ -177,4 +177,4 @@ def test_batch_resolve_relacion_incoherente_linea_completa_toma_candidato(db_mem
     )
     assert res["status"] == "success"
     assert res["resolved_count"] == 1
-    assert capturado["reg"]["resoluciones"]["estudiante"]["fk_resolucion"]["nombre_resuelto"] == "Erika Cardenas Sergio Carlos"
+    assert capturado["reg"]["resoluciones"]["estudiante"]["fk_resolucion"]["nombre_resuelto"] == "Renzo Gaston Arroyo Almanza"

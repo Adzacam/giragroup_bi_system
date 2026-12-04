@@ -1,0 +1,58 @@
+/* Página de notificaciones (V1.1-F F3): solo tokens del sistema. */
+.notif-pagina { max-width: 1000px; margin: 0 auto; padding: 32px 20px; }
+.notif-pagina .tb-filtros { margin-bottom: 16px; }
+
+.notif-nivel {
+  display: inline-flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; padding: 5px;
+  border-radius: 9999px; background-color: var(--color-mist-gray); border: 1px solid var(--color-border); max-width: 100%;
+}
+.notif-nivel__btn { min-height: 36px; }
+.notif-nivel__btn:focus-visible,
+.notif-accion:focus-visible,
+.notif-titulo-enlace:focus-visible,
+.notif-check:focus-visible { outline: 2px solid var(--color-ink-black); outline-offset: 2px; }
+
+.notif-barra {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px;
+  padding: 10px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-cards);
+  background: var(--color-paper-white);
+}
+.notif-barra__todos { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-ink-black); min-height: 32px; cursor: pointer; }
+.notif-barra__resumen { font-size: 13px; color: var(--color-slate-gray); margin-left: auto; }
+
+.notif-accion {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 6px 14px;
+  font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+  color: var(--color-ink-black); background: var(--color-paper-white);
+  border: 1px solid var(--color-border); border-radius: 9999px;
+}
+.notif-accion:hover:not(:disabled) { background: var(--color-mist-gray); }
+.notif-accion:disabled { color: var(--color-slate-gray); cursor: not-allowed; }
+
+.notif-grupo-titulo {
+  font-size: 13px; font-weight: 700; color: var(--color-slate-gray); letter-spacing: 0.02em; margin: 0 0 12px;
+}
+.notif-tarjeta { padding: 18px 20px; display: flex; gap: 14px; align-items: flex-start; border-radius: var(--radius-cards); }
+.notif-tarjeta.is-unread {
+  border-left: 4px solid var(--sileo-state-info, var(--color-alert-amber));
+  background-color: var(--dataops-surface-tint);
+}
+.notif-tarjeta:not(.is-unread) { border-left: 1px solid var(--color-border); background-color: var(--color-paper-white); }
+.notif-check { width: 20px; height: 20px; margin-top: 1px; flex-shrink: 0; accent-color: var(--color-ink-black); cursor: pointer; }
+.notif-check-hueco { width: 20px; flex-shrink: 0; }
+.notif-titulo { font-size: 15px; margin: 0; color: var(--color-ink-black); }
+.notif-titulo-enlace { display: inline-block; padding: 3px 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.notif-titulo-enlace:hover { text-decoration-thickness: 2px; }
+.notif-tipo {
+  font-size: 12px; padding: 2px 8px; border-radius: 9999px; font-weight: 500;
+  background-color: var(--color-mist-gray); color: var(--color-slate-gray); border: 1px solid var(--color-border);
+}
+.notif-mensaje { margin: 0 0 10px; font-size: 13.5px; color: var(--color-slate-gray); line-height: 1.5; }
+.notif-hora { font-size: 12px; color: var(--color-slate-gray); font-family: var(--font-mono); white-space: nowrap; }
+.notif-vacio-btn { margin-top: 12px; }
+
+@media (max-width: 480px) {
+  .notif-pagina { padding: 20px 14px; }
+  .notif-tarjeta { padding: 14px; gap: 10px; }
+  .notif-barra__resumen { margin-left: 0; width: 100%; }
+}

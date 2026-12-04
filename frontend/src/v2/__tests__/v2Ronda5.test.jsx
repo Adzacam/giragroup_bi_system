@@ -13,7 +13,7 @@ import IsometricCanvasBackground from '../../components/canvas3d/IsometricCanvas
 import LoginPage from '../../modules/auth/LoginPage';
 import { AuthProvider } from '../../context/AuthContext';
 import { NotificationProvider } from '../../context/NotificationContext';
-import { UiVersionProvider } from '../context/UiVersionContext';
+import { FuenteProvider } from '../context/FuenteContext';
 
 // Mock ThemeContext so IsometricCanvasBackground can test canvasEnabled=true
 vi.mock('../../context/ThemeContext', async (importOriginal) => {
@@ -59,7 +59,7 @@ describe('Ronda 5 (L1-R5 y L2-R5: Login, OTP, Modales y Hero Pane Obsidiana)', (
     expect(html).toContain('RESOLUCIÓN DE IDENTIDAD · CASCADA 5 ETAPAS');
     expect(html).toContain('BETO NER + RAPIDFUZZ');
     expect(html).toContain('INTELIGENCIA EJECUTIVA · CMI &amp; ANALÍTICA PREDICTIVA');
-    expect(html).toContain('22 KPIS · m=12');
+    expect(html).toContain('23 KPI · m=12'); // V1.1-F: el CMI tiene 23 KPI (invariante)
     expect(html).not.toContain('login-hero-glow');
   });
 
@@ -150,9 +150,9 @@ describe('Ronda 5 (L1-R5 y L2-R5: Login, OTP, Modales y Hero Pane Obsidiana)', (
     const html = renderToStaticMarkup(
       <MemoryRouter initialEntries={['/v2/login']}>
         <AuthProvider>
-          <UiVersionProvider>
+          <FuenteProvider>
             <LoginPage />
-          </UiVersionProvider>
+          </FuenteProvider>
         </AuthProvider>
       </MemoryRouter>
     );

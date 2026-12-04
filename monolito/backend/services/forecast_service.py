@@ -590,12 +590,20 @@ def obtener_analitica_macro_completa(
         proy = hw_metas.get("proyecciones") or []
         cierre = proy[0]["monto_proyectado_bs"] if proy else None
         meta_mes = _num(ultimo["meta"])
+        ultimo_proy_label = None
+        if proy and proy[-1].get("periodo"):
+            try:
+                p_anio, p_mes = str(proy[-1]["periodo"]).split("-")[:2]
+                ultimo_proy_label = f"{_MESES_LARGOS[int(p_mes) - 1]} {int(p_anio)}"
+            except Exception:
+                ultimo_proy_label = str(proy[-1]["periodo"])
         caso3 = {
             "nombre": "Caso 3: Cumplimiento de Metas / Ingresos Mensuales",
             "meses_etiquetas": [f"{_MESES_CORTOS[int(m) - 1]} {str(int(g))[-2:]}" for g, m in zip(ult["gestion"], ult["mes"])],
             "meta_catalogo_bs": [_num(v) for v in ult["meta"]],
             "ejecutado_real_bs": [_num(v) for v in ult["ejecutado"]],
             "proyecciones_hw": proy,
+            "ultimo_mes_proyectado": ultimo_proy_label,
             "mes_actual": {
                 "periodo": f"{_MESES_LARGOS[int(ultimo['mes']) - 1]} {int(ultimo['gestion'])}",
                 "meta_mes_bs": meta_mes,

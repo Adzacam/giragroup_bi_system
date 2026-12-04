@@ -37,6 +37,15 @@ const DEFAULT_OPTIONS = {
   },
 };
 
+// A7: con prefers-reduced-motion los avisos de sileo no animan (una sola hoja, solo en navegador).
+const inyectarMovimientoReducido = () => {
+  if (typeof document === 'undefined' || document.getElementById('gira-avisos-movimiento')) return;
+  const estilo = document.createElement('style');
+  estilo.id = 'gira-avisos-movimiento';
+  estilo.textContent = '@media (prefers-reduced-motion: reduce){[data-sileo-toast],[data-sileo-toast] *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}';
+  document.head.appendChild(estilo);
+};
+
 let siguienteId = 0;
 const activos = { aviso: [], carga: [] }; // ids, del mas antiguo al mas nuevo
 const zonaDe = new Map();
@@ -166,6 +175,7 @@ const construirOpciones = (method, opts = {}, zonaForzada) => {
 };
 
 const showManaged = (method, opts = {}) => {
+  inyectarMovimientoReducido();
   const { options, id, zona, duracion } = construirOpciones(method, opts);
   registrar(id, zona, duracion);
   sileo[method](options);

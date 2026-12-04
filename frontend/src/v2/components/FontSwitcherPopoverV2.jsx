@@ -1,9 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Check, Type } from 'lucide-react';
-import { useUiVersion, V2_FONT_PRESETS } from '../context/UiVersionContext';
+import { useFuente, V2_FONT_PRESETS } from '../context/FuenteContext';
 
 export default function FontSwitcherPopoverV2() {
-  const { fontPreset, setFontPreset } = useUiVersion();
+  const { fontPreset, setFontPreset } = useFuente();
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
 

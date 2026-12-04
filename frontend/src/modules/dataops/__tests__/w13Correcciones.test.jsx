@@ -21,7 +21,7 @@ describe('F3W correcciones de frontend', () => {
   });
 
   it('el menú lateral V2 del flujo DataOps tiene exactamente 3 pasos numerados', () => {
-    const t = read('v2/layout/SidebarV2.jsx');
+    const t = read('v2/navigation/rutasMenu.js');
     const pasos = t.match(/'[①②③④⑤] [^']+'/g) || [];
     expect(new Set(pasos.map((p) => p[1]))).toEqual(new Set(['①', '②', '③']));
     expect(t).not.toMatch(/④/);
@@ -32,10 +32,8 @@ describe('F3W correcciones de frontend', () => {
     expect(hallazgos).toEqual([]);
   });
 
-  it('la barra superior V1 oculta la etiqueta "Versión 2" a <=480 px', () => {
-    expect(read('components/layout/Navbar.jsx')).toContain('navbar-v2-label');
-    const css = read('styles/tokens.css');
-    const bloque = css.slice(css.indexOf('@media (max-width: 480px)'));
-    expect(bloque).toMatch(/\.navbar-v2-label\s*\{\s*display:\s*none/);
+  it('la barra superior v1 y su botón «Versión 2» se retiraron (V1.1-F4, D-F1)', () => {
+    expect(fs.existsSync(path.join(SRC, 'components/layout/Navbar.jsx'))).toBe(false);
+    expect(read('styles/tokens.css')).not.toContain('navbar-v2-');
   });
 });

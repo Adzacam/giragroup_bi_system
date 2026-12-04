@@ -115,7 +115,7 @@ def seed_default_users():
     db: Session = SessionLocal()
     try:
         for u in _usuarios_a_sembrar():
-            existing = db.query(User).filter(User.email == u["email"]).first()
+            existing = db.query(User).filter((User.email == u["email"]) | (User.username == u["username"])).first()
             if not existing:
                 new_user = User(
                     username=u["username"],

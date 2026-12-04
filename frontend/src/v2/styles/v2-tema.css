@@ -1,0 +1,23 @@
+/*
+ * GIRA Group BI V1.1-A8: transición suave al alternar claro/oscuro.
+ * La clase gira-theme-transition la añade ThemeContext solo durante ~300 ms tras un cambio manual,
+ * así la carga inicial no anima. Con prefers-reduced-motion no hay transición.
+ */
+
+html.gira-theme-transition,
+html.gira-theme-transition *,
+html.gira-theme-transition *::before,
+html.gira-theme-transition *::after {
+  transition-property: background-color, color, border-color !important;
+  transition-duration: 250ms !important;
+  transition-timing-function: ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.gira-theme-transition,
+  html.gira-theme-transition *,
+  html.gira-theme-transition *::before,
+  html.gira-theme-transition *::after {
+    transition: none !important;
+  }
+}

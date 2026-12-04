@@ -20,11 +20,11 @@ from models.staging_entidad import StagingEntidadNoResuelta
 from models.staging_registro import StagingRegistroCrudo
 from models.user import User
 from services.confianza_service import banda_de, indices_cascada, obtener_indices
-from services import acta_canonica, beto_integracion, cache_consultas, metas_canonica, tareas_dataops
+from services import acta_canonica, beto_integracion, cache_consultas, eventos_negocio, metas_canonica, tareas_dataops
 from services.cobranza_canonica import registros_cobranza
 from services.captacion_canonica import leer_identidad as leer_identidad_captacion
 from services import encuesta_canonica
-from services.extraccion_por_encabezado import campos_por_encabezado, factores_escala_por_programa, fecha_de_fila, fila_resuelta_por_regla, indexar_modulos_arca, metricas_captacion, MOTIVOS_A_BANDEJA, motivo_fila_sin_entidad, normalizar_encabezado, parsear_fecha, registro_planificacion, registros_academicos, registros_asignacion_docente, registros_costo_programa, registros_evaluacion, registros_rentabilidad, registros_techo_convenio
+from services.extraccion_por_encabezado import campos_por_encabezado, demograficos_de_fila, factores_escala_por_programa, fecha_de_fila, fila_resuelta_por_regla, indexar_modulos_arca, metricas_captacion, MOTIVOS_A_BANDEJA, motivo_fila_sin_entidad, normalizar_encabezado, parsear_fecha, registro_planificacion, registros_academicos, registros_asignacion_docente, registros_costo_programa, registros_evaluacion, registros_rentabilidad, registros_techo_convenio
 from datetime import date, datetime
 from services.dataops_evaluation_service import enmascarar_ci, strip_accents
 from core.security import require_roles
@@ -143,6 +143,7 @@ def _consolidar(payload: ConfirmDwInsertRequest, db: Session, current_user: Opti
     if payload.id_lote:
         _bloquear_documentos_editables(db, db.query(DimOrigenDocumental).filter_by(id_lote=payload.id_lote).all())
     solo_revision = bool(getattr(payload, "solo_revision", False))
+    semaforos_antes = {} if solo_revision else eventos_negocio.antes_de_consolidar()  # B8
     dw = DWLoaderService(db)
     dw.diferir_eval = not solo_revision  # evaluación docente (decenas de miles de respuestas): inserción en bloque al final, no un INSERT por fila
     dw.solo_revision = solo_revision
@@ -588,6 +589,7 @@ def _consolidar(payload: ConfirmDwInsertRequest, db: Session, current_user: Opti
                             "fk_resolucion": {
                                 "ci": ci_clean,
                                 "nombre_resuelto": nombre_est,
+                                **(demograficos_de_fila(campos_linea) if campos_linea else {}),
                             },
                             "valor_extraido": nombre_est,
                         },
@@ -897,6 +899,9 @@ def _consolidar(payload: ConfirmDwInsertRequest, db: Session, current_user: Opti
 
     except Exception as e_aud_dw:
         logger.warning("No se pudo registrar auditoría/notificación de consolidación DW: %s", e_aud_dw)
+
+    eventos_negocio.tras_consolidar(semaforos_antes, payload.id_lote, solo_revision,
+                                    inserted_total, casos_bandeja_lote)  # B8: nunca lanza
 
     resp = {
         "status": "success",

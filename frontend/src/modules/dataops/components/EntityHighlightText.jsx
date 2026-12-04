@@ -3,8 +3,8 @@ import React from 'react';
 const TAG_TONE = {
   ESTUDIANTE: { bg: 'var(--dataops-info-bg)', color: 'var(--dataops-info-text)', label: 'PER_ESTUDIANTE' },
   PER_ESTUDIANTE: { bg: 'var(--dataops-info-bg)', color: 'var(--dataops-info-text)', label: 'PER_ESTUDIANTE' },
-  DOCENTE: { bg: 'var(--dataops-gold-bg, rgba(217, 155, 38, 0.14))', color: 'var(--color-gira-gold, #D99B26)', label: 'PER_DOCENTE' },
-  PER_DOCENTE: { bg: 'var(--dataops-gold-bg, rgba(217, 155, 38, 0.14))', color: 'var(--color-gira-gold, #D99B26)', label: 'PER_DOCENTE' },
+  DOCENTE: { bg: 'var(--dataops-gold-bg)', color: 'var(--color-ink-black)', label: 'PER_DOCENTE' },
+  PER_DOCENTE: { bg: 'var(--dataops-gold-bg)', color: 'var(--color-ink-black)', label: 'PER_DOCENTE' },
   MÓDULO: { bg: 'var(--dataops-success-bg)', color: 'var(--dataops-success-text)', label: 'MODULO' },
   MODULO: { bg: 'var(--dataops-success-bg)', color: 'var(--dataops-success-text)', label: 'MODULO' },
   PROGRAMA: { bg: 'var(--dataops-warning-bg)', color: 'var(--dataops-warning-text)', label: 'PROGRAMA' },

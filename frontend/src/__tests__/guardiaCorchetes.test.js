@@ -25,7 +25,7 @@ const CONSERVADOS = [
   // Marcador real de censura en la descripción de reportes (decidir con Lean).
   { archivo: 'modules/reports/CentroReportes.jsx', texto: '[RESTRINGIDO]' },
   // Notación explicada al usuario: «Valores entre corchetes [valor]».
-  { archivo: 'modules/academic/RendimientoAlertas.jsx', texto: '[valor]' },
+  { archivo: 'modules/academic/alertas/TablaAlertas.jsx', texto: '[valor]' },
   // Clave de detección de cabecera, no texto visible (CSV: conservar).
   { archivo: 'utils/fileTypeDetector.js', texto: "'apellido(s)'" },
 ];

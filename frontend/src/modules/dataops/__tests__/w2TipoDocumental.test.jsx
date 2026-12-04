@@ -28,7 +28,7 @@ const DIEZ_LIBROS_REALES = [
     ],
   },
   {
-    archivo: 'Evaluación Carla y Callisaya.xlsx',
+    archivo: 'Evaluación Docente y Unifranz.xlsx',
     esperado: 'EVALUACION_DOCENTE',
     tokens: [
       'Nombre completo del usuario',

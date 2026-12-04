@@ -1,20 +1,24 @@
 ﻿<#
 .SYNOPSIS
-    Restaura de forma idempotente el snapshot semilla pre-defensa en giragroup_db.
+    Restaura de forma idempotente la semilla v1.1 (DW y catálogo) en giragroup_db y giragroup_catalog_db.
 .DESCRIPTION
     Lee POSTGRES_USER y POSTGRES_DB desde .env (sin credenciales hardcodeadas),
-    recrea la base de datos en el contenedor giragroup_db y restaura
-    backups/snapshot_pre_defensa.dump (~10 s).
+    recrea las bases de datos y restaura backups/semilla_v11_dw.dump y backups/semilla_v11_catalogo.dump.
+    Para restaurar el snapshot pre-defensa de la tesis: -DumpPath backups\snapshot_pre_defensa.dump
 #>
 [CmdletBinding()]
 param(
-    [string]$DumpPath = ""
+    [string]$DumpPath = "",
+    [string]$CatalogDumpPath = ""
 )
 
 $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 if ([string]::IsNullOrWhiteSpace($DumpPath)) {
-    $DumpPath = Join-Path $RepoRoot "backups\snapshot_pre_defensa.dump"
+    $DumpPath = Join-Path $RepoRoot "backups\semilla_v11_dw.dump"
+}
+if ([string]::IsNullOrWhiteSpace($CatalogDumpPath)) {
+    $CatalogDumpPath = Join-Path $RepoRoot "backups\semilla_v11_catalogo.dump"
 }
 
 if (-not (Test-Path $DumpPath)) {
@@ -61,10 +65,30 @@ if ($restoreExit -gt 1) {
     exit $restoreExit
 }
 
-Write-Host "Reiniciando giragroup_api para limpiar cachés en memoria..."
-docker restart giragroup_api | Out-Null
+if (Test-Path $CatalogDumpPath) {
+    $CatRunning = (docker inspect -f "{{.State.Running}}" giragroup_catalog_db 2>$null)
+    if ($CatRunning -ne "true") {
+        docker compose -f (Join-Path $RepoRoot "docker-compose.yml") up -d catalog_db | Out-Null
+        Start-Sleep -Seconds 3
+    }
+    Write-Host "Restaurando catálogo en giragroup_catalog_db..."
+    docker exec giragroup_catalog_db psql -U $PgUser -d postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'giragroup_catalog_db' AND pid <> pg_backend_pid();" | Out-Null
+    docker exec giragroup_catalog_db psql -U $PgUser -d postgres -c "DROP DATABASE IF EXISTS giragroup_catalog_db;" | Out-Null
+    docker exec giragroup_catalog_db psql -U $PgUser -d postgres -c "CREATE DATABASE giragroup_catalog_db;" | Out-Null
+    docker cp $CatalogDumpPath giragroup_catalog_db:/tmp/semilla_v11_catalogo.dump
+    docker exec giragroup_catalog_db pg_restore -U $PgUser -d giragroup_catalog_db --no-owner --no-acl /tmp/semilla_v11_catalogo.dump
+    $catExit = $LASTEXITCODE
+    docker exec giragroup_catalog_db rm -f /tmp/semilla_v11_catalogo.dump | Out-Null
+    if ($catExit -gt 1) {
+        Write-Error "pg_restore de catálogo falló con código $catExit"
+        exit $catExit
+    }
+}
+
+Write-Host "Reiniciando giragroup_api y giragroup_pipeline para limpiar cachés en memoria..."
+docker restart giragroup_api giragroup_pipeline | Out-Null
 
 $elapsed = [math]::Round(((Get-Date) - $t0).TotalSeconds, 2)
 Write-Host "Verificando conteos restaurados..."
-docker exec giragroup_db psql -U $PgUser -d $PgDb -c "SELECT (SELECT count(*) FROM fact_rendimiento_academico) AS rend_acad, (SELECT count(*) FROM fact_situacion_financiera) AS fin, (SELECT count(*) FROM fact_evaluacion_docente) AS eval_doc, (SELECT count(*) FROM fact_forecast) AS forecast, (SELECT count(*) FROM bi.ref_kpi) AS kpis_cmi;"
+docker exec giragroup_db psql -U $PgUser -d $PgDb -c "SELECT (SELECT count(*) FROM fact_rendimiento_academico) AS rend_acad, (SELECT count(*) FROM fact_situacion_financiera) AS fin, (SELECT count(*) FROM fact_evaluacion_docente) AS eval_doc, (SELECT count(*) FROM fact_forecast) AS forecast, (SELECT count(*) FROM bi.ref_kpi) AS kpis_cmi, (SELECT count(*) FROM stg_entidad_no_resuelta WHERE NOT resuelto) AS hitl_pendientes;"
 Write-Host "=== Semilla restaurada en ${elapsed} s ===" -ForegroundColor Green

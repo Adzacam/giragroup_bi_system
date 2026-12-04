@@ -1,0 +1,35 @@
+/* V1.1-C5: vista por perspectiva. Solo tokens (--v2-tab-*, --v2-seq-*); sin literales de color. */
+.pv-titulo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pv-titulo h2, .pv-titulo h3 { margin: 0; }
+.pv-pregunta { margin: 4px 0 0; }
+.pv-indice { display: inline-flex; align-items: baseline; gap: 6px; }
+
+.pv-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.pv-tile__abrir { cursor: pointer; border-radius: 12px; display: flex; flex-direction: column; gap: 4px; height: 100%; }
+.pv-tile__abrir:focus-visible { outline: 2px solid var(--v2-tab-text); outline-offset: 2px; }
+.pv-tile__abrir:hover .tb-kpi { border-color: var(--v2-tab-text-muted); }
+.pv-tile__abrir .tb-kpi { flex: 1; }
+.pv-tile__estado { margin: 0; padding: 0 4px; font-size: 12px; color: var(--v2-tab-text-muted); display: flex; align-items: center; gap: 6px; }
+.pv-tile__punto { width: 8px; height: 8px; border-radius: 9999px; background: var(--v2-tab-text-muted); flex: none; }
+.pv-tile__estado--verde .pv-tile__punto { background: var(--v2-tab-ok); }
+.pv-tile__estado--ambar .pv-tile__punto { background: var(--v2-tab-warn); }
+.pv-tile__estado--rojo .pv-tile__punto { background: var(--v2-tab-bad); }
+
+.pv-bloque-titulo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 2px; }
+.pv-bloque-titulo h3 { margin: 0; }
+.pv-bloque { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pv-nota { margin: 0; font-size: 12px; color: var(--v2-tab-text-muted); }
+.pv-chart { position: relative; height: 280px; }
+
+.pv-embudo { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.pv-embudo__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pv-embudo__fila { display: grid; grid-template-columns: 110px 1fr 80px; gap: 8px; align-items: center; font-size: 13px; color: var(--v2-tab-text); }
+.pv-embudo__pista { display: block; background: var(--v2-chart-meta-bar); border-radius: 6px; height: 22px; overflow: hidden; }
+.pv-embudo__barra { display: block; height: 100%; background: var(--v2-seq-navy-3); border-radius: 6px; }
+.pv-embudo__fila:nth-child(2) .pv-embudo__barra { background: var(--v2-seq-navy-5); }
+.pv-embudo__valor { text-align: right; font-variant-numeric: tabular-nums; }
+.pv-embudo__conv { font-size: 13px; color: var(--v2-tab-text-muted); }
+
+/* Tabla de valores absolutos dentro de una tarjeta: sin el min-width de 820px de .cmi-table */
+.pv-tabla-wrap { overflow-x: auto; }
+.cmi-table.pv-tabla { min-width: 0; width: 100%; }

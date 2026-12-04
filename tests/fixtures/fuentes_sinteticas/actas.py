@@ -10,7 +10,7 @@ Casos (CI, POS y nombres ficticios):
  B 9100002  «Aprobó» / 0 / vacío · Deserción → APROBADO (texto), INASISTENCIA (0 con deserción, nota NULL)
  C 9100003  0 / 60 · Reprobado (insuficiencia) → 0 real (nota 0, REPROBADO), REPROBADO
  D 9100004  «EXIMIDA» / «No asistió a clases» / «SIN NOTAS EN EL ACTA…» · Participó + Abandono → EXIMIDO, INASISTENCIA, SIN_NOTA
- E 9100005  2707436 (CI pegado) / apellido / 90 · Aprobado → 2 celdas sin hecho (NULL) y aviso; fila a revisión; módulo 3 APROBADO
+ E 9100005  3352353 (CI pegado) / apellido / 90 · Aprobado → 2 celdas sin hecho (NULL) y aviso; fila a revisión; módulo 3 APROBADO
  F 9100006-1C (CI con complemento) POS-9001  80 · Aprobado
  G 9100006 (el mismo CI sin complemento) POS-9002  75 · Aprobado → mismo estudiante que F (estado A)
  H 9100007  0 · Aprobado → 0 real de un aprobado (sin deserción)
@@ -35,7 +35,7 @@ FILAS = [
     ("9100003", "POS-9001", "EVA", "MUESTRA", 0, 60, None, "Reprobado", "Insuficiencia académica", "No Titulado", 3, 2027),
     ("9100004", "POS-9001", "JUAN", "EJEMPLO", "EXIMIDA", "No asistió a clases", "SIN NOTAS EN EL ACTA DE NOTAS", "Participó",
      "Abandono", "No Titulado", 3, 2027),
-    ("9100005", "POS-9001", "RUTH", "SIMULADA", 2707436, "LOZADA", 90, "Aprobado", "Aprobado", "Titulado", 3, 2027),
+    ("9100005", "POS-9001", "RUTH", "SIMULADA", 3352353, "LOZADA", 90, "Aprobado", "Aprobado", "Titulado", 3, 2027),
     ("9100006-1C", "POS-9001", "OMAR", "FALSO", 80, None, None, "Aprobado", "Aprobado", "Titulado", 3, 2027),
     ("9100006", "POS-9002", "OMAR", "FALSO", 75, None, None, "Aprobado", "Aprobado", "Titulado", 4, 2027),
     ("9100007", "POS-9002", "NORA", "INVENTADA", 0, None, None, "Aprobado", "Aprobado", "Titulado", 4, 2027),

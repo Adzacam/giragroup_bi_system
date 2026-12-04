@@ -102,10 +102,11 @@ describe('CAT-L5 / CAT-L7 — MasterDataView', () => {
         ]}
       />,
     );
-    expect(html).toContain('var(--color-paper-white, #ffffff)');
-    expect(html).toContain('var(--color-ink-black, #17191c)');
+    expect(html).toContain('var(--color-paper-white)');
+    expect(html).toContain('var(--color-ink-black)');
     expect(html).not.toContain('background-color:rgba(0, 0, 0, 0.08)');
-    expect(html).toContain('border:1px solid var(--color-border, #ececec)');
+    expect(html).toContain('border:1px solid var(--color-border)');
+    expect(html).not.toMatch(/#[0-9a-f]{6}/i);
   });
 
   it('alinea data-label="Años con techo / Escala" en la tabla de instituciones', () => {

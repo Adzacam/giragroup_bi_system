@@ -169,6 +169,36 @@ def test_riesgo_cruzado_y_ficha_sin_ci_completa(entorno):
     _sin_ci_completa(ficha.text)
 
 
+def test_riesgos_sin_nombre_completo_ni_ci_6_digitos(entorno):
+    """G2.1: recorre alertas-tempranas, cruzado y ficha-estudiante sin hallar CI de 6+ dígitos ni nombres."""
+    import re
+
+    def _recorrer_cadenas(obj):
+        if isinstance(obj, str):
+            yield obj
+        elif isinstance(obj, dict):
+            for v in obj.values():
+                yield from _recorrer_cadenas(v)
+        elif isinstance(obj, list):
+            for v in obj:
+                yield from _recorrer_cadenas(v)
+
+    cli = _con_rol(entorno, ADMIN)
+    nombres_prohibidos = ("juan", "perez", "rojas", "maria", "gomez", "lima", "pedro", "vargas", "soto")
+    for url in ("/api/v1/riesgos/alertas-tempranas", "/api/v1/riesgos/cruzado", "/api/v1/riesgos/ficha-estudiante/1"):
+        resp = cli.get(url)
+        assert resp.status_code == 200, resp.text
+        for cadena in _recorrer_cadenas(resp.json()):
+            assert not re.search(r"\b\d{6,}\b", cadena), f"CI de 6+ dígitos en {url}: {cadena!r}"
+            low = cadena.lower()
+            for tok in nombres_prohibidos:
+                assert tok not in low, f"Nombre en claro {tok!r} en {url}: {cadena!r}"
+    rev_nom = cli.get("/api/v1/riesgos/estudiante/1/revelar", params={"campo": "nombre"})
+    rev_ci = cli.get("/api/v1/riesgos/estudiante/1/revelar", params={"campo": "ci"})
+    assert rev_nom.status_code == 200 and rev_nom.json()["valor"] == "Juan Perez Rojas"
+    assert rev_ci.status_code == 200 and rev_ci.json()["valor"] == CI_1
+
+
 def test_resumen_vista_no_lleva_codigos(entorno):
     # La vista bi no existe en SQLite: el endpoint responde 500 sanitizado, nunca con datos del estudiante.
     r = _con_rol(entorno, ADMIN).get("/api/v1/riesgos/resumen-vista")

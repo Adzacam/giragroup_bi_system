@@ -1,5 +1,7 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { render, screen, cleanup } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import MapaHorizontalV2 from '../../modules/admin/cmi/scorecard/MapaHorizontalV2';
@@ -14,6 +16,12 @@ import { sileoToast } from '../../services/sileoToast';
 vi.mock('../../context/ThemeContext', () => ({
   useTheme: () => ({ theme: 'light', toggleTheme: vi.fn() }),
 }));
+
+// Las vistas CMI usan GlosarioContextual (react-query): todo render va dentro de un QueryClientProvider.
+const conQuery = (ui) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={qc}>{ui}</QueryClientProvider>;
+};
 
 const MOCK_SCORECARD = {
   gestion: 2026,
@@ -37,7 +45,7 @@ describe('RV2 — Reestructuración Vista V2 (L3, L4, L5, L6)', () => {
 
   it('L3: MapaHorizontalV2 ordena Aprendizaje → Procesos → Clientes → Financiera con conectores', () => {
     const html = renderToStaticMarkup(
-      <MapaHorizontalV2 perspectivas={MOCK_SCORECARD.perspectivas} activa={null} onSelect={() => {}} />
+      conQuery(<MapaHorizontalV2 perspectivas={MOCK_SCORECARD.perspectivas} activa={null} onSelect={() => {}} />)
     );
     const posApr = html.indexOf('Abrir detalle: Aprendizaje y crecimiento');
     const posProc = html.indexOf('Abrir detalle: Procesos internos');
@@ -50,19 +58,23 @@ describe('RV2 — Reestructuración Vista V2 (L3, L4, L5, L6)', () => {
     expect(html).toContain('cmi-map-connector');
   });
 
-  it('L3: VistaGeneralCmi renderiza matriz de semáforo, alertas prioritarias y cobertura', () => {
+  it('L3: VistaGeneralCmi renderiza matriz de semáforo, "Qué requiere atención" y cobertura, sin códigos KPI-NN', () => {
     const html = renderToStaticMarkup(
-      <VistaGeneralCmi
-        scorecard={MOCK_SCORECARD}
-        resumen={{ gestiones: [2025, 2026], global_por_gestion: [{ gestion: 2025, indice: 70 }, { gestion: 2026, indice: 78 }], perspectivas_por_gestion: [] }}
-        searchQuery=""
-        onOpenKpi={() => {}}
-        onSelectPerspectiva={() => {}}
-      />
+      conQuery(
+        <VistaGeneralCmi
+          scorecard={MOCK_SCORECARD}
+          resumen={{ gestiones: [2025, 2026], global_por_gestion: [{ gestion: 2025, indice: 70 }, { gestion: 2026, indice: 78 }], perspectivas_por_gestion: [] }}
+          onOpenKpi={() => {}}
+          onSelectPerspectiva={() => {}}
+        />
+      )
     );
     expect(html).toContain('Matriz de semáforo');
-    expect(html).toContain('Alertas prioritarias (1)');
-    expect(html).toContain('KPI-02');
+    expect(html).toContain('Qué requiere atención');
+    expect(html).not.toContain('Alertas prioritarias');
+    expect(html).toContain('Morosidad');
+    expect(html).not.toContain('KPI-02');
+    expect(html).not.toContain('Buscar indicador');
     expect(html).toContain('Cobertura del CMI');
   });
 
@@ -79,7 +91,7 @@ describe('RV2 — Reestructuración Vista V2 (L3, L4, L5, L6)', () => {
       </QueryClientProvider>
     );
     expect(html).toContain('Volver a vista general');
-    expect(html).toContain('KPI-01');
+    expect(html).not.toContain('KPI-01');
     expect(html).toContain('Margen Neto');
     expect(html).toContain('En alerta');
     expect(html).toContain('Avance a meta de sus KPI');
@@ -105,15 +117,17 @@ describe('RV2 — Reestructuración Vista V2 (L3, L4, L5, L6)', () => {
       caso4_metas_anuales: { gestion_actual: 2026, porcentaje_avance_meta: 41.5, meta_anual_institucional_bs: 1200000, recaudado_acumulado_bs: 498000, anios_historicos: [2024, 2025], valores_historicos_bs: [900000, 1050000], proyecciones_ols: [] },
     };
     const html = renderToStaticMarkup(
-      <PrediccionPage
-        macroData={macroMock}
-        isLoading={false}
-        horizonte={6}
-        onHorizonteChange={() => {}}
-        onRecalcular={() => {}}
-        searchProg=""
-        onSearchProgChange={() => {}}
-      />
+      conQuery(
+        <PrediccionPage
+          macroData={macroMock}
+          isLoading={false}
+          horizonte={6}
+          onHorizonteChange={() => {}}
+          onRecalcular={() => {}}
+          searchProg=""
+          onSearchProgChange={() => {}}
+        />
+      )
     );
     expect(html).toContain('Inscritos proyectados (6 m)');
     expect(html).toContain('Calidad del modelo');
@@ -124,14 +138,17 @@ describe('RV2 — Reestructuración Vista V2 (L3, L4, L5, L6)', () => {
     expect(html).toContain('Metas mensuales');
     expect(html).toContain('Tendencia anual');
 
-    const drawerHtml = renderToStaticMarkup(
+    // DetallePrediccion es un PanelLateral (portal a document.body): se monta en jsdom y se consulta el diálogo.
+    const { unmount } = render(
       <DetallePrediccion
         modalDetail={{ titulo: 'Caso 4', tipo: 'caso4', data: macroMock.caso4_metas_anuales }}
         onClose={() => {}}
       />
     );
-    expect(drawerHtml).toContain('cmi-drawer');
-    expect(drawerHtml).toContain('OLS anual — solo descriptiva');
+    expect(screen.getByRole('dialog', { name: 'Caso 4' })).toBeTruthy();
+    expect(screen.getByText(/OLS anual — solo descriptiva/)).toBeTruthy();
+    unmount();
+    cleanup();
   });
 
   it('L6: sileoToast.promise existe para el flujo de actualización del CMI', () => {

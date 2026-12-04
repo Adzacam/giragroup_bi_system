@@ -2,9 +2,10 @@ import { plural } from '../../../utils/plural';
 import React, { useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { CheckCircle2, FileSpreadsheet, Layers, PlusCircle } from 'lucide-react';
-import GlosarioFlotante from '../../../components/shared/GlosarioFlotante';
 import Button from '../../../components/shared/Button';
-import { GLOSARIO_DATAOPS } from '../../../constants/glosarioDataops';
+import { GlosarioContextual } from '../../../components/tablero/glosario';
+import { EstadoVacio } from '../../../components/tablero';
+import { TERMINOS_DATAOPS, TITULO_GLOSARIO_DATAOPS } from '../constants/glosarioDataops';
 import BatchFlowHeader from './BatchFlowHeader';
 import SystemCapabilitiesStrip from './SystemCapabilitiesStrip';
 import BatchFlowStepper from './BatchFlowStepper';
@@ -31,7 +32,10 @@ export default function BatchFlowLayout({
 
   // Contexto del lote en React Query: se comparte entre pasos (sin recargas al retroceder) y se invalida al mutar
   const { data: batchContext = null, isPending, error, refetch } = useLoteContext(targetId);
-  const readOnly = batchContext?.estado_flujo === 'CONSOLIDADO';
+  // Con un número de lote inexistente el servidor responde con el último lote: no se muestran datos de otro lote (F1-BETO-01, F1-REV-01).
+  const loteInexistente = !!effectiveRouteId && effectiveRouteId !== 'latest' && !!batchContext
+    && String(batchContext.id_lote ?? batchContext.id_documento) !== String(effectiveRouteId);
+  const readOnly = !loteInexistente && batchContext?.estado_flujo === 'CONSOLIDADO';
 
   useEffect(() => {
     if (!isPending && !error && targetId && !batchContext && currentStep >= 2) {
@@ -52,20 +56,23 @@ export default function BatchFlowLayout({
     navigate(toDataopsPath('/ingesta', location.pathname));
   };
 
-  const archivosLote = batchContext?.archivos || [];
+  const archivosLote = (!loteInexistente && batchContext?.archivos) || [];
 
   return (
     <div className="batch-flow-container" style={{ maxWidth: '1440px', margin: '0 auto', padding: '0 8px' }}>
       <BatchFlowHeader
-        batchContext={batchContext}
+        batchContext={loteInexistente ? null : batchContext}
         currentStep={currentStep}
         onSelectBatch={handleSelectBatch}
       />
-      <GlosarioFlotante contenido={GLOSARIO_DATAOPS} />
+      <div className="dataops-ayuda-barra" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginBottom: 10, fontSize: 12.5, color: 'var(--color-slate-gray)' }}>
+        <span>Ayuda del flujo de carga</span>
+        <GlosarioContextual titulo={TITULO_GLOSARIO_DATAOPS} etiqueta="el flujo de carga" terminos={TERMINOS_DATAOPS} />
+      </div>
       <BatchFlowStepper
         currentStep={currentStep}
         batchId={effectiveRouteId || batchContext?.id_lote || batchContext?.id_documento}
-        pendientesCount={batchContext?.pendientes_revision || 0}
+        pendientesCount={loteInexistente ? 0 : (batchContext?.pendientes_revision || 0)}
         allCompleted={readOnly}
       />
 
@@ -84,7 +91,7 @@ export default function BatchFlowLayout({
           }}
         >
           <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-slate-gray)', display: 'inline-flex', alignItems: 'center', gap: '6px', marginRight: '4px', whiteSpace: 'nowrap' }}>
-            <Layers size={14} color="var(--color-gira-gold)" /> Archivos del lote:
+            <Layers size={14} color="var(--v2-tab-text)" /> Archivos del lote:
           </span>
 
           <Button variant="ghost"
@@ -99,7 +106,7 @@ export default function BatchFlowLayout({
               border: '1px solid',
               borderColor: selectedDocId === null ? 'var(--color-gira-gold)' : 'var(--color-border)',
               backgroundColor: selectedDocId === null ? 'var(--color-gira-gold)' : 'var(--color-mist-gray)',
-              color: selectedDocId === null ? 'var(--color-paper-white)' : 'var(--color-ink-black)',
+              color: 'var(--color-ink-black)',
               cursor: 'pointer',
               whiteSpace: 'nowrap',
             }}
@@ -149,8 +156,18 @@ export default function BatchFlowLayout({
       )}
 
       <div className="batch-flow-content v2-parent-child-panel">
-        <SystemCapabilitiesStrip step={currentStep} />
-        {targetId && isPending ? (
+        {!loteInexistente && <SystemCapabilitiesStrip step={currentStep} />}
+        {loteInexistente ? (
+          <div className="floating-artifact" style={{ padding: 8 }}>
+            <EstadoVacio
+              titulo={`El lote ${effectiveRouteId} no existe`}
+              motivo="No hay un lote con ese número, o ya se eliminó."
+              accion="Vuelve a Ingesta para elegir un lote del historial o cargar archivos nuevos."
+            >
+              <Button variant="ghost" className="btn-pill-gold" onClick={handleSelectBatch}>Volver a Ingesta</Button>
+            </EstadoVacio>
+          </div>
+        ) : targetId && isPending ? (
           <div className="floating-artifact" role="status" aria-label="Comprobando el estado del lote" style={{ padding: 24, display: 'grid', gap: 14 }}>
             <div className="skeleton-shimmer" style={{ height: 22, width: '38%', borderRadius: 8 }} />
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>

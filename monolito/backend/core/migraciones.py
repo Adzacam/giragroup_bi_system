@@ -28,6 +28,7 @@ MIGRACIONES_EN_ARRANQUE = (
     "028_fu_l9_decisiones_lean.sql",
     "029_f14_l1_dataops_tarea_eventos.sql",
     "030_f15_beto_modelo_version.sql",
+    "031_v11_indices_areas.sql",
 )
 MIGRACION_LOTE = "003_dataops_lote_and_facts_alignment.sql"
 MIGRACION_TIPO_FUENTE = "004_extend_tipo_fuente_sources.sql"

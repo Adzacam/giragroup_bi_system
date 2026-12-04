@@ -1,3 +1,5 @@
+import { consultas as consultasAcademica } from '../../modules/academic/area/consultas';
+import { consultas as consultasFinanzas } from '../../modules/finance/area/consultas';
 import { queryClient as defaultQueryClient, DATAOPS_QUERY_KEY } from '../../api/queryClient';
 import cmiApi from '../../api/cmiApi';
 import { getKpisGeneral, getKpisAcademico, getKpisFinanciero, getKpisPipeline } from '../../api/kpiApi';
@@ -9,7 +11,7 @@ import { auditApi } from '../../api/auditApi';
 import { getUsers } from '../../api/usersApi';
 import { reportesApi } from '../../api/reportesApi';
 import { notificationsApi } from '../../api/notificationsApi';
-import { toV1Path } from '../utils/v2Routes';
+import { quitarPrefijoV2 } from '../utils/v2Routes';
 
 export const V2_ROUTE_MANIFEST = {
   '/dashboard': {
@@ -54,14 +56,14 @@ export const V2_ROUTE_MANIFEST = {
     ],
   },
   '/academico/rendimiento': {
-    loadChunk: () => import('../../modules/academic/RendimientoAlertas'),
+    loadChunk: () => Promise.all([import('../../modules/academic/area/AreaAcademica'), import('../../modules/academic/RendimientoAlertas')]),
     prefetch: (qc) => [
       qc.prefetchQuery({ queryKey: ['alertasTempranas'], queryFn: () => getAlertasTempranas(), staleTime: 60_000 }),
       qc.prefetchQuery({ queryKey: ['kpis', 'academico'], queryFn: () => getKpisAcademico(), staleTime: 60_000 }),
     ],
   },
   '/academico/alertas': {
-    loadChunk: () => import('../../modules/academic/RendimientoAlertas'),
+    loadChunk: () => Promise.all([import('../../modules/academic/area/AreaAcademica'), import('../../modules/academic/RendimientoAlertas')]),
     prefetch: (qc) => [
       qc.prefetchQuery({ queryKey: ['alertasTempranas'], queryFn: () => getAlertasTempranas(), staleTime: 60_000 }),
     ],
@@ -72,51 +74,49 @@ export const V2_ROUTE_MANIFEST = {
       qc.prefetchQuery({ queryKey: ['alertasTempranas'], queryFn: () => getAlertasTempranas(), staleTime: 60_000 }),
     ],
   },
+  '/academico/inscritos': {
+    loadChunk: () => Promise.all([import('../../modules/academic/area/AreaAcademica'), import('../../modules/academic/EstadoInscritos')]),
+    prefetch: (qc) => [qc.prefetchQuery(consultasAcademica.inscritos({}))],
+  },
+  '/academico/perfil': {
+    loadChunk: () => Promise.all([import('../../modules/academic/area/AreaAcademica'), import('../../modules/academic/PerfilDemografico')]),
+    prefetch: (qc) => [qc.prefetchQuery(consultasAcademica.perfil({}))],
+  },
   '/academico/docente': {
-    loadChunk: () => import('../../modules/academic/DesempenoDocente'),
-    prefetch: (qc) => [
-      qc.prefetchQuery({ queryKey: ['kpis', 'academico'], queryFn: () => getKpisAcademico(), staleTime: 60_000 }),
-    ],
+    loadChunk: () => Promise.all([import('../../modules/academic/area/AreaAcademica'), import('../../modules/academic/DesempenoDocente')]),
+    prefetch: (qc) => [qc.prefetchQuery(consultasAcademica.docentes({}))],
   },
   '/academico/catalogo': {
-    loadChunk: () => import('../../modules/academic/CatalogoCurricular'),
-    prefetch: (qc) => [
-      catalogApi.getProgramas ? qc.prefetchQuery({ queryKey: ['catalog', 'programas'], queryFn: () => catalogApi.getProgramas(), staleTime: 60_000 }) : Promise.resolve(),
-    ],
+    loadChunk: () => Promise.all([import('../../modules/academic/area/AreaAcademica'), import('../../modules/academic/CatalogoCurricular')]),
+    prefetch: (qc) => [qc.prefetchQuery(consultasAcademica.programas({}))],
   },
   '/academico/programas': {
-    loadChunk: () => import('../../modules/academic/CatalogoCurricular'),
-    prefetch: (qc) => [
-      catalogApi.getProgramas ? qc.prefetchQuery({ queryKey: ['catalog', 'programas'], queryFn: () => catalogApi.getProgramas(), staleTime: 60_000 }) : Promise.resolve(),
-    ],
+    loadChunk: () => Promise.all([import('../../modules/academic/area/AreaAcademica'), import('../../modules/academic/CatalogoCurricular')]),
+    prefetch: (qc) => [qc.prefetchQuery(consultasAcademica.programas({}))],
   },
   '/academico/proyeccion': {
-    loadChunk: () => import('../../modules/academic/ProyeccionAlumnos'),
-    prefetch: (qc) => [
-      qc.prefetchQuery({ queryKey: ['forecast', 'alumnos'], queryFn: () => getForecastAlumnos(), staleTime: 60_000 }),
-      qc.prefetchQuery({ queryKey: ['forecast', 'viabilidad'], queryFn: () => getViabilidadProgramas(), staleTime: 60_000 }),
-    ],
-  },
-  '/financiero/recaudacion': {
-    loadChunk: () => import('../../modules/finance/RecaudacionCobranzas'),
-    prefetch: (qc) => [
-      qc.prefetchQuery({ queryKey: ['finance', 'recaudacion-cobranzas'], queryFn: () => getKpisFinanciero(), staleTime: 60_000 }),
-    ],
-  },
-  '/financiero/cartera': {
-    loadChunk: () => import('../../modules/finance/CarteraMora'),
-    prefetch: (qc) => [
-      qc.prefetchQuery({ queryKey: ['finance', 'cartera-mora'], queryFn: () => getKpisFinanciero(), staleTime: 60_000 }),
-    ],
+    loadChunk: () => Promise.all([import('../../modules/academic/area/AreaAcademica'), import('../../modules/academic/ProyeccionAlumnos')]),
+    // V1.1-E6: la vista consulta con su propia clave (agregación y horizonte); solo se precarga el código.
+    prefetch: () => [],
   },
   '/financiero/metas': {
-    loadChunk: () => import('../../modules/finance/MetasGestion'),
-    prefetch: (qc) => [
-      qc.prefetchQuery({ queryKey: ['finance', 'metas-gestion'], queryFn: () => getForecastMetas(), staleTime: 60_000 }),
-    ],
+    loadChunk: () => Promise.all([import('../../modules/finance/area/AreaFinanciera'), import('../../modules/finance/MetasGestion')]),
+    prefetch: (qc) => [qc.prefetchQuery(consultasFinanzas.resumen({}))],
+  },
+  '/financiero/recaudacion': {
+    loadChunk: () => Promise.all([import('../../modules/finance/area/AreaFinanciera'), import('../../modules/finance/RecaudacionCobranzas')]),
+    prefetch: (qc) => [qc.prefetchQuery(consultasFinanzas.cobranza({}))],
+  },
+  '/financiero/cartera': {
+    loadChunk: () => Promise.all([import('../../modules/finance/area/AreaFinanciera'), import('../../modules/finance/CarteraMora')]),
+    prefetch: (qc) => [qc.prefetchQuery(consultasFinanzas.cartera({}))],
+  },
+  '/financiero/rentabilidad': {
+    loadChunk: () => Promise.all([import('../../modules/finance/area/AreaFinanciera'), import('../../modules/finance/RentabilidadProgramas')]),
+    prefetch: (qc) => [qc.prefetchQuery(consultasFinanzas.rentabilidad({})), qc.prefetchQuery(consultasFinanzas.techos({}))],
   },
   '/financiero/proyeccion': {
-    loadChunk: () => import('../../modules/finance/ProyeccionFinanciera'),
+    loadChunk: () => Promise.all([import('../../modules/finance/area/AreaFinanciera'), import('../../modules/finance/ProyeccionFinanciera')]),
     prefetch: (qc) => [
       qc.prefetchQuery({ queryKey: ['finance', 'proyeccion-financiera', 6, 'mensual'], queryFn: () => getAnaliticaPredictivaMacro(6), staleTime: 60_000 }),
     ],
@@ -158,7 +158,7 @@ export const V2_ROUTE_MANIFEST = {
 };
 
 export function normalizeV2RouteKey(pathname = '') {
-  const v1 = toV1Path(pathname);
+  const v1 = quitarPrefijoV2(pathname);
   if (/^\/dataops\/lote\/[^/]+\/texto/.test(v1)) return '/dataops/texto';
   if (/^\/dataops\/lote\/[^/]+\/beto/.test(v1)) return '/dataops/beto';
   if (/^\/dataops\/lote\/[^/]+\/revision/.test(v1)) return '/dataops/revision';
@@ -200,4 +200,46 @@ export async function prefetchRouteAndData(
   });
 
   return Promise.race([workPromise, timeoutPromise]);
+}
+
+/* ─── A6: precarga por intención (hover/foco) con debounce y sin duplicados ─── */
+
+const INTENT_DELAY_MS = 100;
+const INTENT_TTL_MS = 30_000;
+const _pendientes = new Map(); // clave -> timer
+const _hechos = new Map();     // clave -> instante de la última precarga
+
+/**
+ * Programa la precarga (chunk lazy + consultas react-query) de una ruta.
+ * Llamadas repetidas para la misma ruta (hover + foco seguidos) dentro de la
+ * ventana de debounce se funden en una; tras ejecutarse, no se repite durante
+ * INTENT_TTL_MS. Devuelve una función para cancelar.
+ */
+export function prefetchOnIntent(
+  pathname,
+  role = 'ADMIN',
+  { delayMs = INTENT_DELAY_MS, ttlMs = INTENT_TTL_MS, ejecutar = prefetchRouteAndData, ahora = Date.now, ...opts } = {}
+) {
+  const key = normalizeV2RouteKey(pathname);
+  const previo = _hechos.get(key);
+  if (previo !== undefined && ahora() - previo < ttlMs) return () => {};
+  if (_pendientes.has(key)) return () => {};
+
+  const timer = setTimeout(() => {
+    _pendientes.delete(key);
+    _hechos.set(key, ahora());
+    ejecutar(pathname, role, { timeoutMs: 1500, ...opts });
+  }, delayMs);
+  _pendientes.set(key, timer);
+  return () => {
+    clearTimeout(timer);
+    _pendientes.delete(key);
+  };
+}
+
+/** Solo para pruebas. */
+export function _reiniciarPrefetchIntencion() {
+  _pendientes.forEach((t) => clearTimeout(t));
+  _pendientes.clear();
+  _hechos.clear();
 }

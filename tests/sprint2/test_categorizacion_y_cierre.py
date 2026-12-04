@@ -33,7 +33,7 @@ class TestClasificarBloque:
         cat1 = clasificar_bloque("Base centralizada Académica ARCA (1).xlsx", "ACTAS DE NOTAS")
         assert cat1 == "academico"
 
-        cat2 = clasificar_bloque("Evaluación Carla y Callisaya.xlsx", "DIP. EXP DOC. X MODULO")
+        cat2 = clasificar_bloque("Evaluación Docente y Unifranz.xlsx", "DIP. EXP DOC. X MODULO")
         assert cat2 == "academico"
 
     def test_clasificacion_financiera(self):

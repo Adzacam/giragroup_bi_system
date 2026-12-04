@@ -17,15 +17,12 @@ export function isV2Pathname(pathname = '') {
   return pathname === V2_PREFIX || pathname.startsWith(`${V2_PREFIX}/`);
 }
 
-export function toV1Path(path = '/') {
+/** Quita el prefijo /v2 de un enlace antiguo (V1.1-F4: se conserva la redirección /v2/* → /*). */
+export function quitarPrefijoV2(path = '/') {
   if (!path) return '/';
   if (!isV2Pathname(path)) return path;
   const stripped = path.slice(V2_PREFIX.length);
   return stripped || '/';
-}
-
-export function toV2Path(path = '/') {
-  return toV1Path(path);
 }
 
 export function toDataopsPath(subpath = '/ingesta') {

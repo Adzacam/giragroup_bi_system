@@ -24,11 +24,11 @@ export default function BatchFlowHeader({ batchContext, currentStep = 1, onSelec
           gap: '5px',
           padding: '4px 10px',
           borderRadius: '999px',
-          fontSize: '11.5px',
+          fontSize: '12px',
           fontWeight: 700,
-          backgroundColor: 'var(--dataops-gold-bg, rgba(217, 155, 38, 0.12))',
-          color: 'var(--color-gira-gold, #D99B26)',
-          border: '1px solid var(--dataops-gold-border, rgba(217, 155, 38, 0.35))',
+          backgroundColor: 'var(--dataops-gold-bg)',
+          color: 'var(--color-ink-black)',
+          border: '1px solid var(--dataops-gold-border)',
         }}
       >
         <Calendar size={12} /> Fechas: reconocimiento automático
@@ -40,7 +40,7 @@ export default function BatchFlowHeader({ batchContext, currentStep = 1, onSelec
           gap: '5px',
           padding: '4px 10px',
           borderRadius: '999px',
-          fontSize: '11.5px',
+          fontSize: '12px',
           fontWeight: 700,
           backgroundColor: 'var(--dataops-info-bg)',
           color: 'var(--color-ink-black)',
@@ -56,7 +56,7 @@ export default function BatchFlowHeader({ batchContext, currentStep = 1, onSelec
           gap: '5px',
           padding: '4px 10px',
           borderRadius: '999px',
-          fontSize: '11.5px',
+          fontSize: '12px',
           fontWeight: 700,
           backgroundColor: 'var(--color-mist-gray)',
           color: 'var(--color-ink-black)',
@@ -83,7 +83,7 @@ export default function BatchFlowHeader({ batchContext, currentStep = 1, onSelec
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div style={{
             width: '36px', height: '36px', borderRadius: '10px',
-            backgroundColor: 'rgba(217, 155, 38, 0.12)', color: 'var(--color-gira-gold, #D99B26)',
+            backgroundColor: 'var(--dataops-gold-bg)', color: 'var(--color-ink-black)',
             display: 'flex', alignItems: 'center', justifyContent: 'center'
           }}>
             <Layers size={18} />
@@ -125,7 +125,7 @@ export default function BatchFlowHeader({ batchContext, currentStep = 1, onSelec
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: '16px',
-      borderLeft: '4px solid var(--color-gira-gold, #D99B26)',
+      borderLeft: '4px solid var(--color-gira-gold)',
       minHeight: HEADER_MIN_HEIGHT
     }}>
       <p style={{ flexBasis: '100%', margin: 0, fontSize: '11.5px', fontWeight: 700, color: 'var(--color-slate-gray)' }}>Paso {currentStep} de 3</p>
@@ -186,7 +186,7 @@ export default function BatchFlowHeader({ batchContext, currentStep = 1, onSelec
             </span>
           </div>
 
-          <div style={{ fontSize: '12px', color: 'var(--color-ash-gray)', marginTop: '4px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+          <div style={{ fontSize: '12px', color: 'var(--color-slate-gray)', marginTop: '4px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
             <span>Lote ID: <strong>#{id_lote || id_documento}</strong></span>
             <span>Archivos en lote: <strong>{total_archivos}</strong></span>
             <span>Registros: <strong>{total_registros}</strong></span>

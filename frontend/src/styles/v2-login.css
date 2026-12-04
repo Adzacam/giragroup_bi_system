@@ -632,7 +632,7 @@ html:not([data-theme="dark"]) .v2-hero-pane .v2-hero-bg-switcher {
 }
 
 html:not([data-theme="dark"]) .v2-hero-pane .v2-hero-bg-pill {
-  color: #777B86;
+  color: var(--color-slate-gray);
 }
 
 html:not([data-theme="dark"]) .v2-hero-pane .v2-hero-bg-pill.is-active {
@@ -707,7 +707,7 @@ html:not([data-theme="dark"]) .v2-hero-pane .v2-hero-bg-pill.is-active {
 }
 
 html:not([data-theme="dark"]) .v2-hero-card-eyebrow {
-  color: #777B86;
+  color: var(--color-slate-gray);
 }
 
 html:not([data-theme="dark"]) .v2-hero-card-badge {
@@ -735,7 +735,7 @@ html:not([data-theme="dark"]) .v2-hero-card-badge-gold {
 }
 
 html:not([data-theme="dark"]) .v2-hero-card-desc {
-  color: #777B86;
+  color: var(--color-slate-gray);
 }
 
 /* Capa 3: 2 Líneas Geométricas Curvas de 90 Grados Extremadamente Finas */
@@ -902,3 +902,35 @@ html:not([data-theme="dark"]) .v2-hero-card-desc {
     filter: none !important;
   }
 }
+
+/* ─── V1.1-F: contraste, foco y validación por campo ─── */
+.login-split-layout {
+  /* Tonos del panel hero (siempre oscuro); antes eran hex en el JSX */
+  --login-hero-blanco: #FFFFFF;
+  --login-hero-plata: #CBD5E1;
+  --login-hero-oro: #F1B844;
+  --login-hero-acero: #94A3B8;
+  --login-hero-hielo: #E2E8F0;
+}
+
+/* Foco visible en campos de texto (tokens.css quita el contorno y no se edita desde aquí) */
+.login-left-pane .form-input:focus-visible,
+.login-left-pane .v2-otp-box:focus-visible {
+  outline: 2px solid var(--color-ink-black);
+  outline-offset: 2px;
+}
+.login-left-pane button:focus-visible,
+.login-left-pane a:focus-visible,
+.login-left-pane input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--color-ink-black);
+  outline-offset: 2px;
+}
+
+/* «Group» dorado del logo no pasa AA sobre claro: se usa el token de texto del sistema */
+.login-brand span[style*="gira-gold"] { color: var(--color-sienna-brown) !important; }
+.login-pie-texto { color: var(--color-slate-gray); }
+
+.login-campo-error { margin: 6px 0 0; font-size: 13px; color: var(--color-alert-red); }
+.form-input[aria-invalid="true"] { border-color: var(--color-alert-red); }
+.login-ayuda { margin: 4px 0 0 24px; font-size: 12px; color: var(--color-slate-gray); line-height: 1.4; }
+.login-toggle-tema { min-height: 36px; }

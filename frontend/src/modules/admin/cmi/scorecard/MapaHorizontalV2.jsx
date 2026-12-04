@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
+import { GlosarioContextual } from '../../../../components/tablero/glosario';
 import CardFolderV2 from '../../../../v2/components/CardFolderV2';
 import { SEMAFORO, bandaIndice, MAPA_ESTRATEGICO } from '../cmiFormat';
 
@@ -20,7 +21,10 @@ export default function MapaHorizontalV2({ perspectivas, activa, onSelect }) {
   return (
     <section className="cmi-map-horiz-wrap" aria-labelledby="cmi-map-horiz-title">
       <div className="cmi-map-head">
-        <h3 id="cmi-map-horiz-title">Mapa estratégico</h3>
+        <h3 id="cmi-map-horiz-title">
+          Mapa estratégico
+          <GlosarioContextual seccion="general" titulo="Vista general" etiqueta="Mapa estratégico" />
+        </h3>
         <span className="cmi-eyebrow">Causa → efecto · Aprendizaje a Financiera</span>
       </div>
 

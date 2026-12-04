@@ -13,7 +13,7 @@
   --color-paper-white: #FFFFFF;
   --color-toast-background: #17191C;
   --color-fog-white: #FAF9F6;
-  --color-slate-gray: #777b86;
+  --color-slate-gray: #666b76; /* V1.1-F (T1): era #777b86, 4,23:1 sobre blanco y 3,78:1 sobre mist; ahora ≥ 4,78:1 (AA) */
   --color-ash-gray: #979799;
   --color-smoke-gray: #a3a6af;
   --color-sienna-brown: #5d2a1a;
@@ -1309,15 +1309,6 @@ em, i, cite, .serif-heading em, .serif-display em {
   }
   .navbar-settings-btn {
     display: none !important;
-  }
-  .navbar-v2-btn {
-    padding: 0 8px !important;
-    font-size: 11px !important;
-    height: 32px !important;
-  }
-  /* A 375 px el botón "Versión 2" queda solo con el icono para evitar scroll horizontal */
-  .navbar-v2-label {
-    display: none;
   }
   .navbar-brand-trigger > div {
     min-width: 0;

@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import Paginacion from '../../components/shared/Paginacion';
 import Button from '../../components/shared/Button';
 import usePaginacion from '../../hooks/usePaginacion';
-import { Plus, Trash2, Shield, UserCheck, AlertTriangle, X, User } from 'lucide-react';
+import { Plus, Trash2, Shield, X, User } from 'lucide-react';
+import './GestionUsuarios.css';
 import PageHeader from '../../components/shared/PageHeader';
 import ResponsiveTable from '../../components/shared/ResponsiveTable';
 import { usersApi } from '../../api/usersApi';
@@ -21,8 +22,6 @@ export default function GestionUsuarios() {
 
   const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const createInputRef = useRef(null);
@@ -77,18 +76,16 @@ export default function GestionUsuarios() {
   const handleCreateUser = async (e) => {
     e.preventDefault();
     if (creating) return;
-    setErrorMsg('');
-    setSuccessMsg('');
     setCreating(true);
 
     try {
       const created = await usersApi.createUser(formData);
-      setSuccessMsg(`Usuario ${created.username || formData.username} creado exitosamente.`);
+      sileoToast.success({ title: 'Usuario creado', description: `La cuenta ${created.username || formData.username} ya puede iniciar sesión.` });
       setIsModalOpen(false);
       setFormData({ username: '', email: '', phone: '', password: '', role: 'AUDITOR_CALIDAD' });
       loadUsers();
     } catch (err) {
-      setErrorMsg(err.response?.data?.detail || 'No se pudo crear el usuario. Intenta de nuevo.');
+      sileoToast.error({ title: 'No se pudo crear el usuario', description: err.response?.data?.detail || 'Revisa los datos e intenta de nuevo.' });
     } finally {
       setCreating(false);
     }
@@ -99,9 +96,8 @@ export default function GestionUsuarios() {
     if (esPropia(userToDelete)) {
       sileoToast.error({
         title: 'Acción no permitida',
-        description: 'No se puede eliminar el único administrador activo del sistema.'
+        description: 'No puedes eliminar tu propia cuenta.'
       });
-      setErrorMsg('No puedes auto-eliminar tu propia cuenta de administrador.');
       return;
     }
 
@@ -111,7 +107,6 @@ export default function GestionUsuarios() {
         title: 'Acción no permitida',
         description: 'No se puede eliminar el único administrador activo del sistema.'
       });
-      setErrorMsg('Acción denegada: No se puede dejar el sistema sin al menos un Administrador activo.');
       return;
     }
 
@@ -121,10 +116,10 @@ export default function GestionUsuarios() {
 
     try {
       await usersApi.deleteUser(userToDelete.id);
-      setSuccessMsg(`Usuario ${userToDelete.username} eliminado correctamente.`);
+      sileoToast.success({ title: 'Usuario eliminado', description: `Se revocó el acceso de ${userToDelete.username}.` });
       loadUsers();
     } catch (err) {
-      setErrorMsg(err.response?.data?.detail || 'Error al eliminar usuario.');
+      sileoToast.error({ title: 'No se pudo eliminar el usuario', description: err.response?.data?.detail || 'Intenta de nuevo.' });
     }
   };
 
@@ -134,17 +129,17 @@ export default function GestionUsuarios() {
   const getRoleBadge = (role) => {
     switch (role) {
       case 'ADMIN':
-        return { bg: '#fee2e2', color: 'var(--color-alert-red)', label: 'Administrador' };
+        return { acento: 'var(--v2-tab-bad)', label: 'Administrador' };
       case 'AUDITOR_CALIDAD':
-        return { bg: 'var(--color-blush-peach)', color: 'var(--color-sienna-brown)', label: 'Auditor DataOps' };
+        return { acento: 'var(--v2-cat-4)', label: 'Auditor de calidad' };
       case 'DIRECTOR_ACADEMICO':
-        return { bg: '#e0f2fe', color: '#0369a1', label: 'Director Académico' };
+        return { acento: 'var(--v2-cat-6)', label: 'Director académico' };
       case 'ANALISTA_FINANCIERO':
-        return { bg: '#dcfce7', color: 'var(--color-alert-green)', label: 'Analista Finanzas' };
+        return { acento: 'var(--v2-cat-3)', label: 'Analista financiero' };
       case 'ANALISTA_MARKETING':
-        return { bg: '#fef3c7', color: '#b45309', label: 'Analista Marketing' };
+        return { acento: 'var(--v2-cat-2)', label: 'Analista de marketing' };
       default:
-        return { bg: 'var(--color-mist-gray)', color: 'var(--color-ink-black)', label: role };
+        return { acento: 'var(--v2-cat-6)', label: role };
     }
   };
 
@@ -153,9 +148,9 @@ export default function GestionUsuarios() {
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', paddingBottom: '60px' }}>
       <PageHeader
-        category="GOBERNANZA &amp; SEGURIDAD"
-        title="Gestión de Usuarios y Control"
-        italicWord="de Accesos"
+        category="Gobernanza y seguridad"
+        title="Gestión de usuarios y control"
+        italicWord="de accesos"
         subtitle="Administración de las cuentas institucionales. Cada rol accede solo a lo que necesita y el sistema siempre conserva un administrador."
         action={
           <button
@@ -164,62 +159,22 @@ export default function GestionUsuarios() {
             type="button"
             style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
           >
-            <Plus size={16} /> Crear Nuevo Usuario
+            <Plus size={16} aria-hidden="true" /> Crear usuario
           </button>
         }
       />
 
-      {errorMsg && (
-        <div
-          style={{
-            padding: '14px 18px',
-            marginBottom: '20px',
-            backgroundColor: '#fef2f2',
-            border: '1px solid #fecaca',
-            color: 'var(--color-alert-red)',
-            borderRadius: 'var(--radius-inputs)',
-            fontSize: '13.5px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-          }}
-        >
-          <AlertTriangle size={16} />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
-      {successMsg && (
-        <div
-          style={{
-            padding: '14px 18px',
-            marginBottom: '20px',
-            backgroundColor: '#f0fdf4',
-            border: '1px solid #bbf7d0',
-            color: 'var(--color-alert-green)',
-            borderRadius: 'var(--radius-inputs)',
-            fontSize: '13.5px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-          }}
-        >
-          <UserCheck size={16} />
-          <span>{successMsg}</span>
-        </div>
-      )}
-
       {/* ── Tabla Principal RBAC ────────────────────────────── */}
-      <ResponsiveTable>
+      <ResponsiveTable className="usu-tabla">
         <table className="steep-table">
           <thead>
             <tr>
-              <th>ID</th>
-              <th>Nombre de Usuario</th>
-              <th>Correo Institucional</th>
-              <th>Rol del Sistema</th>
-              <th>Estado</th>
-              <th style={{ textAlign: 'right' }}>Acciones</th>
+              <th scope="col">ID</th>
+              <th scope="col">Nombre de usuario</th>
+              <th scope="col">Correo institucional</th>
+              <th scope="col">Rol del sistema</th>
+              <th scope="col">Estado</th>
+              <th scope="col" style={{ textAlign: 'right' }}>Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -228,16 +183,16 @@ export default function GestionUsuarios() {
               const isSelf = esPropia(u);
               return (
                 <tr key={u.id}>
-                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--color-slate-gray)' }}>
+                  <td data-label="ID" style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--color-slate-gray)' }}>
                     #{u.id}
                   </td>
-                  <td>
+                  <td data-label="Usuario">
                     <strong>{u.username}</strong>
                     {isSelf && (
                       <span
                         style={{
                           marginLeft: '8px',
-                          fontSize: '10.5px',
+                          fontSize: '11.5px',
                           padding: '1px 6px',
                           backgroundColor: 'var(--color-mist-gray)',
                           borderRadius: '4px',
@@ -245,11 +200,11 @@ export default function GestionUsuarios() {
                           whiteSpace: 'nowrap',
                         }}
                       >
-                        (Tu sesión)
+                        (tu sesión)
                       </span>
                     )}
                   </td>
-                  <td style={{ fontSize: '13px' }}>
+                  <td data-label="Correo" style={{ fontSize: '13px' }}>
                     <CampoCensurado
                       id={u.id}
                       campo="correo"
@@ -261,29 +216,30 @@ export default function GestionUsuarios() {
                       mono
                     />
                   </td>
-                  <td>
+                  <td data-label="Rol">
                     <span
                       style={{
                         display: 'inline-block',
                         padding: '3px 10px',
                         borderRadius: '9999px',
-                        fontSize: '11.5px',
+                        fontSize: '12px',
                         fontWeight: 600,
-                        backgroundColor: badge.bg,
-                        color: badge.color,
+                        backgroundColor: `color-mix(in srgb, ${badge.acento} 14%, var(--v2-tab-surface))`,
+                        border: `1px solid color-mix(in srgb, ${badge.acento} 40%, var(--v2-tab-surface))`,
+                        color: 'var(--v2-tab-text)',
                       }}
                     >
                       {badge.label}
                     </span>
                   </td>
-                  <td>
+                  <td data-label="Estado">
                     <span
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '6px',
                         fontSize: '12.5px',
-                        color: u.is_active !== false ? 'var(--color-alert-green)' : 'var(--color-slate-gray)',
+                        color: 'var(--v2-tab-text)',
                       }}
                     >
                       <span
@@ -291,45 +247,37 @@ export default function GestionUsuarios() {
                           width: '7px',
                           height: '7px',
                           borderRadius: '50%',
-                          backgroundColor: u.is_active !== false ? 'var(--color-alert-green)' : '#9ca3af',
+                          backgroundColor: u.is_active !== false ? 'var(--v2-tab-ok)' : 'var(--v2-tab-text-muted)',
                         }}
+                        aria-hidden="true"
                       />
                       {u.is_active !== false ? 'Activo' : 'Inactivo'}
                     </span>
                   </td>
-                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                      <button
-                        onClick={() => setIsProfileModalOpen(true)}
-                        className="btn-pill-ghost"
-                        style={{
-                          padding: '4px 10px',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '5px',
-                          fontSize: '11.5px',
-                          color: 'var(--color-ink-black)',
-                        }}
-                        title="Ver Perfil y Gestión de Credenciales"
-                        type="button"
-                      >
-                        <User size={13} style={{ color: 'var(--color-gira-gold)' }} />
-                        <span>Perfil</span>
-                      </button>
+                  <td data-label="Acciones" className="usu-acciones">
+                    <div className="usu-acciones__fila">
+                      {isSelf && (
+                        <button
+                          onClick={() => setIsProfileModalOpen(true)}
+                          className="btn-pill-ghost usu-boton"
+                          title="Cambiar mi contraseña y ver mi perfil"
+                          type="button"
+                        >
+                          <User size={14} style={{ color: 'var(--v2-tab-text)' }} aria-hidden="true" />
+                          <span>Mi perfil</span>
+                        </button>
+                      )}
 
                       <button
                         onClick={() => handleDeleteUser(u)}
-                        className="btn-pill-ghost"
-                        style={{
-                          padding: '4px 8px',
-                          color: isSelf ? 'var(--color-slate-gray)' : 'var(--color-alert-red)',
-                          borderColor: isSelf ? 'var(--color-border)' : 'var(--color-alert-red)',
-                          cursor: 'pointer',
-                        }}
-                        title={isSelf ? 'No puedes auto-eliminar tu propia cuenta' : 'Revocar usuario'}
+                        className="btn-pill-ghost usu-boton usu-boton--peligro"
+                        aria-label={isSelf ? `No puedes eliminar tu propia cuenta (${u.username})` : `Eliminar usuario ${u.username}`}
+                        aria-disabled={isSelf || undefined}
+                        title={isSelf ? 'No puedes eliminar tu propia cuenta' : 'Revocar el acceso de este usuario'}
                         type="button"
                       >
-                        <Trash2 size={13} />
+                        <Trash2 size={14} aria-hidden="true" />
+                        <span className="usu-boton__texto">Eliminar</span>
                       </button>
                     </div>
                   </td>
@@ -365,7 +313,7 @@ export default function GestionUsuarios() {
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(23, 25, 28, 0.45)',
+            backgroundColor: 'var(--v2-tab-overlay)',
             backdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
@@ -391,7 +339,7 @@ export default function GestionUsuarios() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <h3 id="crear-usuario-titulo" className="serif-heading" style={{ fontSize: '22px', margin: 0 }}>
-                Crear Nuevo Usuario
+                Crear usuario
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
@@ -405,10 +353,11 @@ export default function GestionUsuarios() {
 
             <form onSubmit={handleCreateUser} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 500, marginBottom: '6px' }}>
+                <label htmlFor="usu-f-username" style={{ display: 'block', fontSize: '13px', fontWeight: 500, marginBottom: '6px' }}>
                   Nombre de usuario
                 </label>
                 <input
+                  id="usu-f-username"
                   ref={createInputRef}
                   type="text"
                   required
@@ -420,10 +369,11 @@ export default function GestionUsuarios() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 500, marginBottom: '6px' }}>
-                  Correo Institucional
+                <label htmlFor="usu-f-email" style={{ display: 'block', fontSize: '13px', fontWeight: 500, marginBottom: '6px' }}>
+                  Correo institucional
                 </label>
                 <input
+                  id="usu-f-email"
                   type="email"
                   required
                   value={formData.email}
@@ -434,10 +384,11 @@ export default function GestionUsuarios() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 500, marginBottom: '6px' }}>
-                  Teléfono (Opcional para SMS 2FA)
+                <label htmlFor="usu-f-phone" style={{ display: 'block', fontSize: '13px', fontWeight: 500, marginBottom: '6px' }}>
+                  Teléfono (opcional, para verificación por SMS)
                 </label>
                 <input
+                  id="usu-f-phone"
                   type="tel"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -447,11 +398,13 @@ export default function GestionUsuarios() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 500, marginBottom: '6px' }}>
-                  Contraseña Inicial
+                <label htmlFor="usu-f-password" style={{ display: 'block', fontSize: '13px', fontWeight: 500, marginBottom: '6px' }}>
+                  Contraseña inicial
                 </label>
                 <input
+                  id="usu-f-password"
                   type="password"
+                  autoComplete="new-password"
                   required
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
@@ -461,20 +414,21 @@ export default function GestionUsuarios() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 500, marginBottom: '6px' }}>
+                <label htmlFor="usu-f-role" style={{ display: 'block', fontSize: '13px', fontWeight: 500, marginBottom: '6px' }}>
                   Rol del usuario
                 </label>
                 <select
+                  id="usu-f-role"
                   value={formData.role}
                   onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                   className="form-input"
                   style={{ cursor: 'pointer' }}
                 >
-                  <option value="AUDITOR_CALIDAD">AUDITOR_CALIDAD (DataOps &amp; Pipeline)</option>
-                  <option value="DIRECTOR_ACADEMICO">DIRECTOR_ACADEMICO (Retención &amp; Curricular)</option>
-                  <option value="ANALISTA_FINANCIERO">ANALISTA_FINANCIERO (Cobranzas &amp; Flujo)</option>
-                  <option value="ANALISTA_MARKETING">ANALISTA_MARKETING (Comercial &amp; Demanda)</option>
-                  <option value="ADMIN">ADMIN (Acceso Total)</option>
+                  <option value="AUDITOR_CALIDAD">Auditor de calidad (procesamiento de datos)</option>
+                  <option value="DIRECTOR_ACADEMICO">Director académico (retención y plan curricular)</option>
+                  <option value="ANALISTA_FINANCIERO">Analista financiero (cobranzas y flujo)</option>
+                  <option value="ANALISTA_MARKETING">Analista de marketing (comercial y demanda)</option>
+                  <option value="ADMIN">Administrador (acceso total)</option>
                 </select>
               </div>
 
@@ -483,7 +437,7 @@ export default function GestionUsuarios() {
                   Cancelar
                 </Button>
                 <Button type="submit" isLoading={creating} loadingText="Guardando…">
-                  Guardar Usuario
+                  Guardar usuario
                 </Button>
               </div>
             </form>

@@ -2,6 +2,19 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { notificationService } from '../services/notificationService';
 import { sileoToast } from '../services/sileoToast';
 import { reproducir } from '../services/sonidos';
+import * as Router from 'react-router-dom';
+import { useNotificacionesSocket } from '../hooks/useNotificacionesSocket';
+import IndicadorConexion from '../components/notifications/IndicadorConexion';
+
+// Algunas pruebas simulan react-router-dom con pocas exportaciones: se leen con guarda.
+const leerRouter = (nombre) => { try { return Router[nombre]; } catch { return undefined; } };
+const useNavigateRouter = leerRouter('useNavigate');
+const useNavegador = () => {
+  try { return useNavigateRouter ? useNavigateRouter() : null; } catch { return null; }
+};
+
+// nivel del backend -> metodo del servicio de avisos
+const METODO_POR_NIVEL = { info: 'info', exito: 'success', alerta: 'warning', critico: 'error' };
 
 const NotificationContext = createContext({
   notifications: [],
@@ -11,11 +24,18 @@ const NotificationContext = createContext({
   markAllRead: async () => {},
   refreshNotifications: async () => {},
   notify: () => {},
+  mostrarEvento: () => {},
+  conexionCaida: false,
 });
 
 export function NotificationProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const navegar = useNavegador();
+  const navegarRef = useRef(navegar);
+  navegarRef.current = navegar;
+  const ultimoGrupo = useRef(null); // { clave, id, cuenta }
+  const secuencia = useRef(0);
   // Base para detectar avisos nuevos de la campana: ids ya vistos y sesion a la que pertenecen.
   const idsVistos = useRef(null);
   const sesionVista = useRef(null);
@@ -105,6 +125,40 @@ export function NotificationProvider({ children }) {
     });
   }, []);
 
+  /** Aviso de un evento normalizado: agrupa seguidos del mismo tipo (contador) y enlaza a `ruta`. */
+  const mostrarEvento = useCallback((evento) => {
+    const metodo = METODO_POR_NIVEL[evento.nivel] || 'info';
+    const previo = ultimoGrupo.current;
+    const sigueVisible = previo && previo.clave === evento.tipo
+      && sileoToast.getActiveToastsState().ids.aviso.includes(previo.id);
+    const grupo = sigueVisible
+      ? { ...previo, cuenta: previo.cuenta + 1 }
+      : { clave: evento.tipo, id: `gira-evento-${++secuencia.current}`, cuenta: 1 };
+    let idReal = grupo.id;
+    const opciones = {
+      id: grupo.id,
+      title: grupo.cuenta > 1 ? `${evento.titulo} (×${grupo.cuenta})` : evento.titulo,
+      description: evento.mensaje,
+    };
+    if (evento.ruta) {
+      opciones.button = {
+        title: 'Ver',
+        onClick: () => { navegarRef.current?.(evento.ruta); sileoToast.dismiss(idReal); },
+      };
+    }
+    // el servicio puede cambiar el id (sufijo si el anterior acaba de cerrarse): se guarda el real
+    idReal = sileoToast[metodo](opciones) || idReal;
+    ultimoGrupo.current = { ...grupo, id: idReal };
+    return ultimoGrupo.current;
+  }, []);
+
+  const alEventoSocket = useCallback((evento) => {
+    mostrarEvento(evento);
+    refreshNotifications();
+  }, [mostrarEvento, refreshNotifications]);
+
+  const { caido } = useNotificacionesSocket({ onEvento: alEventoSocket });
+
   const unreadCount = notificationService.getUnreadCount(notifications);
 
   const value = useMemo(() => ({
@@ -115,11 +169,14 @@ export function NotificationProvider({ children }) {
     markAllRead,
     refreshNotifications,
     notify,
-  }), [notifications, unreadCount, loading, markAsRead, markAllRead, refreshNotifications, notify]);
+    mostrarEvento,
+    conexionCaida: caido,
+  }), [notifications, unreadCount, loading, markAsRead, markAllRead, refreshNotifications, notify, mostrarEvento, caido]);
 
   return (
     <NotificationContext.Provider value={value}>
       {children}
+      <IndicadorConexion caido={caido} />
     </NotificationContext.Provider>
   );
 }

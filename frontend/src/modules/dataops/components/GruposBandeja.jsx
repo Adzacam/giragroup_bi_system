@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Button from '../../../components/shared/Button';
 import CampoCensurado from '../../../components/shared/CampoCensurado';
+import { EstadoVacio } from '../../../components/tablero';
 import { maskTexto, textoMotivo } from '../../../constants/motivosBandeja';
 import { useRevealCampo } from '../hooks/useRevealCi';
 
@@ -55,7 +56,7 @@ export default function GruposBandeja({ data, readOnly, busy, onVerIndividual, o
               border: '1px solid var(--color-border)',
               background: 'var(--dataops-info-bg)',
               color: 'var(--dataops-info-text)',
-              fontSize: 11.5,
+              fontSize: 12,
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
@@ -68,7 +69,13 @@ export default function GruposBandeja({ data, readOnly, busy, onVerIndividual, o
         ))}
       </section>
     )}
-    {!data?.grupos?.length ? <p role="status">No hay grupos para esta selección.</p> : <div tabIndex={0} role="region" aria-label="Grupos de revisión humana" style={{ overflowX: 'auto' }}><table className="dataops-table" style={{ width: '100%' }}>
+    {!data?.grupos?.length ? (
+      <EstadoVacio
+        titulo="No hay grupos para esta selección"
+        motivo="Ningún grupo de casos coincide con la búsqueda o con el archivo elegido, o el lote no tiene casos por revisar."
+        accion="Cambia la búsqueda, elige «Todos los archivos» o abre «Casos pendientes»."
+      />
+    ) : <div tabIndex={0} role="region" aria-label="Grupos de revisión humana" style={{ overflowX: 'auto' }}><table className="dataops-table" style={{ width: '100%' }}>
       <thead><tr><th scope="col">Motivo</th><th scope="col">Casos</th><th scope="col">Revisión</th></tr></thead>
       <tbody>{data.grupos.map(group => {
         const codigoCorto = group.hash_corto || (group.clave ? String(group.clave).replace(/^grupo-/, '').slice(0, 6) : null);
@@ -81,9 +88,9 @@ export default function GruposBandeja({ data, readOnly, busy, onVerIndividual, o
           <details>
             <summary title={codigoCorto ? `Ref. interna: #${codigoCorto}` : undefined} style={{ cursor: 'pointer', color: 'var(--dataops-info-text)' }}>
               <span>{tituloPrincipal}</span>
-              {group.patron && <span style={{ marginLeft: 8, fontSize: 11, padding: '2px 8px', borderRadius: 999, background: 'var(--dataops-warning-bg)', color: 'var(--dataops-warning-text)' }}>{group.patron}</span>}
+              {group.patron && <span style={{ marginLeft: 8, fontSize: 12, padding: '2px 8px', borderRadius: 999, background: 'var(--dataops-warning-bg)', color: 'var(--dataops-warning-text)' }}>{group.patron}</span>}
               {group.archivo_origen && (
-                <span style={{ display: 'block', fontSize: 11, color: 'var(--color-slate-gray)', marginTop: 2, fontWeight: 400, overflowWrap: 'anywhere' }}>
+                <span style={{ display: 'block', fontSize: 12, color: 'var(--color-slate-gray)', marginTop: 2, fontWeight: 400, overflowWrap: 'anywhere' }}>
                   {group.archivo_origen}
                 </span>
               )}

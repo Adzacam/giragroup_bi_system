@@ -1,0 +1,2687 @@
+{
+ "base": "v11_copia",
+ "generado": "2026-12-02 19:42:10",
+ "nulos": [
+  {
+   "tabla": "fact_situacion_financiera",
+   "columna": "dias_mora",
+   "filas": 27150,
+   "con_dato": 618,
+   "nulos_pct": 97.72
+  },
+  {
+   "tabla": "fact_situacion_financiera",
+   "columna": "estado_cartera",
+   "filas": 27150,
+   "con_dato": 9969,
+   "nulos_pct": 63.28
+  },
+  {
+   "tabla": "fact_situacion_financiera",
+   "columna": "id_modulo",
+   "filas": 27150,
+   "con_dato": 26005,
+   "nulos_pct": 4.22
+  },
+  {
+   "tabla": "fact_situacion_financiera",
+   "columna": "monto_pagado",
+   "filas": 27150,
+   "con_dato": 27150,
+   "nulos_pct": 0.0
+  },
+  {
+   "tabla": "fact_situacion_financiera",
+   "columna": "monto_deuda",
+   "filas": 27150,
+   "con_dato": 9969,
+   "nulos_pct": 63.28
+  },
+  {
+   "tabla": "dim_estudiante",
+   "columna": "genero",
+   "filas": 15409,
+   "con_dato": 0,
+   "nulos_pct": 100.0
+  },
+  {
+   "tabla": "dim_estudiante",
+   "columna": "edad",
+   "filas": 15409,
+   "con_dato": 0,
+   "nulos_pct": 100.0
+  },
+  {
+   "tabla": "dim_estudiante",
+   "columna": "ciudad",
+   "filas": 15409,
+   "con_dato": 0,
+   "nulos_pct": 100.0
+  },
+  {
+   "tabla": "dim_estudiante",
+   "columna": "nivel_academico",
+   "filas": 15409,
+   "con_dato": 0,
+   "nulos_pct": 100.0
+  },
+  {
+   "tabla": "dim_estudiante",
+   "columna": "ocupacion",
+   "filas": 15409,
+   "con_dato": 0,
+   "nulos_pct": 100.0
+  },
+  {
+   "tabla": "dim_estudiante",
+   "columna": "programa_origen",
+   "filas": 15409,
+   "con_dato": 15408,
+   "nulos_pct": 0.01
+  },
+  {
+   "tabla": "fact_evaluacion_docente",
+   "columna": "pregunta_bloque",
+   "filas": 409645,
+   "con_dato": 409645,
+   "nulos_pct": 0.0
+  },
+  {
+   "tabla": "fact_evaluacion_docente",
+   "columna": "comentario",
+   "filas": 409645,
+   "con_dato": 52041,
+   "nulos_pct": 87.3
+  },
+  {
+   "tabla": "fact_evaluacion_docente",
+   "columna": "id_docente",
+   "filas": 409645,
+   "con_dato": 232301,
+   "nulos_pct": 43.29
+  },
+  {
+   "tabla": "fact_evaluacion_docente",
+   "columna": "id_modulo",
+   "filas": 409645,
+   "con_dato": 408612,
+   "nulos_pct": 0.25
+  },
+  {
+   "tabla": "fact_rendimiento_academico",
+   "columna": "estado_arca",
+   "filas": 23773,
+   "con_dato": 23773,
+   "nulos_pct": 0.0
+  },
+  {
+   "tabla": "fact_rendimiento_academico",
+   "columna": "estado_academico",
+   "filas": 23773,
+   "con_dato": 23773,
+   "nulos_pct": 0.0
+  },
+  {
+   "tabla": "fact_rendimiento_academico",
+   "columna": "estado_tutoria",
+   "filas": 23773,
+   "con_dato": 23773,
+   "nulos_pct": 0.0
+  },
+  {
+   "tabla": "fact_rendimiento_academico",
+   "columna": "resultado",
+   "filas": 23773,
+   "con_dato": 23069,
+   "nulos_pct": 2.96
+  },
+  {
+   "tabla": "fact_rendimiento_academico",
+   "columna": "nota_final",
+   "filas": 23773,
+   "con_dato": 22381,
+   "nulos_pct": 5.86
+  },
+  {
+   "tabla": "fact_rendimiento_academico",
+   "columna": "asistencia_pct",
+   "filas": 23773,
+   "con_dato": 0,
+   "nulos_pct": 100.0
+  },
+  {
+   "tabla": "fact_marketing",
+   "columna": "leads",
+   "filas": 9199,
+   "con_dato": 9199,
+   "nulos_pct": 0.0
+  },
+  {
+   "tabla": "fact_marketing",
+   "columna": "inscritos",
+   "filas": 9199,
+   "con_dato": 9199,
+   "nulos_pct": 0.0
+  },
+  {
+   "tabla": "fact_marketing",
+   "columna": "leads_captacion",
+   "filas": 9199,
+   "con_dato": 277,
+   "nulos_pct": 96.99
+  },
+  {
+   "tabla": "fact_costo_programa",
+   "columna": "ingreso",
+   "filas": 1371,
+   "con_dato": 1071,
+   "nulos_pct": 21.88
+  },
+  {
+   "tabla": "fact_costo_programa",
+   "columna": "egreso_real",
+   "filas": 1371,
+   "con_dato": 808,
+   "nulos_pct": 41.06
+  },
+  {
+   "tabla": "fact_techo_convenio",
+   "columna": "n_inscritos",
+   "filas": 204,
+   "con_dato": 204,
+   "nulos_pct": 0.0
+  },
+  {
+   "tabla": "fact_techo_convenio",
+   "columna": "id_tiempo",
+   "filas": 204,
+   "con_dato": 135,
+   "nulos_pct": 33.82
+  },
+  {
+   "tabla": "fact_planificacion_programa",
+   "columna": "escuela",
+   "filas": 2411,
+   "con_dato": 2340,
+   "nulos_pct": 2.94
+  },
+  {
+   "tabla": "fact_planificacion_programa",
+   "columna": "tipo_programa",
+   "filas": 2411,
+   "con_dato": 2327,
+   "nulos_pct": 3.48
+  },
+  {
+   "tabla": "dim_modulo",
+   "columna": "programa",
+   "filas": 4262,
+   "con_dato": 1618,
+   "nulos_pct": 62.04
+  }
+ ],
+ "gestiones_por_hecho": {
+  "fact_situacion_financiera": {
+   "2024": 9349,
+   "2025": 12955,
+   "2026": 4845
+  },
+  "fact_rendimiento_academico": {
+   "2024": 13188,
+   "2025": 10585
+  },
+  "fact_evaluacion_docente": {
+   "2024": 10658,
+   "2025": 280134,
+   "2026": 105916
+  },
+  "fact_marketing": {
+   "2022": 17,
+   "2023": 1760,
+   "2024": 2578,
+   "2025": 3208,
+   "2026": 1636
+  },
+  "fact_rentabilidad": {
+   "2023": 24,
+   "2024": 24,
+   "2025": 24,
+   "2026": 23
+  },
+  "fact_techo_convenio": {
+   "2022": 1,
+   "2023": 25,
+   "2024": 52,
+   "2025": 54,
+   "2026": 3
+  },
+  "fact_planificacion_programa": {
+   "2024": 558,
+   "2025": 894,
+   "2026": 949
+  }
+ },
+ "desglose": {
+  "KPI-01": {
+   "dimensiones": {
+    "programa_origen": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 2277.4045,
+       "total_recalculado": 2277.4045,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 246,
+       "ms": 439.2
+      },
+      {
+       "gestion": 2025,
+       "total": 2569.7438,
+       "total_recalculado": 2569.7438,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 313,
+       "ms": 413.1
+      },
+      {
+       "gestion": 2026,
+       "total": 2325.2929,
+       "total_recalculado": 2325.2929,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 213,
+       "ms": 396.8
+      }
+     ]
+    },
+    "mes": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 2277.4045,
+       "total_recalculado": 1171.1892,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 397.2
+      },
+      {
+       "gestion": 2025,
+       "total": 2569.7438,
+       "total_recalculado": 1228.1227,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 401.1
+      },
+      {
+       "gestion": 2026,
+       "total": 2325.2929,
+       "total_recalculado": 1314.2136,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 5,
+       "ms": 391.2
+      }
+     ]
+    },
+    "programa": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 2277.4045,
+       "total_recalculado": 2169.9218,
+       "reconcilia": false,
+       "cobertura_pct": 95.6,
+       "filas": 135,
+       "ms": 400.5
+      },
+      {
+       "gestion": 2025,
+       "total": 2569.7438,
+       "total_recalculado": 2441.7372,
+       "reconcilia": false,
+       "cobertura_pct": 95.33,
+       "filas": 195,
+       "ms": 406.7
+      },
+      {
+       "gestion": 2026,
+       "total": 2325.2929,
+       "total_recalculado": 2276.0745,
+       "reconcilia": false,
+       "cobertura_pct": 95.01,
+       "filas": 164,
+       "ms": 393.1
+      }
+     ]
+    },
+    "escuela": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 2277.4045,
+       "total_recalculado": 2224.5148,
+       "reconcilia": false,
+       "cobertura_pct": 95.49,
+       "filas": 6,
+       "ms": 397.0
+      },
+      {
+       "gestion": 2025,
+       "total": 2569.7438,
+       "total_recalculado": 2520.1348,
+       "reconcilia": false,
+       "cobertura_pct": 95.51,
+       "filas": 7,
+       "ms": 406.3
+      },
+      {
+       "gestion": 2026,
+       "total": 2325.2929,
+       "total_recalculado": 2305.3523,
+       "reconcilia": false,
+       "cobertura_pct": 95.33,
+       "filas": 7,
+       "ms": 389.7
+      }
+     ]
+    },
+    "tipo": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 2277.4045,
+       "total_recalculado": 2215.3277,
+       "reconcilia": false,
+       "cobertura_pct": 95.51,
+       "filas": 4,
+       "ms": 401.9
+      },
+      {
+       "gestion": 2025,
+       "total": 2569.7438,
+       "total_recalculado": 2519.111,
+       "reconcilia": false,
+       "cobertura_pct": 95.51,
+       "filas": 4,
+       "ms": 406.2
+      },
+      {
+       "gestion": 2026,
+       "total": 2325.2929,
+       "total_recalculado": 2311.961,
+       "reconcilia": false,
+       "cobertura_pct": 95.32,
+       "filas": 4,
+       "ms": 388.6
+      }
+     ]
+    },
+    "concepto": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 2277.4045,
+       "total_recalculado": 1179.6027,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 2,
+       "ms": 400.8
+      },
+      {
+       "gestion": 2025,
+       "total": 2569.7438,
+       "total_recalculado": 1380.1005,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 2,
+       "ms": 414.4
+      },
+      {
+       "gestion": 2026,
+       "total": 2325.2929,
+       "total_recalculado": 1326.4623,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 2,
+       "ms": 389.1
+      }
+     ]
+    }
+   },
+   "validas": [
+    "programa_origen"
+   ],
+   "veredicto": "Parcial"
+  },
+  "KPI-02": {
+   "dimensiones": {
+    "categoria": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2025,
+       "total": 157.4756,
+       "total_recalculado": 157.4756,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 2,
+       "ms": 394.5
+      },
+      {
+       "gestion": 2026,
+       "total": 100.9895,
+       "total_recalculado": 100.9895,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 2,
+       "ms": 376.1
+      }
+     ]
+    }
+   },
+   "validas": [
+    "categoria"
+   ],
+   "veredicto": "Parcial"
+  },
+  "KPI-03": {
+   "dimensiones": {
+    "mes": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 102.2579,
+       "total_recalculado": 102.2579,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 379.5
+      },
+      {
+       "gestion": 2025,
+       "total": 110.5368,
+       "total_recalculado": 110.5368,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 376.9
+      },
+      {
+       "gestion": 2026,
+       "total": 109.075,
+       "total_recalculado": 109.075,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 4,
+       "ms": 385.0
+      }
+     ]
+    },
+    "categoria": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 102.2579,
+       "total_recalculado": 102.2579,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 2,
+       "ms": 381.6
+      },
+      {
+       "gestion": 2025,
+       "total": 110.5368,
+       "total_recalculado": 110.5368,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 2,
+       "ms": 380.6
+      },
+      {
+       "gestion": 2026,
+       "total": 109.075,
+       "total_recalculado": 109.075,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 2,
+       "ms": 377.5
+      }
+     ]
+    }
+   },
+   "validas": [
+    "mes",
+    "categoria"
+   ],
+   "veredicto": "Parcial"
+  },
+  "KPI-04": {
+   "dimensiones": {
+    "programa_origen": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 360.0,
+       "total_recalculado": 360.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 246,
+       "ms": 401.0
+      },
+      {
+       "gestion": 2025,
+       "total": 808.0,
+       "total_recalculado": 808.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 313,
+       "ms": 411.4
+      },
+      {
+       "gestion": 2026,
+       "total": 641.0,
+       "total_recalculado": 641.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 213,
+       "ms": 393.9
+      }
+     ]
+    },
+    "programa": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 360.0,
+       "total_recalculado": 381.0,
+       "reconcilia": false,
+       "cobertura_pct": 95.54,
+       "filas": 135,
+       "ms": 399.1
+      },
+      {
+       "gestion": 2025,
+       "total": 808.0,
+       "total_recalculado": 898.0,
+       "reconcilia": false,
+       "cobertura_pct": 94.54,
+       "filas": 195,
+       "ms": 405.0
+      },
+      {
+       "gestion": 2026,
+       "total": 641.0,
+       "total_recalculado": 657.0,
+       "reconcilia": false,
+       "cobertura_pct": 98.63,
+       "filas": 164,
+       "ms": 390.5
+      }
+     ]
+    },
+    "escuela": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 360.0,
+       "total_recalculado": 369.0,
+       "reconcilia": false,
+       "cobertura_pct": 95.39,
+       "filas": 6,
+       "ms": 402.3
+      },
+      {
+       "gestion": 2025,
+       "total": 808.0,
+       "total_recalculado": 841.0,
+       "reconcilia": false,
+       "cobertura_pct": 94.53,
+       "filas": 7,
+       "ms": 406.7
+      },
+      {
+       "gestion": 2026,
+       "total": 641.0,
+       "total_recalculado": 645.0,
+       "reconcilia": false,
+       "cobertura_pct": 98.6,
+       "filas": 7,
+       "ms": 395.3
+      }
+     ]
+    },
+    "tipo": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 360.0,
+       "total_recalculado": 370.0,
+       "reconcilia": false,
+       "cobertura_pct": 95.41,
+       "filas": 4,
+       "ms": 408.1
+      },
+      {
+       "gestion": 2025,
+       "total": 808.0,
+       "total_recalculado": 840.0,
+       "reconcilia": false,
+       "cobertura_pct": 94.52,
+       "filas": 4,
+       "ms": 400.9
+      },
+      {
+       "gestion": 2026,
+       "total": 641.0,
+       "total_recalculado": 643.0,
+       "reconcilia": false,
+       "cobertura_pct": 98.6,
+       "filas": 4,
+       "ms": 392.4
+      }
+     ]
+    },
+    "mes": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 360.0,
+       "total_recalculado": 747.0,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 399.2
+      },
+      {
+       "gestion": 2025,
+       "total": 808.0,
+       "total_recalculado": 1806.0,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 402.1
+      },
+      {
+       "gestion": 2026,
+       "total": 641.0,
+       "total_recalculado": 1309.0,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 5,
+       "ms": 400.0
+      }
+     ]
+    }
+   },
+   "validas": [
+    "programa_origen"
+   ],
+   "veredicto": "Parcial"
+  },
+  "KPI-05": {
+   "dimensiones": {
+    "programa_origen": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 10.5696,
+       "total_recalculado": 10.5696,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 240,
+       "ms": 401.8
+      },
+      {
+       "gestion": 2025,
+       "total": 18.4728,
+       "total_recalculado": 18.4728,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 285,
+       "ms": 408.5
+      },
+      {
+       "gestion": 2026,
+       "total": 37.7725,
+       "total_recalculado": 37.7725,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 166,
+       "ms": 401.7
+      }
+     ]
+    },
+    "programa": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 10.5696,
+       "total_recalculado": 10.6395,
+       "reconcilia": false,
+       "cobertura_pct": 95.73,
+       "filas": 132,
+       "ms": 402.1
+      },
+      {
+       "gestion": 2025,
+       "total": 18.4728,
+       "total_recalculado": 19.4162,
+       "reconcilia": false,
+       "cobertura_pct": 95.2,
+       "filas": 179,
+       "ms": 409.5
+      },
+      {
+       "gestion": 2026,
+       "total": 37.7725,
+       "total_recalculado": 37.7803,
+       "reconcilia": true,
+       "cobertura_pct": 95.4,
+       "filas": 122,
+       "ms": 395.2
+      }
+     ]
+    },
+    "escuela": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 10.5696,
+       "total_recalculado": 10.5731,
+       "reconcilia": true,
+       "cobertura_pct": 95.62,
+       "filas": 6,
+       "ms": 406.6
+      },
+      {
+       "gestion": 2025,
+       "total": 18.4728,
+       "total_recalculado": 18.8227,
+       "reconcilia": false,
+       "cobertura_pct": 95.39,
+       "filas": 7,
+       "ms": 413.7
+      },
+      {
+       "gestion": 2026,
+       "total": 37.7725,
+       "total_recalculado": 37.6093,
+       "reconcilia": false,
+       "cobertura_pct": 95.34,
+       "filas": 7,
+       "ms": 393.3
+      }
+     ]
+    },
+    "tipo": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 10.5696,
+       "total_recalculado": 10.5563,
+       "reconcilia": true,
+       "cobertura_pct": 95.63,
+       "filas": 4,
+       "ms": 397.8
+      },
+      {
+       "gestion": 2025,
+       "total": 18.4728,
+       "total_recalculado": 18.7919,
+       "reconcilia": false,
+       "cobertura_pct": 95.39,
+       "filas": 4,
+       "ms": 400.6
+      },
+      {
+       "gestion": 2026,
+       "total": 37.7725,
+       "total_recalculado": 37.6243,
+       "reconcilia": false,
+       "cobertura_pct": 95.32,
+       "filas": 4,
+       "ms": 390.1
+      }
+     ]
+    },
+    "mes": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 10.5696,
+       "total_recalculado": 11.0782,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 396.9
+      },
+      {
+       "gestion": 2025,
+       "total": 18.4728,
+       "total_recalculado": 19.3465,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 400.9
+      },
+      {
+       "gestion": 2026,
+       "total": 37.7725,
+       "total_recalculado": 44.6301,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 5,
+       "ms": 391.6
+      }
+     ]
+    }
+   },
+   "validas": [
+    "programa_origen"
+   ],
+   "veredicto": "Parcial"
+  },
+  "KPI-06": {
+   "dimensiones": {
+    "mes": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2025,
+       "total": 3.8506,
+       "total_recalculado": 3.8506,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 6,
+       "ms": 380.6
+      },
+      {
+       "gestion": 2026,
+       "total": 2.9449,
+       "total_recalculado": 2.9449,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 6,
+       "ms": 377.2
+      }
+     ]
+    },
+    "programa": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2025,
+       "total": 3.8506,
+       "total_recalculado": 3.8506,
+       "reconcilia": true,
+       "cobertura_pct": 99.54,
+       "filas": 118,
+       "ms": 385.1
+      },
+      {
+       "gestion": 2026,
+       "total": 2.9449,
+       "total_recalculado": 2.9449,
+       "reconcilia": true,
+       "cobertura_pct": 99.78,
+       "filas": 133,
+       "ms": 382.2
+      }
+     ]
+    },
+    "escuela": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2025,
+       "total": 3.8506,
+       "total_recalculado": 3.8506,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 5,
+       "ms": 382.2
+      },
+      {
+       "gestion": 2026,
+       "total": 2.9449,
+       "total_recalculado": 2.9449,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 6,
+       "ms": 380.1
+      }
+     ]
+    },
+    "tipo": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2025,
+       "total": 3.8506,
+       "total_recalculado": 3.8506,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 3,
+       "ms": 385.2
+      },
+      {
+       "gestion": 2026,
+       "total": 2.9449,
+       "total_recalculado": 2.9449,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 3,
+       "ms": 378.9
+      }
+     ]
+    }
+   },
+   "validas": [
+    "mes",
+    "programa",
+    "escuela",
+    "tipo"
+   ],
+   "veredicto": "Construir"
+  },
+  "KPI-07": {
+   "dimensiones": {
+    "mes": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 83.1801,
+       "total_recalculado": 83.1801,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 387.4
+      },
+      {
+       "gestion": 2025,
+       "total": 81.8032,
+       "total_recalculado": 81.8032,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 9,
+       "ms": 397.5
+      }
+     ]
+    },
+    "modulo": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 83.1801,
+       "total_recalculado": 83.1801,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 668,
+       "ms": 394.7
+      },
+      {
+       "gestion": 2025,
+       "total": 81.8032,
+       "total_recalculado": 81.8032,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 416,
+       "ms": 390.0
+      }
+     ]
+    },
+    "programa_origen": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 83.1801,
+       "total_recalculado": 83.1801,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 235,
+       "ms": 400.0
+      },
+      {
+       "gestion": 2025,
+       "total": 81.8032,
+       "total_recalculado": 81.8032,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 235,
+       "ms": 393.5
+      }
+     ]
+    },
+    "fuente": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 83.1801,
+       "total_recalculado": 83.1801,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 1,
+       "ms": 387.9
+      },
+      {
+       "gestion": 2025,
+       "total": 81.8032,
+       "total_recalculado": 81.8032,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 1,
+       "ms": 388.8
+      }
+     ]
+    },
+    "escuela": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 83.1801,
+       "total_recalculado": 83.1801,
+       "reconcilia": true,
+       "cobertura_pct": 0.0,
+       "filas": 1,
+       "ms": 388.4
+      },
+      {
+       "gestion": 2025,
+       "total": 81.8032,
+       "total_recalculado": 81.8032,
+       "reconcilia": true,
+       "cobertura_pct": 0.0,
+       "filas": 1,
+       "ms": 388.0
+      }
+     ]
+    }
+   },
+   "validas": [
+    "mes",
+    "modulo",
+    "programa_origen"
+   ],
+   "veredicto": "Construir"
+  },
+  "KPI-08": {
+   "dimensiones": {
+    "mes": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 87.4412,
+       "total_recalculado": 87.4412,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 385.3
+      },
+      {
+       "gestion": 2025,
+       "total": 85.6563,
+       "total_recalculado": 85.6563,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 9,
+       "ms": 384.4
+      }
+     ]
+    },
+    "modulo": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 87.4412,
+       "total_recalculado": 87.4412,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 671,
+       "ms": 410.4
+      },
+      {
+       "gestion": 2025,
+       "total": 85.6563,
+       "total_recalculado": 85.6563,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 416,
+       "ms": 401.9
+      }
+     ]
+    },
+    "programa_origen": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 87.4412,
+       "total_recalculado": 87.4412,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 236,
+       "ms": 395.6
+      },
+      {
+       "gestion": 2025,
+       "total": 85.6563,
+       "total_recalculado": 85.6563,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 242,
+       "ms": 387.6
+      }
+     ]
+    },
+    "fuente": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 87.4412,
+       "total_recalculado": 87.4412,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 1,
+       "ms": 396.2
+      },
+      {
+       "gestion": 2025,
+       "total": 85.6563,
+       "total_recalculado": 85.6563,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 1,
+       "ms": 385.7
+      }
+     ]
+    },
+    "escuela": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 87.4412,
+       "total_recalculado": 87.4412,
+       "reconcilia": true,
+       "cobertura_pct": 0.0,
+       "filas": 1,
+       "ms": 399.0
+      },
+      {
+       "gestion": 2025,
+       "total": 85.6563,
+       "total_recalculado": 85.6563,
+       "reconcilia": true,
+       "cobertura_pct": 0.0,
+       "filas": 1,
+       "ms": 389.9
+      }
+     ]
+    }
+   },
+   "validas": [
+    "mes",
+    "modulo",
+    "programa_origen"
+   ],
+   "veredicto": "Construir"
+  },
+  "KPI-09": {
+   "dimensiones": {
+    "programa": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 570.0,
+       "total_recalculado": 570.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 270,
+       "ms": 410.7
+      },
+      {
+       "gestion": 2025,
+       "total": 441.0,
+       "total_recalculado": 441.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 326,
+       "ms": 411.4
+      }
+     ]
+    },
+    "programa_origen": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 570.0,
+       "total_recalculado": 570.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 270,
+       "ms": 403.8
+      },
+      {
+       "gestion": 2025,
+       "total": 441.0,
+       "total_recalculado": 441.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 326,
+       "ms": 403.3
+      }
+     ]
+    },
+    "prioridad": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 570.0,
+       "total_recalculado": 570.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 3,
+       "ms": 403.3
+      },
+      {
+       "gestion": 2025,
+       "total": 441.0,
+       "total_recalculado": 441.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 3,
+       "ms": 403.2
+      }
+     ]
+    }
+   },
+   "validas": [
+    "programa",
+    "programa_origen",
+    "prioridad"
+   ],
+   "veredicto": "Construir"
+  },
+  "KPI-10": {
+   "dimensiones": {
+    "mes": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 99.9782,
+       "total_recalculado": 99.9782,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 399.2
+      },
+      {
+       "gestion": 2025,
+       "total": 99.9905,
+       "total_recalculado": 99.9905,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 10,
+       "ms": 380.6
+      }
+     ]
+    },
+    "modulo": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 99.9782,
+       "total_recalculado": 99.9782,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 680,
+       "ms": 388.6
+      },
+      {
+       "gestion": 2025,
+       "total": 99.9905,
+       "total_recalculado": 99.9905,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 448,
+       "ms": 393.4
+      }
+     ]
+    },
+    "fuente": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 99.9782,
+       "total_recalculado": 99.9782,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 1,
+       "ms": 383.6
+      },
+      {
+       "gestion": 2025,
+       "total": 99.9905,
+       "total_recalculado": 99.9905,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 1,
+       "ms": 380.2
+      }
+     ]
+    },
+    "programa_origen": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 99.9782,
+       "total_recalculado": 99.9782,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 242,
+       "ms": 385.7
+      },
+      {
+       "gestion": 2025,
+       "total": 99.9905,
+       "total_recalculado": 99.9905,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 267,
+       "ms": 394.5
+      }
+     ]
+    }
+   },
+   "validas": [
+    "mes",
+    "modulo",
+    "programa_origen"
+   ],
+   "veredicto": "Construir"
+  },
+  "KPI-11": {
+   "dimensiones": {
+    "mes": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 100.0,
+       "total_recalculado": 100.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 379.3
+      },
+      {
+       "gestion": 2025,
+       "total": 100.0,
+       "total_recalculado": 100.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 10,
+       "ms": 378.3
+      }
+     ]
+    },
+    "modulo": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 100.0,
+       "total_recalculado": 100.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 680,
+       "ms": 388.0
+      },
+      {
+       "gestion": 2025,
+       "total": 100.0,
+       "total_recalculado": 100.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 448,
+       "ms": 387.2
+      }
+     ]
+    },
+    "fuente": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 100.0,
+       "total_recalculado": 100.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 1,
+       "ms": 389.4
+      },
+      {
+       "gestion": 2025,
+       "total": 100.0,
+       "total_recalculado": 100.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 1,
+       "ms": 384.6
+      }
+     ]
+    },
+    "programa_origen": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 100.0,
+       "total_recalculado": 100.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 242,
+       "ms": 388.0
+      },
+      {
+       "gestion": 2025,
+       "total": 100.0,
+       "total_recalculado": 100.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 267,
+       "ms": 389.7
+      }
+     ]
+    }
+   },
+   "validas": [
+    "mes",
+    "modulo",
+    "programa_origen"
+   ],
+   "veredicto": "Construir"
+  },
+  "KPI-12": {
+   "dimensiones": {
+    "mes": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 17.5998,
+       "total_recalculado": 17.5998,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 375.3
+      },
+      {
+       "gestion": 2025,
+       "total": 28.0976,
+       "total_recalculado": 28.0976,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 378.9
+      },
+      {
+       "gestion": 2026,
+       "total": 20.6141,
+       "total_recalculado": 20.6141,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 4,
+       "ms": 377.9
+      }
+     ]
+    },
+    "categoria": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 17.5998,
+       "total_recalculado": 17.5998,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 2,
+       "ms": 375.1
+      },
+      {
+       "gestion": 2025,
+       "total": 28.0976,
+       "total_recalculado": 28.0976,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 2,
+       "ms": 382.6
+      },
+      {
+       "gestion": 2026,
+       "total": 20.6141,
+       "total_recalculado": 20.6141,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 2,
+       "ms": 375.0
+      }
+     ]
+    }
+   },
+   "validas": [
+    "mes",
+    "categoria"
+   ],
+   "veredicto": "Parcial"
+  },
+  "KPI-13": {
+   "dimensiones": {
+    "mes": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 102.2579,
+       "total_recalculado": 102.2579,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 375.8
+      },
+      {
+       "gestion": 2025,
+       "total": 110.5368,
+       "total_recalculado": 110.5368,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 375.0
+      },
+      {
+       "gestion": 2026,
+       "total": 31.686,
+       "total_recalculado": 31.686,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 376.9
+      }
+     ]
+    },
+    "categoria": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 102.2579,
+       "total_recalculado": 102.2579,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 2,
+       "ms": 374.5
+      },
+      {
+       "gestion": 2025,
+       "total": 110.5368,
+       "total_recalculado": 110.5368,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 2,
+       "ms": 373.8
+      },
+      {
+       "gestion": 2026,
+       "total": 31.686,
+       "total_recalculado": 31.686,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 2,
+       "ms": 374.6
+      }
+     ]
+    }
+   },
+   "validas": [
+    "mes",
+    "categoria"
+   ],
+   "veredicto": "Parcial"
+  },
+  "KPI-14": {
+   "dimensiones": {
+    "mes": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 0.0,
+       "total_recalculado": 0.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 380.6
+      },
+      {
+       "gestion": 2025,
+       "total": 0.0,
+       "total_recalculado": 0.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 387.6
+      },
+      {
+       "gestion": 2026,
+       "total": 12278356.22,
+       "total_recalculado": 12278356.22,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 378.7
+      }
+     ]
+    },
+    "categoria": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 0.0,
+       "total_recalculado": 0.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 2,
+       "ms": 376.5
+      },
+      {
+       "gestion": 2025,
+       "total": 0.0,
+       "total_recalculado": 0.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 2,
+       "ms": 386.4
+      },
+      {
+       "gestion": 2026,
+       "total": 12278356.22,
+       "total_recalculado": 12278356.22,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 2,
+       "ms": 374.9
+      }
+     ]
+    }
+   },
+   "validas": [
+    "mes",
+    "categoria"
+   ],
+   "veredicto": "Parcial"
+  },
+  "KPI-15": {
+   "dimensiones": {
+    "programa_origen": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 69.5036,
+       "total_recalculado": 69.5036,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 80,
+       "ms": 398.2
+      },
+      {
+       "gestion": 2025,
+       "total": 78.0608,
+       "total_recalculado": 78.0608,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 121,
+       "ms": 407.0
+      },
+      {
+       "gestion": 2026,
+       "total": 23.065,
+       "total_recalculado": 23.065,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 102,
+       "ms": 389.4
+      }
+     ]
+    },
+    "programa": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 69.5036,
+       "total_recalculado": 69.5036,
+       "reconcilia": true,
+       "cobertura_pct": 95.96,
+       "filas": 69,
+       "ms": 405.4
+      },
+      {
+       "gestion": 2025,
+       "total": 78.0608,
+       "total_recalculado": 78.0608,
+       "reconcilia": true,
+       "cobertura_pct": 96.22,
+       "filas": 104,
+       "ms": 404.4
+      },
+      {
+       "gestion": 2026,
+       "total": 23.065,
+       "total_recalculado": 23.065,
+       "reconcilia": true,
+       "cobertura_pct": 95.22,
+       "filas": 76,
+       "ms": 390.3
+      }
+     ]
+    },
+    "escuela": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 69.5036,
+       "total_recalculado": 69.5036,
+       "reconcilia": true,
+       "cobertura_pct": 95.96,
+       "filas": 6,
+       "ms": 395.8
+      },
+      {
+       "gestion": 2025,
+       "total": 78.0608,
+       "total_recalculado": 78.0608,
+       "reconcilia": true,
+       "cobertura_pct": 96.22,
+       "filas": 6,
+       "ms": 402.5
+      },
+      {
+       "gestion": 2026,
+       "total": 23.065,
+       "total_recalculado": 23.065,
+       "reconcilia": true,
+       "cobertura_pct": 95.22,
+       "filas": 7,
+       "ms": 388.1
+      }
+     ]
+    },
+    "tipo": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 69.5036,
+       "total_recalculado": 69.5036,
+       "reconcilia": true,
+       "cobertura_pct": 95.96,
+       "filas": 4,
+       "ms": 399.0
+      },
+      {
+       "gestion": 2025,
+       "total": 78.0608,
+       "total_recalculado": 78.0608,
+       "reconcilia": true,
+       "cobertura_pct": 96.22,
+       "filas": 4,
+       "ms": 401.5
+      },
+      {
+       "gestion": 2026,
+       "total": 23.065,
+       "total_recalculado": 23.065,
+       "reconcilia": true,
+       "cobertura_pct": 95.22,
+       "filas": 4,
+       "ms": 387.4
+      }
+     ]
+    },
+    "mes": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 69.5036,
+       "total_recalculado": 69.5036,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 11,
+       "ms": 397.6
+      },
+      {
+       "gestion": 2025,
+       "total": 78.0608,
+       "total_recalculado": 78.0608,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 397.6
+      },
+      {
+       "gestion": 2026,
+       "total": 23.065,
+       "total_recalculado": 23.065,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 4,
+       "ms": 389.5
+      }
+     ]
+    },
+    "concepto": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 69.5036,
+       "total_recalculado": 69.5036,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 1,
+       "ms": 396.2
+      },
+      {
+       "gestion": 2025,
+       "total": 78.0608,
+       "total_recalculado": 78.0608,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 1,
+       "ms": 403.7
+      },
+      {
+       "gestion": 2026,
+       "total": 23.065,
+       "total_recalculado": 23.065,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 1,
+       "ms": 386.5
+      }
+     ]
+    }
+   },
+   "validas": [
+    "programa_origen",
+    "programa",
+    "escuela",
+    "tipo",
+    "mes"
+   ],
+   "veredicto": "Construir"
+  },
+  "KPI-16": {
+   "dimensiones": {
+    "programa_origen": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 3.1887,
+       "total_recalculado": 3.1887,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 242,
+       "ms": 396.0
+      },
+      {
+       "gestion": 2025,
+       "total": 6.4194,
+       "total_recalculado": 6.4194,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 267,
+       "ms": 395.7
+      }
+     ]
+    },
+    "modulo": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 3.1887,
+       "total_recalculado": 3.5981,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 680,
+       "ms": 396.4
+      },
+      {
+       "gestion": 2025,
+       "total": 6.4194,
+       "total_recalculado": 6.0528,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 448,
+       "ms": 394.1
+      }
+     ]
+    },
+    "mes": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 3.1887,
+       "total_recalculado": 3.098,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 391.3
+      },
+      {
+       "gestion": 2025,
+       "total": 6.4194,
+       "total_recalculado": 6.1813,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 10,
+       "ms": 387.8
+      }
+     ]
+    }
+   },
+   "validas": [
+    "programa_origen"
+   ],
+   "veredicto": "Parcial"
+  },
+  "KPI-17": {
+   "dimensiones": {
+    "programa": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 58.0,
+       "total_recalculado": 58.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 270,
+       "ms": 401.6
+      },
+      {
+       "gestion": 2025,
+       "total": 116.0,
+       "total_recalculado": 116.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 326,
+       "ms": 406.8
+      }
+     ]
+    },
+    "programa_origen": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 58.0,
+       "total_recalculado": 58.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 270,
+       "ms": 406.0
+      },
+      {
+       "gestion": 2025,
+       "total": 116.0,
+       "total_recalculado": 116.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 326,
+       "ms": 404.8
+      }
+     ]
+    },
+    "prioridad": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 58.0,
+       "total_recalculado": 58.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 3,
+       "ms": 404.4
+      },
+      {
+       "gestion": 2025,
+       "total": 116.0,
+       "total_recalculado": 116.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 3,
+       "ms": 401.8
+      }
+     ]
+    }
+   },
+   "validas": [
+    "programa",
+    "programa_origen",
+    "prioridad"
+   ],
+   "veredicto": "Construir"
+  },
+  "KPI-19": {
+   "dimensiones": {
+    "mes": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 81.1001,
+       "total_recalculado": 81.1001,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 3,
+       "ms": 397.6
+      },
+      {
+       "gestion": 2025,
+       "total": 81.9983,
+       "total_recalculado": 81.9983,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 501.6
+      },
+      {
+       "gestion": 2026,
+       "total": 84.0038,
+       "total_recalculado": 84.0038,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 5,
+       "ms": 432.4
+      }
+     ]
+    },
+    "modulo": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 81.1001,
+       "total_recalculado": 81.1001,
+       "reconcilia": true,
+       "cobertura_pct": 90.59,
+       "filas": 66,
+       "ms": 407.2
+      },
+      {
+       "gestion": 2025,
+       "total": 81.9983,
+       "total_recalculado": 81.9983,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 776,
+       "ms": 553.1
+      },
+      {
+       "gestion": 2026,
+       "total": 84.0038,
+       "total_recalculado": 84.0038,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 424,
+       "ms": 460.3
+      }
+     ]
+    },
+    "pregunta": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 81.1001,
+       "total_recalculado": 81.1001,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 407.8
+      },
+      {
+       "gestion": 2025,
+       "total": 81.9983,
+       "total_recalculado": 81.9983,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 45,
+       "ms": 587.2
+      },
+      {
+       "gestion": 2026,
+       "total": 84.0038,
+       "total_recalculado": 84.0038,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 44,
+       "ms": 480.7
+      }
+     ]
+    },
+    "escuela": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 81.1001,
+       "total_recalculado": 81.1001,
+       "reconcilia": true,
+       "cobertura_pct": 24.0,
+       "filas": 5,
+       "ms": 400.9
+      },
+      {
+       "gestion": 2025,
+       "total": 81.9983,
+       "total_recalculado": 81.9983,
+       "reconcilia": true,
+       "cobertura_pct": 8.84,
+       "filas": 6,
+       "ms": 491.6
+      },
+      {
+       "gestion": 2026,
+       "total": 84.0038,
+       "total_recalculado": 84.0038,
+       "reconcilia": true,
+       "cobertura_pct": 9.62,
+       "filas": 7,
+       "ms": 445.7
+      }
+     ]
+    }
+   },
+   "validas": [
+    "mes",
+    "modulo",
+    "pregunta"
+   ],
+   "veredicto": "Construir"
+  },
+  "KPI-20": {
+   "dimensiones": {
+    "mes": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 79.7198,
+       "total_recalculado": 79.7198,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 3,
+       "ms": 409.7
+      },
+      {
+       "gestion": 2025,
+       "total": 77.753,
+       "total_recalculado": 77.753,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 479.5
+      },
+      {
+       "gestion": 2026,
+       "total": 80.195,
+       "total_recalculado": 80.195,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 5,
+       "ms": 427.3
+      }
+     ]
+    },
+    "modulo": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 79.7198,
+       "total_recalculado": 79.7198,
+       "reconcilia": true,
+       "cobertura_pct": 96.15,
+       "filas": 25,
+       "ms": 413.0
+      },
+      {
+       "gestion": 2025,
+       "total": 77.753,
+       "total_recalculado": 77.753,
+       "reconcilia": true,
+       "cobertura_pct": 99.94,
+       "filas": 146,
+       "ms": 531.2
+      },
+      {
+       "gestion": 2026,
+       "total": 80.195,
+       "total_recalculado": 80.195,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 240,
+       "ms": 437.9
+      }
+     ]
+    },
+    "pregunta": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 79.7198,
+       "total_recalculado": 79.7198,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 11,
+       "ms": 405.2
+      },
+      {
+       "gestion": 2025,
+       "total": 77.753,
+       "total_recalculado": 77.753,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 18,
+       "ms": 565.8
+      },
+      {
+       "gestion": 2026,
+       "total": 80.195,
+       "total_recalculado": 80.195,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 15,
+       "ms": 466.4
+      }
+     ]
+    },
+    "escuela": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 79.7198,
+       "total_recalculado": 79.7198,
+       "reconcilia": true,
+       "cobertura_pct": 4.2,
+       "filas": 3,
+       "ms": 400.0
+      },
+      {
+       "gestion": 2025,
+       "total": 77.753,
+       "total_recalculado": 77.753,
+       "reconcilia": true,
+       "cobertura_pct": 89.6,
+       "filas": 6,
+       "ms": 462.8
+      },
+      {
+       "gestion": 2026,
+       "total": 80.195,
+       "total_recalculado": 80.195,
+       "reconcilia": true,
+       "cobertura_pct": 70.62,
+       "filas": 7,
+       "ms": 428.2
+      }
+     ]
+    }
+   },
+   "validas": [
+    "mes",
+    "modulo",
+    "pregunta"
+   ],
+   "veredicto": "Construir"
+  },
+  "KPI-21": {
+   "dimensiones": {
+    "programa_origen": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 3481.0,
+       "total_recalculado": 3481.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 242,
+       "ms": 389.2
+      },
+      {
+       "gestion": 2025,
+       "total": 3505.0,
+       "total_recalculado": 3505.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 267,
+       "ms": 389.5
+      }
+     ]
+    },
+    "modulo": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 3481.0,
+       "total_recalculado": 13118.0,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 680,
+       "ms": 395.0
+      },
+      {
+       "gestion": 2025,
+       "total": 3505.0,
+       "total_recalculado": 10458.0,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 448,
+       "ms": 390.2
+      }
+     ]
+    },
+    "mes": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 3481.0,
+       "total_recalculado": 3583.0,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 388.0
+      },
+      {
+       "gestion": 2025,
+       "total": 3505.0,
+       "total_recalculado": 3640.0,
+       "reconcilia": false,
+       "cobertura_pct": 100.0,
+       "filas": 10,
+       "ms": 391.0
+      }
+     ]
+    },
+    "fuente": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 3481.0,
+       "total_recalculado": 3481.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 1,
+       "ms": 393.1
+      },
+      {
+       "gestion": 2025,
+       "total": 3505.0,
+       "total_recalculado": 3505.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 1,
+       "ms": 391.8
+      }
+     ]
+    }
+   },
+   "validas": [
+    "programa_origen"
+   ],
+   "veredicto": "Parcial"
+  },
+  "KPI-22": {
+   "dimensiones": {
+    "institucion": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 1617.0,
+       "total_recalculado": 1617.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 15,
+       "ms": 382.2
+      },
+      {
+       "gestion": 2025,
+       "total": 2585.0,
+       "total_recalculado": 2585.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 17,
+       "ms": 379.3
+      }
+     ]
+    },
+    "programa": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 1617.0,
+       "total_recalculado": 1617.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 62,
+       "ms": 384.2
+      },
+      {
+       "gestion": 2025,
+       "total": 2585.0,
+       "total_recalculado": 2585.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 80,
+       "ms": 381.1
+      }
+     ]
+    },
+    "mes": {
+     "valida": false,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 1617.0,
+       "total_recalculado": 1617.0,
+       "reconcilia": true,
+       "cobertura_pct": 69.2,
+       "filas": 13,
+       "ms": 380.3
+      },
+      {
+       "gestion": 2025,
+       "total": 2585.0,
+       "total_recalculado": 2585.0,
+       "reconcilia": true,
+       "cobertura_pct": 70.1,
+       "filas": 12,
+       "ms": 377.5
+      }
+     ]
+    }
+   },
+   "validas": [
+    "institucion",
+    "programa"
+   ],
+   "veredicto": "Parcial"
+  },
+  "KPI-23": {
+   "dimensiones": {
+    "escuela": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 100.0,
+       "total_recalculado": 100.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 6,
+       "ms": 381.2
+      },
+      {
+       "gestion": 2025,
+       "total": 99.7674,
+       "total_recalculado": 99.7674,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 6,
+       "ms": 378.4
+      },
+      {
+       "gestion": 2026,
+       "total": 46.6238,
+       "total_recalculado": 46.6238,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 5,
+       "ms": 381.4
+      }
+     ]
+    },
+    "tipo": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 100.0,
+       "total_recalculado": 100.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 4,
+       "ms": 379.3
+      },
+      {
+       "gestion": 2025,
+       "total": 99.7674,
+       "total_recalculado": 99.7674,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 4,
+       "ms": 377.6
+      },
+      {
+       "gestion": 2026,
+       "total": 46.6238,
+       "total_recalculado": 46.6238,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 4,
+       "ms": 379.5
+      }
+     ]
+    },
+    "mes": {
+     "valida": true,
+     "por_gestion": [
+      {
+       "gestion": 2024,
+       "total": 100.0,
+       "total_recalculado": 100.0,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 8,
+       "ms": 378.9
+      },
+      {
+       "gestion": 2025,
+       "total": 99.7674,
+       "total_recalculado": 99.7674,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 12,
+       "ms": 382.8
+      },
+      {
+       "gestion": 2026,
+       "total": 46.6238,
+       "total_recalculado": 46.6238,
+       "reconcilia": true,
+       "cobertura_pct": 100.0,
+       "filas": 7,
+       "ms": 380.1
+      }
+     ]
+    }
+   },
+   "validas": [
+    "escuela",
+    "tipo",
+    "mes"
+   ],
+   "veredicto": "Construir"
+  },
+  "KPI-18": {
+   "dimensiones": {},
+   "validas": [],
+   "veredicto": "Sin datos",
+   "motivo": "Los pendientes de revisión se fechan leyendo el texto de cada documento; no tienen programa, mes ni escuela asociados, así que no se pueden repartir sin inventar la asignación."
+  }
+ }
+}

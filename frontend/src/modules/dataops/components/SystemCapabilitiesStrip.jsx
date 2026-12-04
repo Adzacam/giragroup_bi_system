@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   FileSpreadsheet, FileText, Cpu, ShieldCheck, History, Play,
   Sparkles, Gauge, BarChart3, Lock, GitCompare, AlertTriangle, Database, Link2, CheckCircle2,
@@ -30,22 +30,28 @@ const CARDS_BY_STEP = {
   ],
 };
 
+// En móvil las tarjetas van plegadas para que la zona de trabajo quede cerca del inicio (F1-ING-02).
+const esMovil = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 640px)').matches;
+
 export default function SystemCapabilitiesStrip({ step = 1 }) {
   const cards = CARDS_BY_STEP[step] || CARDS_BY_STEP[1];
+  const [abierto, setAbierto] = useState(() => !esMovil());
   return (
-    <section
+    <details
+      open={abierto}
+      onToggle={(e) => setAbierto(e.currentTarget.open)}
       aria-label="Qué hizo el sistema en este paso"
-      className="floating-artifact"
+      className="floating-artifact dataops-capacidades"
       style={{ padding: '14px 18px', marginBottom: 18 }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-        <h2 className="serif-heading" style={{ fontSize: 15, margin: 0, color: 'var(--color-ink-black)' }}>
+      <summary style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: abierto ? 10 : 0, cursor: 'pointer', minHeight: 32 }}>
+        <h2 className="serif-heading" style={{ fontSize: 15, margin: 0, color: 'var(--color-ink-black)', display: 'inline' }}>
           Qué hizo el sistema en este paso
         </h2>
         <span style={{ fontSize: 11.5, color: 'var(--color-slate-gray)' }}>
-          Calidad integral del pipeline DataOps
+          {abierto ? 'Ocultar detalle' : `Ver detalle (${cards.length})`}
         </span>
-      </div>
+      </summary>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: 10 }}>
         {cards.map((c) => {
           const Icon = c.icon;
@@ -71,6 +77,6 @@ export default function SystemCapabilitiesStrip({ step = 1 }) {
           );
         })}
       </div>
-    </section>
+    </details>
   );
 }

@@ -38,6 +38,13 @@ import { campoDeEntidad, maskCiCliente, partirCeldas, revelarNombreEnTexto } fro
 
 const SRC = path.resolve(__dirname, '../../..');
 const leer = (rel) => fs.readFileSync(path.join(SRC, rel), 'utf-8');
+
+// V1.1-E4: la vista de alertas se partió en alertas/*.jsx; las comprobaciones leen el conjunto completo de sus archivos.
+const leerVistaAlertas = () => {
+  const dir = path.join(SRC, 'modules/academic/alertas');
+  const partes = fs.readdirSync(dir).filter((f) => f.endsWith('.jsx')).sort().map((f) => leer(`modules/academic/alertas/${f}`));
+  return [leer('modules/academic/RendimientoAlertas.jsx'), ...partes].join(String.fromCharCode(10));
+};
 const html = (nodo) => renderToStaticMarkup(nodo);
 const etiquetas = (out) => [...out.matchAll(/aria-label="(Ver [^"]+)"/g)].map((m) => m[1]);
 
@@ -234,7 +241,7 @@ describe('F14B-S5 pantallas de alertas y auditoría: lectura del código', () =>
   });
 
   it('las tres pantallas usan la máscara idempotente y la ficha cruzada tiene botón para el nombre', () => {
-    const alertas = leer('modules/academic/RendimientoAlertas.jsx');
+    const alertas = leerVistaAlertas();
     expect(alertas).toContain('maskCiCliente');
     expect(alertas).toMatch(/selectedStudentId\} campo="nombre" origen="estudiante"/);
     expect(leer('modules/finance/CarteraMora.jsx')).toContain('maskCiCliente');

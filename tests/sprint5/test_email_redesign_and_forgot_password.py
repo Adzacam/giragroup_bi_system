@@ -76,7 +76,7 @@ def cleanup_temp_db():
 
 def test_mask_email_function():
     # Validación de enmascaramiento según requerimiento de privacidad
-    assert mask_email("admin_general@giragroup.local") == "daz********@gmail.com"
+    assert mask_email("admin_general@giragroup.local") == "adm********@giragroup.local"
     assert mask_email("admin_general@giragroup.bo") == "adm********@giragroup.bo"
     assert mask_email("qa@test.bo") == "q****@test.bo"
     assert mask_email("a@b.com") == "a****@b.com"
@@ -123,7 +123,7 @@ def test_otp_email_template_elements_and_subject():
     assert "#D99B26" in html or "#d99b26" in html
 
     # Correo enmascarado
-    assert "daz********@gmail.com" in html
+    assert "adm********@giragroup.local" in html
     assert "admin_general@giragroup.local" not in html
 
     # Código OTP destacado y acción
@@ -153,7 +153,7 @@ def test_password_reset_email_template_elements():
         expires_in_minutes=15
     )
     assert "GIRA" in html and "GROUP" in html
-    assert "daz********@gmail.com" in html
+    assert "adm********@giragroup.local" in html
     assert "Gira#8kP4m2" in html
     assert "Copia esta contraseña e inicia sesión en la plataforma" in html
     assert "Actualiza tu contraseña" in html

@@ -85,30 +85,30 @@ export default function LoginHeroPane() {
       >
         <defs>
           <linearGradient id={silverGradTrId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
-            <stop offset="26%" stopColor="#CBD5E1" stopOpacity="0.72" />
-            <stop offset="52%" stopColor="#FFFFFF" stopOpacity="1" />
-            <stop offset="74%" stopColor="#F1B844" stopOpacity="0.85" />
-            <stop offset="100%" stopColor="#94A3B8" stopOpacity="0" />
+            <stop offset="0%" stopColor="var(--login-hero-blanco)" stopOpacity="0" />
+            <stop offset="26%" stopColor="var(--login-hero-plata)" stopOpacity="0.72" />
+            <stop offset="52%" stopColor="var(--login-hero-blanco)" stopOpacity="1" />
+            <stop offset="74%" stopColor="var(--login-hero-oro)" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="var(--login-hero-acero)" stopOpacity="0" />
           </linearGradient>
           <linearGradient id={silverGradBlId} x1="100%" y1="100%" x2="0%" y2="0%">
-            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
-            <stop offset="26%" stopColor="#CBD5E1" stopOpacity="0.72" />
-            <stop offset="52%" stopColor="#FFFFFF" stopOpacity="1" />
-            <stop offset="74%" stopColor="#F1B844" stopOpacity="0.85" />
-            <stop offset="100%" stopColor="#94A3B8" stopOpacity="0" />
+            <stop offset="0%" stopColor="var(--login-hero-blanco)" stopOpacity="0" />
+            <stop offset="26%" stopColor="var(--login-hero-plata)" stopOpacity="0.72" />
+            <stop offset="52%" stopColor="var(--login-hero-blanco)" stopOpacity="1" />
+            <stop offset="74%" stopColor="var(--login-hero-oro)" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="var(--login-hero-acero)" stopOpacity="0" />
           </linearGradient>
           <linearGradient id={dropGradId} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#CBD5E1" stopOpacity="0" />
-            <stop offset="52%" stopColor="#F1B844" stopOpacity="0.75" />
-            <stop offset="82%" stopColor="#FFFFFF" stopOpacity="0.98" />
-            <stop offset="100%" stopColor="#F1B844" stopOpacity="0.90" />
+            <stop offset="0%" stopColor="var(--login-hero-plata)" stopOpacity="0" />
+            <stop offset="52%" stopColor="var(--login-hero-oro)" stopOpacity="0.75" />
+            <stop offset="82%" stopColor="var(--login-hero-blanco)" stopOpacity="0.98" />
+            <stop offset="100%" stopColor="var(--login-hero-oro)" stopOpacity="0.90" />
           </linearGradient>
           <linearGradient id={circuitGradId} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#94A3B8" stopOpacity="0.50" />
-            <stop offset="48%" stopColor="#F1B844" stopOpacity="0.78" />
-            <stop offset="75%" stopColor="#E2E8F0" stopOpacity="0.85" />
-            <stop offset="100%" stopColor="#CBD5E1" stopOpacity="0" />
+            <stop offset="0%" stopColor="var(--login-hero-acero)" stopOpacity="0.50" />
+            <stop offset="48%" stopColor="var(--login-hero-oro)" stopOpacity="0.78" />
+            <stop offset="75%" stopColor="var(--login-hero-hielo)" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="var(--login-hero-plata)" stopOpacity="0" />
           </linearGradient>
         </defs>
 
@@ -150,7 +150,7 @@ export default function LoginHeroPane() {
                   y1={ln.y1}
                   x2={ln.x}
                   y2={ln.y2}
-                  stroke="#CBD5E1"
+                  stroke="var(--login-hero-plata)"
                   strokeOpacity={ln.op}
                   strokeWidth="0.75"
                   vectorEffect="non-scaling-stroke"
@@ -196,7 +196,7 @@ export default function LoginHeroPane() {
                 <path
                   d={d}
                   fill="none"
-                  stroke={idx % 2 === 0 ? '#F1B844' : '#FFFFFF'}
+                  stroke={idx % 2 === 0 ? 'var(--login-hero-oro)' : 'var(--login-hero-blanco)'}
                   strokeWidth="1.35"
                   strokeLinecap="round"
                   vectorEffect="non-scaling-stroke"
@@ -288,7 +288,7 @@ export default function LoginHeroPane() {
               INTELIGENCIA EJECUTIVA · CMI &amp; ANALÍTICA PREDICTIVA
             </span>
             <span className="v2-hero-card-badge-gold">
-              22 KPIS · m=12
+              23 KPI · m=12
             </span>
           </div>
 

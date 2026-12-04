@@ -107,6 +107,8 @@ services:
       # F15-6: el conteo de ejemplos nuevos usa el conversor (scripts/) y las referencias gold/dev (data/); solo lectura
       - ./scripts:/scripts:ro
       - ./data:/data:ro
+      # Copias físicas de cada lote subido (routers/dataops/ingesta.py): la API escribe aquí, por eso va en escritura
+      - ./data/landing:/data/landing
 
   # 5. Microservicio Auth & IAM (Puerto 8001 aislado en red interna Docker)
   auth-service:

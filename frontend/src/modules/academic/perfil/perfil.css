@@ -1,0 +1,10 @@
+/* V1.1-E2: perfil demográfico. Solo tokens del tablero. */
+.pd-barras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pd-barras__fila { display: grid; grid-template-columns: minmax(90px, 30%) 1fr auto; align-items: center; gap: 10px; font-size: 13px; }
+.pd-barras__nombre { color: var(--v2-tab-text); overflow-wrap: anywhere; }
+.pd-barras__pista { display: block; height: 10px; background: var(--v2-tab-border); border-radius: 5px; overflow: hidden; }
+.pd-barras__pista > span { display: block; height: 100%; background: var(--v2-seq-navy-3); border-radius: 5px; }
+.pd-barras__valor { font-variant-numeric: tabular-nums; color: var(--v2-tab-text); white-space: nowrap; text-align: right; }
+.pd-barras__valor--k { color: var(--v2-tab-muted, var(--v2-tab-text)); font-style: italic; }
+.pd-aviso { margin: 0 0 8px; padding: 8px 12px; border: 1px solid var(--v2-tab-border); border-left: 3px solid var(--v2-seq-gold-3); border-radius: 6px; color: var(--v2-tab-text); font-size: 13px; }
+@media (max-width: 600px) { .pd-barras__fila { grid-template-columns: 1fr auto; } .pd-barras__pista { grid-column: 1 / -1; } }

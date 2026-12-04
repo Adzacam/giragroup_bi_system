@@ -1,0 +1,1820 @@
+{
+  "financiera": {
+    "ambito": "financiera",
+    "facetas": {
+      "gestion": [
+        {
+          "valor": 2024,
+          "n": 9349
+        },
+        {
+          "valor": 2025,
+          "n": 12955
+        },
+        {
+          "valor": 2026,
+          "n": 4845
+        }
+      ],
+      "mes": [
+        {
+          "valor": 1,
+          "n": 2527
+        },
+        {
+          "valor": 2,
+          "n": 2882
+        },
+        {
+          "valor": 3,
+          "n": 2348
+        },
+        {
+          "valor": 4,
+          "n": 2855
+        },
+        {
+          "valor": 5,
+          "n": 2448
+        },
+        {
+          "valor": 6,
+          "n": 1960
+        },
+        {
+          "valor": 7,
+          "n": 2042
+        },
+        {
+          "valor": 8,
+          "n": 2105
+        },
+        {
+          "valor": 9,
+          "n": 1900
+        },
+        {
+          "valor": 10,
+          "n": 2185
+        },
+        {
+          "valor": 11,
+          "n": 2189
+        },
+        {
+          "valor": 12,
+          "n": 1708
+        }
+      ],
+      "escuela": [
+        {
+          "valor": "Salud",
+          "n": 11643
+        },
+        {
+          "valor": "Negocios",
+          "n": 7124
+        },
+        {
+          "valor": "Leyes",
+          "n": 2746
+        },
+        {
+          "valor": "Tecnologia e Ingeniería",
+          "n": 2240
+        },
+        {
+          "valor": "Ciencias Sociales",
+          "n": 2032
+        },
+        {
+          "valor": "Tecnología",
+          "n": 218
+        }
+      ],
+      "tipo": [
+        {
+          "valor": "Diplomado",
+          "n": 19097
+        },
+        {
+          "valor": "Curso",
+          "n": 3514
+        },
+        {
+          "valor": "Programa experto",
+          "n": 3392
+        }
+      ],
+      "programa": [
+        {
+          "valor": "DIPLOMADO EN MEDICINA ESTÉTICA",
+          "n": 1841
+        },
+        {
+          "valor": "DIPLOMADO EN ECOGRAFÍA ABDOMINAL Y GINECO-OBSTÉTRICA",
+          "n": 786
+        },
+        {
+          "valor": "DIPLOMADO EN EDUCACIÓN SUPERIOR POR COMPETENCIAS E INNOVACIÓN TECNOLÓGICA",
+          "n": 751
+        },
+        {
+          "valor": "DIPLOMADO INTERNACIONAL DE ALTO NIVEL EN MEDICINA ESTÉTICA, LÁSER Y ANTIENVEJECIMIENTO",
+          "n": 695
+        },
+        {
+          "valor": "DIPLOMADO EN DERECHO NOTARIAL EN BOLIVIA",
+          "n": 607
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN MICROSOFT EXCEL",
+          "n": 529
+        },
+        {
+          "valor": "CURSO EN ATENCIÓN AL CLIENTE Y MANEJO DE CONFLICTOS",
+          "n": 483
+        },
+        {
+          "valor": "DIPLOMADO EN MARKETING DIGITAL Y SOCIAL MEDIA",
+          "n": 482
+        },
+        {
+          "valor": "DIPLOMADO EN IMAGENOLOGÍA Y ECOGRAFÍA",
+          "n": 473
+        },
+        {
+          "valor": "CURSO INTELIGENCIA ARTIFICIAL APLICADA AL DERECHO",
+          "n": 468
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN NUTRICIÓN DEPORTIVA",
+          "n": 417
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN MICROSOFT POWER BI",
+          "n": 403
+        },
+        {
+          "valor": "DIPLOMADO DE URGENCIAS Y EMERGENCIAS CLÍNICAS QUIRÚRGICAS",
+          "n": 394
+        },
+        {
+          "valor": "DIPLOMADO EN FARMACOLOGÍA TERAPÉUTICA",
+          "n": 353
+        },
+        {
+          "valor": "DIPLOMADO EN ANATOMÍA HUMANA",
+          "n": 333
+        },
+        {
+          "valor": "CURSO ESPECIALIZADO EN PROCESOS DE CONTRATACIÓN DE BIENES Y SERVICIOS DEL ESTADO PLURINACIONAL SABS D.S. 181",
+          "n": 325
+        },
+        {
+          "valor": "DIPLOMADO EN ANÁLISIS CLÍNICO Y MICROBIOLOGÍA LABORATORIAL",
+          "n": 316
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN Y ADMINISTRACIÓN DE TALENTO HUMANO",
+          "n": 311
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN Y DIRECCIÓN DE PROYECTOS CON ENFOQUE PMI",
+          "n": 295
+        },
+        {
+          "valor": "DIPLOMADO EN GERENCIA ADMINISTRATIVA FINANCIERA",
+          "n": 294
+        },
+        {
+          "valor": "DIPLOMADO EN MARKETING ANALYTICS",
+          "n": 286
+        },
+        {
+          "valor": "DIPLOMADO EN COMERCIO EXTERIOR Y GESTIÓN ADUANERA",
+          "n": 261
+        },
+        {
+          "valor": "DIPLOMADO EN PSICOTERAPIA SISTÉMICA FAMILIAR Y DE PAREJA",
+          "n": 252
+        },
+        {
+          "valor": "DIPLOMADO EN PRODUCCIÓN DE ARTÍCULOS CIENTÍFICOS EN SALUD",
+          "n": 229
+        },
+        {
+          "valor": "DIPLOMADO EN TRASTORNOS DE LA COMUNICACIÓN HABLA Y LENGUAJE – FONOAUDIOLOGÍA",
+          "n": 227
+        },
+        {
+          "valor": "DIPLOMADO EN ULTRASONOGRAFÍA GENERAL, ECOGRAFÍA MUSCULOESQUELÉTICO Y ECOGRAFÍA PEDIÁTRICA",
+          "n": 222
+        },
+        {
+          "valor": "CURSO EN USO DE HERRAMIENTAS TECNOLÓGICAS PARA EDUCADORES",
+          "n": 217
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN EMPRESARIAL CON MICROSOFT EXCEL",
+          "n": 216
+        },
+        {
+          "valor": "DIPLOMADO EN INTELIGENCIA ARTIFICIAL Y MACHINE LEARNING",
+          "n": 215
+        },
+        {
+          "valor": "CURSO EN EDICIÓN DE VIDEO PARA REDES SOCIALES",
+          "n": 210
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN DE IMPUESTOS NACIONALES",
+          "n": 208
+        },
+        {
+          "valor": "DIPLOMADO EN INMUNOHEMATOLOGÍA DE BANCOS DE SANGRE Y SERVICIOS DE TRANSFUSIÓN (Mención en Inmunoserología)",
+          "n": 203
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN ORGANIZACIÓN DE EVENTOS",
+          "n": 203
+        },
+        {
+          "valor": "DIPLOMADO EN BUSINESS INTELLIGENCE",
+          "n": 190
+        },
+        {
+          "valor": "DIPLOMADO EN OZONOTERAPIA MÉDICA",
+          "n": 190
+        },
+        {
+          "valor": "DIPLOMADO EN DERECHO CORPORATIVO Y ESTRATEGIA EMPRESARIAL",
+          "n": 189
+        },
+        {
+          "valor": "DIPLOMADO EN ECOGRAFÍA DOPPLER VASCULAR",
+          "n": 188
+        },
+        {
+          "valor": "DIPLOMADO EN DERECHO PENAL Y PROCESAL PENAL",
+          "n": 184
+        },
+        {
+          "valor": "DIPLOMADO EN LEGISLACIÓN Y REGULACIÓN FARMACÉUTICA",
+          "n": 176
+        },
+        {
+          "valor": "DIPLOMADO EN FINANZAS CORPORATIVAS, TECNOLOGÍAS E INNOVACIÓN",
+          "n": 171
+        },
+        {
+          "valor": "DIPLOMADO EN LIDERAZGO COMERCIAL Y ESTRATEGIA DE VENTAS",
+          "n": 171
+        },
+        {
+          "valor": "DIPLOMADO EN NEUROCIENCIA E INNOVACIÓN EDUCATIVA",
+          "n": 168
+        },
+        {
+          "valor": "DIPLOMADO EN DERECHO DE LAS FAMILIAS Y SU PROCEDIMIENTO",
+          "n": 166
+        },
+        {
+          "valor": "DIPLOMADO EN DIRECCIÓN Y GESTIÓN DE PROYECTOS CON ENFOQUES ÁGILES",
+          "n": 166
+        },
+        {
+          "valor": "DIPLOMADO EN CUIDADOS PALIATIVOS",
+          "n": 163
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN BASES DE DATOS Y SQL",
+          "n": 155
+        },
+        {
+          "valor": "CURSO EN TRANSFERENCIA DE BIENES INMUEBLES, ELABORACIÓN DE CONTRATOS DE COMPRAVENTA Y CORRECCIÓN DE ERRORES POR LA VÍA ADMINISTRATIVA",
+          "n": 154
+        },
+        {
+          "valor": "DIPLOMADO EN ODONTOPEDIATRÍA INTEGRAL",
+          "n": 150
+        },
+        {
+          "valor": "DIPLOMADO EN DERECHO BANCARIO",
+          "n": 147
+        },
+        {
+          "valor": "DIPLOMADO EN TÉCNICA LEGISLATIVA Y PRODUCCIÓN NORMATIVA",
+          "n": 147
+        },
+        {
+          "valor": "DIPLOMADO EN PARASITOLOGÍA CLÍNICA Y GESTIÓN DE CALIDAD LABORATORIAL",
+          "n": 146
+        },
+        {
+          "valor": "DIPLOMADO EN INSTRUMENTACIÓN QUIRÚRGICA",
+          "n": 145
+        },
+        {
+          "valor": "CURSO EN BIENESTAR Y SALUD MENTAL EN EL TRABAJO",
+          "n": 140
+        },
+        {
+          "valor": "DIPLOMADO EN OBESIDAD Y SÍNDROME METABÓLICO",
+          "n": 140
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN ANÁLISIS DE DATOS CON PYTHON",
+          "n": 140
+        },
+        {
+          "valor": "CURSO EN ESCRITURA LEGAL Y JURISPRUDENCIA",
+          "n": 137
+        },
+        {
+          "valor": "DIPLOMADO EN GERENCIA COMERCIAL",
+          "n": 136
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN Y ADMINISTRACIÓN DEL TALENTO HUMANO",
+          "n": 132
+        },
+        {
+          "valor": "DIPLOMADO EN ESTRATEGIAS DE VENTAS, MARKETING FARMACÉUTICO Y FUNDAMENTOS FINANCIEROS",
+          "n": 130
+        },
+        {
+          "valor": "CURSO EN DIRECCIÓN ESTRATÉGICA COMERCIAL",
+          "n": 129
+        },
+        {
+          "valor": "DIPLOMADO EN PSICOTERAPIA COGNITIVA COMPORTAMENTAL",
+          "n": 128
+        },
+        {
+          "valor": "DIPLOMADO EN URGENCIAS Y EMERGENCIAS CLÍNICAS Y QUIRÚRGICAS",
+          "n": 127
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN DE SEGUROS Y REASEGUROS",
+          "n": 126
+        },
+        {
+          "valor": "DIPLOMADO EN MEDICINA TRANSFUSIONAL Y GESTIÓN DE LA CALIDAD EN SERVICIOS DE SANGRE (MENCIÓN EN HEMATOLOGÍA)",
+          "n": 125
+        },
+        {
+          "valor": "DIPLOMADO EN NUTRICIÓN INTEGRATIVA Y FUNCIONAL CON PRÁCTICA ORTOMOLECULAR",
+          "n": 124
+        },
+        {
+          "valor": "CURSO DE REDACCIÓN CREATIVA PARA REDES SOCIALES, ORTOGRAFÍA Y TEXTOS FORMALES",
+          "n": 122
+        },
+        {
+          "valor": "DIPLOMADO EN EMERGENCIAS MÉDICAS",
+          "n": 121
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN DE CALIDAD, SEGURIDAD DEL PACIENTE Y AUDITORÍA MÉDICA",
+          "n": 119
+        },
+        {
+          "valor": "DIPLOMADO EN LIDERAZGO COMERCIAL Y ESTRATEGÍA DE VENTAS",
+          "n": 119
+        },
+        {
+          "valor": "CURSO TABLAS DINÁMICAS EN MICROSOFT EXCEL",
+          "n": 118
+        },
+        {
+          "valor": "DIPLOMADO EN ODONTOLOGÍA DIGITAL",
+          "n": 118
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN INTELIGENCIA ARTIFICIAL Y TECNOLOGÍAS DE LA INFORMACIÓN Y COMUNICACIONES APLICADAS A LA EDUCACIÓN",
+          "n": 118
+        },
+        {
+          "valor": "CURSO FORMACIÓN DE OFICIALES DE CRÉDITO",
+          "n": 115
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN GOBERNANZA DE DATOS",
+          "n": 115
+        },
+        {
+          "valor": "DIPLOMADO EN ULTRASONOGRAFÍA CARDIO-PULMONAR (POCUS) CRÍTICA, ADULTO Y PEDIATRÍA",
+          "n": 113
+        },
+        {
+          "valor": "DIPLOMADO EN NUTRICIÓN CLÍNICA PEDIÁTRICA",
+          "n": 108
+        },
+        {
+          "valor": "CURSO EN ETHICAL HACKING-PENTESTING",
+          "n": 107
+        },
+        {
+          "valor": "DIPLOMADO EN CIENCIAS FORENSES",
+          "n": 107
+        },
+        {
+          "valor": "CURSO EN MARKETING DIGITAL",
+          "n": 106
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN CREDITICIA EFECTIVA",
+          "n": 105
+        },
+        {
+          "valor": "DIPLOMADO EN ORTODONCIA",
+          "n": 104
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN GESTIÓN INTEGRAL DE RIESGO FINANCIERO",
+          "n": 104
+        },
+        {
+          "valor": "DIPLOMADO EN SALUD PÚBLICA",
+          "n": 100
+        },
+        {
+          "valor": "DIPLOMADO EN ECOGRAFÍA DERMATOLÓGICA AVANZADA APLICADA A LA MEDICINA ESTÉTICA",
+          "n": 98
+        },
+        {
+          "valor": "DIPLOMADO EN URGENCIAS Y EMERGENCIAS CLÍNICAS QUIRÚRGICAS",
+          "n": 96
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN VENTAS DE ALTO IMPACTO",
+          "n": 96
+        },
+        {
+          "valor": "DIPLOMADO EN ULTRASONOGRAFÍA GENERAL, ECOGRAFÍA MUSCULOESQUELÉTICA Y ECOGRAFÍA PEDIÁTRICA",
+          "n": 95
+        },
+        {
+          "valor": "DIPLOMADO EN GERENCIA FARMACÉUTICA Y GESTIÓN FINANCIERA",
+          "n": 92
+        },
+        {
+          "valor": "DIPLOMADO EN GERENCIA COMERCIAL 4.0 INNOVACIÓN Y COMPETITIVIDAD",
+          "n": 91
+        },
+        {
+          "valor": "CURSO EN FOTOGRAMETRÍA DIGITAL CON DRONES – UAVs",
+          "n": 90
+        },
+        {
+          "valor": "DIPLOMADO EN MEDICINA FUNCIONAL Y ORTOMOLECULAR",
+          "n": 90
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN DISEÑO Y ELABORACIÓN DE DASHBOARDS CON MICROSOFT EXCEL",
+          "n": 90
+        },
+        {
+          "valor": "DIPLOMADO EN GERENCIA ESTRATÉGICA Y FINANZAS",
+          "n": 88
+        },
+        {
+          "valor": "DIPLOMADO EN ENDODONCIA “MAGNIFICACIÓN, SISTEMAS MECANIZADOS Y BIOCERÁMICOS EN ENDODONCIA”",
+          "n": 87
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN COMMUNITY MANAGER",
+          "n": 87
+        },
+        {
+          "valor": "DIPLOMADO EN PSICOTERAPIA DE LA ADICCIÓN Y GESTIÓN TERAPÉUTICA",
+          "n": 85
+        },
+        {
+          "valor": "DIPLOMADO EN DERECHOS HUMANOS CON ENFOQUE DE GÉNERO",
+          "n": 83
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN ETIQUETA CORPORATIVA",
+          "n": 83
+        },
+        {
+          "valor": "DIPLOMADO EN ADMINISTRACIÓN Y GESTIÓN DE HOSPITALES",
+          "n": 82
+        },
+        {
+          "valor": "DIPLOMADO EN EDUCACIÓN SUPERIOR MENCIÓN TECNOLOGÍAS DE LA INFORMACIÓN Y COMUNICACIÓN APLICADA A LA EDUCACIÓN SUPERIOR POR COMPETENCIAS",
+          "n": 82
+        },
+        {
+          "valor": "CURSO MARKETING DIGITAL",
+          "n": 81
+        },
+        {
+          "valor": "DIPLOMADO EN LEGISLACIÓN Y GESTIÓN ADUANERA",
+          "n": 80
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN DE CALIDAD LABORATORIAL Y QUÍMICA SANGUÍNEA",
+          "n": 79
+        },
+        {
+          "valor": "DIPLOMADO EN AUDITORÍA INFORMÁTICA",
+          "n": 76
+        },
+        {
+          "valor": "DIPLOMADO EN SIMULACIÓN CLÍNICA PARA EDUCADORES",
+          "n": 76
+        },
+        {
+          "valor": "DIPLOMADO EN ORTODONCIA CONVENCIONAL Y DIGITAL",
+          "n": 75
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN OPERACIONES, CONTABILIZACIÓN E IMPUESTOS RELACIONADOS CON CRIPTOMONEDAS",
+          "n": 75
+        },
+        {
+          "valor": "DIPLOMADO EN ECONOMÍA NARANJA E INDUSTRIAS CREATIVAS",
+          "n": 71
+        },
+        {
+          "valor": "DIPLOMADO EN PREPARACIONES MAGISTRALES Y BUENAS PRÁCTICAS DE ELABORACIÓN",
+          "n": 71
+        },
+        {
+          "valor": "DIPLOMADO MÉDICO EN RESONANCIA MAGNÉTICA Y APLICACIONES DIAGNÓSTICAS",
+          "n": 70
+        },
+        {
+          "valor": "DIPLOMADO EN CIRUGÍA LAPAROSCÓPICA BÁSICA",
+          "n": 67
+        },
+        {
+          "valor": "DIPLOMADO EN MEDICINA LEGAL Y FORENSE",
+          "n": 66
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN TRIBUTARIA",
+          "n": 65
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN DATA STORYTELLING Y VISUALIZACIÓN DE DATOS",
+          "n": 64
+        },
+        {
+          "valor": "DIPLOMADO EN BIOLOGÍA MOLECULAR",
+          "n": 61
+        },
+        {
+          "valor": "DIPLOMADO EN DIRECCIÓN ESTRATÉGICA DE HOTELES",
+          "n": 61
+        },
+        {
+          "valor": "DIPLOMADO EN ODONTOLOGÍA FORENSE Y LEGAL",
+          "n": 61
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN MARKETING DIGITAL Y SOCIAL MEDIA",
+          "n": 61
+        },
+        {
+          "valor": "DIPLOMADO EN COMPLIANCE CORPORATIVO",
+          "n": 60
+        },
+        {
+          "valor": "DIPLOMADO EN USO DE LA IA PARA INVESTIGACIONES ACADÉMICAS",
+          "n": 60
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN ASESORÍA Y GESTIÓN FINANCIERA",
+          "n": 60
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN LEAN SIX SIGMA",
+          "n": 59
+        },
+        {
+          "valor": "DIPLOMADO EN CIBERSEGURIDAD Y GESTIÓN DE RIESGOS DIGITALES",
+          "n": 58
+        },
+        {
+          "valor": "DIPLOMADO EN ESTUDIOS DE GÉNERO Y FEMINISTAS",
+          "n": 57
+        },
+        {
+          "valor": "DIPLOMADO EN CIENCIA DE DATOS",
+          "n": 55
+        },
+        {
+          "valor": "DIPLOMADO EN GERENCIA FINANCIERA Y ADMINISTRACIÓN DE NEGOCIOS",
+          "n": 53
+        },
+        {
+          "valor": "DIPLOMADO EN FORMULACIÓN MAGISTRAL DERMATOLÓGICA",
+          "n": 52
+        },
+        {
+          "valor": "DIPLOMADO EN FISIOTERAPIA PEDIÁTRICA",
+          "n": 51
+        },
+        {
+          "valor": "DIPLOMADO EN REHABILITACIÓN INTEGRAL DEL PACIENTE ONCOLÓGICO",
+          "n": 51
+        },
+        {
+          "valor": "DIPLOMADO EN CIRUGÍA LAPAROSCÓPICA",
+          "n": 50
+        },
+        {
+          "valor": "DIPLOMADO EN MEDICINA TRANSFUSIONAL Y GESTIÓN DE LA CALIDAD EN SERVICIOS DE SANGRE (Mención en Hematología)",
+          "n": 50
+        },
+        {
+          "valor": "DIPLOMADO EN ADMINISTRACIÓN EN LOS SERVICIOS DE ENFERMERÍA",
+          "n": 49
+        },
+        {
+          "valor": "CURSO EN CREACIÓN DE CONTENIDOS EDUCATIVOS PARA REDES SOCIALES",
+          "n": 48
+        },
+        {
+          "valor": "DIPLOMADO EN HEMODIÁLISIS INTEGRAL Y GESTIÓN DE UNIDADES DE TERAPIA RENAL",
+          "n": 47
+        },
+        {
+          "valor": "CURSO EN DISEÑO DE MODELO DE NEGOCIOS Y CREACIÓN DE EMPRENDIMIENTOS",
+          "n": 44
+        },
+        {
+          "valor": "DIPLOMADO EN MARKETING FARMACÉUTICO Y GESTIÓN ESTRATÉGICA DE VENTAS",
+          "n": 44
+        },
+        {
+          "valor": "DIPLOMADO EN ULTRASONOGRAFÍA GENERAL",
+          "n": 44
+        },
+        {
+          "valor": "DIPLOMADO EN BIG DATA",
+          "n": 43
+        },
+        {
+          "valor": "DIPLOMADO EN DERECHO INTERNACIONAL",
+          "n": 43
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN Y DIRECCIÓN DE PROYECTOS SOCIALES",
+          "n": 43
+        },
+        {
+          "valor": "CURSO EN FOTOGRAFÍA DIGITAL",
+          "n": 42
+        },
+        {
+          "valor": "DIPLOMADO EN PROTOCOLOS FUNDAMENTALES EN OZONOTERAPIA",
+          "n": 41
+        },
+        {
+          "valor": "DIPLOMADO EN FISIOTERAPIA DERMATOFUNCIONAL",
+          "n": 40
+        },
+        {
+          "valor": "DIPLOMADO EN CUIDADOS PALIATIVOS GERIÁTRICOS",
+          "n": 39
+        },
+        {
+          "valor": "CURSO EN OBSTETRICIA CLÍNICA INTEGRAL — DEL CONTROL PRENATAL AL MANEJO DE EMERGENCIAS",
+          "n": 38
+        },
+        {
+          "valor": "DIPLOMADO EN BROMATOLOGÍA Y CIENCIA ALIMENTARIA",
+          "n": 38
+        },
+        {
+          "valor": "DIPLOMADO EN LACTANCIA MATERNA",
+          "n": 38
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN IMAGENOLOGÍA Y ECOGRAFÍA",
+          "n": 38
+        },
+        {
+          "valor": "DIPLOMADO EN ASESORÍA JURÍDICA CORPORATIVA",
+          "n": 37
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN PERIODISMO POLICIAL Y JUDICIAL",
+          "n": 37
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN DE CONFLICTOS, NEGOCIACIÓN Y CONCILIACIÓN EN MATERIA CIVIL-COMERCIAL, FAMILIAR Y PENAL",
+          "n": 36
+        },
+        {
+          "valor": "DIPLOMADO EN MORFOFISIOLOGÍA",
+          "n": 36
+        },
+        {
+          "valor": "DIPLOMADO EN DERECHOS HUMANOS CON ENFOQUE DE GENERO",
+          "n": 35
+        },
+        {
+          "valor": "DIPLOMADO EN ABORDAJE MÉDICO DE LA DIABETES Y EL SÍNDROME METABÓLICO",
+          "n": 34
+        },
+        {
+          "valor": "DIPLOMADO EN DERECHO CIVIL Y PROCESAL CIVIL EN LA ERA DIGITAL",
+          "n": 34
+        },
+        {
+          "valor": "DIPLOMADO EN ENDODONCIA – SISTEMAS DE INSTRUMENTACIÓN MECANIZADA",
+          "n": 34
+        },
+        {
+          "valor": "CURSO EN FOTOGRAFÍA DIGITAL-FOTOGRAFIA DE RETRATO: ARTE DIGITAL Y HERRAMIENTAS INTELIGENTES",
+          "n": 32
+        },
+        {
+          "valor": "DIPLOMADO EJECUTIVO DE ALTO NIVEL EN SUPPLY CHAIN MANAGEMENT",
+          "n": 32
+        },
+        {
+          "valor": "CURSO INTENSIVO DE PREPARACIÓN PARA POSTULANTES A LA CARRERA NOTARIAL",
+          "n": 29
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN GESTIÓN DE IMPUESTOS NACIONALES",
+          "n": 28
+        },
+        {
+          "valor": "CURSO PREPARATORIO PARA LA RESIDENCIA MÉDICA",
+          "n": 27
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN FORMACIÓN DE OFICIALES DE CRÉDITO",
+          "n": 27
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN INMUNOHEMATOLOGÍA DE BANCOS DE SANGRE Y SERVICIOS DE TRANSFUSIÓN (Mención en Inmunoserología)",
+          "n": 27
+        },
+        {
+          "valor": "TABLAS DINÁMICAS EN MICROSOFT EXCEL",
+          "n": 27
+        },
+        {
+          "valor": "CURSO EN CIBERSEGURIDAD Y EDUCACIÓN FINANCIERA",
+          "n": 26
+        },
+        {
+          "valor": "DIPLOMADO EN MICROBIOTA, INTOLERANCIA Y ALERGIAS PEDIÁTRICAS",
+          "n": 26
+        },
+        {
+          "valor": "DIPLOMADO EN SALUD PÚBLICA ODONTOLÓGICA",
+          "n": 26
+        },
+        {
+          "valor": "CURSO CREACIÓN DE CONTENIDOS EN EDUCACIÓN EN REDES SOCIALES",
+          "n": 24
+        },
+        {
+          "valor": "CURSO INTELIGENCIA EMPRESARIAL CON MICROSOFT EXCEL",
+          "n": 24
+        },
+        {
+          "valor": "DIPLOMADO EN SEGURIDAD DEL PACIENTE",
+          "n": 24
+        },
+        {
+          "valor": "DIPLOMADO EN ANALÍTICA CREDITICIA Y GESTIÓN ESTRATÉGICA DE RIESGOS",
+          "n": 23
+        },
+        {
+          "valor": "DIPLOMADO EN METODOLOGÍAS ACTIVAS PARA LA DOCENCIA EN SALUD",
+          "n": 23
+        },
+        {
+          "valor": "CURSO DE INTERPRETACIÓN DE ELECTROCARDIOGRAMA",
+          "n": 22
+        },
+        {
+          "valor": "CURSO EN INTELIGENCIA EMPRESARIAL CON MICROSOFT EXCEL",
+          "n": 22
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN EMPRESARIAL Y ESTRATEGIA DE NEGOCIOS",
+          "n": 22
+        },
+        {
+          "valor": "DIPLOMADO EN PERIODONCIA E IMPLANTOLOGÍA ORAL",
+          "n": 21
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN ANÁLISIS CLÍNICO Y MICROBIOLOGÍA LABORATORIAL",
+          "n": 21
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN LIDERAZGO COMERCIAL Y ESTRATEGÍA DE VENTAS",
+          "n": 21
+        },
+        {
+          "valor": "CURSO DE MANEJO DEL ABDOMEN AGUDO QUIRÚRGICO",
+          "n": 20
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN ULTRASONOGRAFÍA GENERAL, ECOGRAFÍA MUSCULOESQUELÉTICO Y ECOGRAFÍA PEDIÁTRICA",
+          "n": 20
+        },
+        {
+          "valor": "DIPLOMADO EN PREVENCIÓN Y PROTECCIÓN CONTRA INCENDIOS BASADO EN LA NORMATIVA \"SIPPCI\"",
+          "n": 19
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN MARKETING Y VENTAS PARA EMPRENDEDORES",
+          "n": 18
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN COMERCIO EXTERIOR Y GESTIÓN ADUANERA",
+          "n": 15
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN GESTIÓN Y DIRECCIÓN DE PROYECTOS CON ENFOQUE PMI",
+          "n": 15
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN INTELIGENCIA ARTIFICIAL Y MACHINE LEARNING",
+          "n": 14
+        },
+        {
+          "valor": "CURSO EN GESTIÓN DE LA INNOVACIÓN",
+          "n": 12
+        },
+        {
+          "valor": "DIPLOMADO EN GERENCIA ADMINISTRATIVA DE ORGANIZACIONES CON ENFOQUE EN METODOLOGÍAS ÁGILES",
+          "n": 12
+        },
+        {
+          "valor": "DIPLOMADO EN IMPLANTOLOGÍA ORAL",
+          "n": 12
+        },
+        {
+          "valor": "DIPLOMADO EN NUTRICIÓN FUNCIONAL DE PRECISION AVANZADA",
+          "n": 12
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN CIBERSEGURIDAD Y GESTIÓN DE RIESGOS DIGITALES",
+          "n": 12
+        },
+        {
+          "valor": "DIPLOMADO EN ROBÓTICA EDUCATIVA",
+          "n": 11
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN GERENCIA COMERCIAL 4.0 INNOVACIÓN Y COMPETITIVIDAD",
+          "n": 11
+        },
+        {
+          "valor": "DIPLOMADO EN MANEJO NUTRICIONAL INTERDISCIPLINARIO DEL SÍNDROME DE OVARIO POLIQUÍSTICO",
+          "n": 10
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN BUSINESS INTELLIGENCE",
+          "n": 10
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN GERENCIA ADMINISTRATIVA FINANCIERA",
+          "n": 10
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN MARKETING ANALYTICS",
+          "n": 10
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN USO DE LA IA PARA INVESTIGACIONES ACADÉMICAS",
+          "n": 10
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN GERENCIA COMERCIAL",
+          "n": 9
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN PSICOTERAPIA SISTÉMICA FAMILIAR Y DE PAREJA",
+          "n": 9
+        },
+        {
+          "valor": "CURSO EN ECOGRAFÍA TRANSVAGINAL",
+          "n": 8
+        }
+      ],
+      "modalidad": []
+    },
+    "no_aplicables": {
+      "modalidad": "La modalidad no existe en ninguna tabla del DW (fact_* ni dim_*); no hay valores que ofrecer."
+    }
+  },
+  "academica": {
+    "ambito": "academica",
+    "facetas": {
+      "gestion": [
+        {
+          "valor": 2024,
+          "n": 13188
+        },
+        {
+          "valor": 2025,
+          "n": 10585
+        }
+      ],
+      "mes": [
+        {
+          "valor": 1,
+          "n": 2687
+        },
+        {
+          "valor": 2,
+          "n": 2415
+        },
+        {
+          "valor": 3,
+          "n": 2445
+        },
+        {
+          "valor": 4,
+          "n": 2378
+        },
+        {
+          "valor": 5,
+          "n": 2900
+        },
+        {
+          "valor": 6,
+          "n": 1816
+        },
+        {
+          "valor": 7,
+          "n": 1678
+        },
+        {
+          "valor": 8,
+          "n": 1693
+        },
+        {
+          "valor": 9,
+          "n": 2220
+        },
+        {
+          "valor": 10,
+          "n": 721
+        },
+        {
+          "valor": 11,
+          "n": 1843
+        },
+        {
+          "valor": 12,
+          "n": 977
+        }
+      ],
+      "escuela": [
+        {
+          "valor": "Salud",
+          "n": 360
+        },
+        {
+          "valor": "Negocios",
+          "n": 274
+        },
+        {
+          "valor": "Leyes",
+          "n": 46
+        },
+        {
+          "valor": "Tecnologia e Ingeniería",
+          "n": 24
+        }
+      ],
+      "tipo": [
+        {
+          "valor": "Diplomado",
+          "n": 360
+        },
+        {
+          "valor": "Curso",
+          "n": 289
+        },
+        {
+          "valor": "Programa experto",
+          "n": 55
+        }
+      ],
+      "programa": [
+        {
+          "valor": "DIPLOMADO EN MEDICINA ESTÉTICA",
+          "n": 2188
+        },
+        {
+          "valor": "DIPLOMADO EN DERECHO NOTARIAL EN BOLIVIA",
+          "n": 920
+        },
+        {
+          "valor": "DIPLOMADO INTERNACIONAL DE ALTO NIVEL EN MEDICINA ESTÉTICA, LÁSER Y ANTIENVEJECIMIENTO",
+          "n": 782
+        },
+        {
+          "valor": "DIPLOMADO EN ECOGRAFÍA ABDOMINAL Y GINECO-OBSTÉTRICA",
+          "n": 749
+        },
+        {
+          "valor": "DIPLOMADO EN EDUCACIÓN SUPERIOR POR COMPETENCIAS E INNOVACIÓN TECNOLÓGICA",
+          "n": 693
+        },
+        {
+          "valor": "DIPLOMADO EN MARKETING DIGITAL Y SOCIAL MEDIA",
+          "n": 625
+        },
+        {
+          "valor": "DIPLOMADO EN FARMACOLOGÍA TERAPÉUTICA",
+          "n": 422
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN Y ADMINISTRACIÓN DE TALENTO HUMANO",
+          "n": 402
+        },
+        {
+          "valor": "DIPLOMADO EN IMAGENOLOGÍA Y ECOGRAFÍA",
+          "n": 380
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN MICROSOFT EXCEL",
+          "n": 363
+        },
+        {
+          "valor": "DIPLOMADO EN INTERVENCIÓN Y APOYO PSICOLÓGICO EN ENTORNOS UNIVERSITARIOS",
+          "n": 357
+        },
+        {
+          "valor": "DIPLOMADO EN GERENCIA ADMINISTRATIVA FINANCIERA",
+          "n": 339
+        },
+        {
+          "valor": "DIPLOMADO DE URGENCIAS Y EMERGENCIAS CLÍNICAS QUIRÚRGICAS",
+          "n": 337
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN Y DIRECCIÓN DE PROYECTOS CON ENFOQUE PMI",
+          "n": 334
+        },
+        {
+          "valor": "DIPLOMADO EN COMERCIO EXTERIOR Y GESTIÓN ADUANERA",
+          "n": 331
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN PÚBLICA MUNICIPAL Y CONTROL GUBERNAMENTAL",
+          "n": 305
+        },
+        {
+          "valor": "DIPLOMADO EN EDUCACIÓN SUPERIOR MENCIÓN TECNOLOGÍAS DE LA INFORMACIÓN Y COMUNICACIÓN APLICADA A LA EDUCACIÓN SUPERIOR POR COMPETENCIAS",
+          "n": 294
+        },
+        {
+          "valor": "CURSO EN ATENCIÓN AL CLIENTE Y MANEJO DE CONFLICTOS",
+          "n": 282
+        },
+        {
+          "valor": "DIPLOMADO EN PSICOTERAPIA SISTÉMICA FAMILIAR Y DE PAREJA",
+          "n": 276
+        },
+        {
+          "valor": "DIPLOMADO EN ANATOMÍA HUMANA",
+          "n": 243
+        },
+        {
+          "valor": "POS-5097",
+          "n": 238
+        },
+        {
+          "valor": "DIPLOMADO EN OZONOTERAPIA MÉDICA",
+          "n": 237
+        },
+        {
+          "valor": "DIPLOMADO EN PRODUCCIÓN DE ARTÍCULOS CIENTÍFICOS EN SALUD",
+          "n": 233
+        },
+        {
+          "valor": "DIPLOMADO EN ULTRASONOGRAFÍA GENERAL, ECOGRAFÍA MUSCULOESQUELÉTICO Y ECOGRAFÍA PEDIÁTRICA",
+          "n": 224
+        },
+        {
+          "valor": "DIPLOMADO EN ECOGRAFÍA DOPPLER VASCULAR",
+          "n": 218
+        },
+        {
+          "valor": "DIPLOMADO EN DERECHO DE LAS FAMILIAS Y SU PROCEDIMIENTO",
+          "n": 215
+        },
+        {
+          "valor": "DIPLOMADO EN OBESIDAD Y SÍNDROME METABÓLICO",
+          "n": 212
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN DE IMPUESTOS NACIONALES",
+          "n": 211
+        },
+        {
+          "valor": "DIPLOMADO EN BUSINESS INTELLIGENCE",
+          "n": 208
+        },
+        {
+          "valor": "POS-5295",
+          "n": 208
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN NUTRICIÓN DEPORTIVA",
+          "n": 206
+        },
+        {
+          "valor": "CURSO INTELIGENCIA ARTIFICIAL APLICADA AL DERECHO",
+          "n": 204
+        },
+        {
+          "valor": "DIPLOMADO EN MARKETING ANALYTICS",
+          "n": 200
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN EMPRESARIAL CON MICROSOFT EXCEL",
+          "n": 196
+        },
+        {
+          "valor": "DIPLOMADO EN INTELIGENCIA ARTIFICIAL Y MACHINE LEARNING",
+          "n": 196
+        },
+        {
+          "valor": "DIPLOMADO EN ANÁLISIS CLÍNICO Y MICROBIOLOGÍA LABORATORIAL",
+          "n": 194
+        },
+        {
+          "valor": "DIPLOMADO EN FINANZAS CORPORATIVAS, TECNOLOGÍAS E INNOVACIÓN",
+          "n": 184
+        },
+        {
+          "valor": "POS-5170",
+          "n": 175
+        },
+        {
+          "valor": "CURSO ESPECIALIZADO EN PROCESOS DE CONTRATACIÓN DE BIENES Y SERVICIOS DEL ESTADO PLURINACIONAL SABS D.S. 181",
+          "n": 172
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN CREDITICIA EFECTIVA",
+          "n": 171
+        },
+        {
+          "valor": "DIPLOMADO EN URGENCIAS Y EMERGENCIAS CLÍNICAS Y QUIRÚRGICAS",
+          "n": 171
+        },
+        {
+          "valor": "DIPLOMADO EN DERECHO PENAL Y PROCESAL PENAL",
+          "n": 165
+        },
+        {
+          "valor": "DIPLOMADO EN ESTRATEGIAS DE VENTAS, MARKETING FARMACÉUTICO Y FUNDAMENTOS FINANCIEROS",
+          "n": 164
+        },
+        {
+          "valor": "DIPLOMADO EN CUIDADOS PALIATIVOS",
+          "n": 162
+        },
+        {
+          "valor": "POS-5098",
+          "n": 159
+        },
+        {
+          "valor": "DIPLOMADO EN TRASTORNOS DE LA COMUNICACIÓN HABLA Y LENGUAJE – FONOAUDIOLOGÍA",
+          "n": 158
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN MICROSOFT POWER BI",
+          "n": 155
+        },
+        {
+          "valor": "DIPLOMADO EN LIDERAZGO COMERCIAL Y ESTRATEGÍA DE VENTAS",
+          "n": 154
+        },
+        {
+          "valor": "DIPLOMADO EN ODONTOPEDIATRÍA INTEGRAL",
+          "n": 149
+        },
+        {
+          "valor": "DIPLOMADO EN TÉCNICA LEGISLATIVA Y PRODUCCIÓN NORMATIVA",
+          "n": 149
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN Y ADMINISTRACIÓN DEL TALENTO HUMANO",
+          "n": 147
+        },
+        {
+          "valor": "DIPLOMADO EN CIENCIAS FORENSES",
+          "n": 133
+        },
+        {
+          "valor": "DIPLOMADO EN PSICOTERAPIA DE LA ADICCIÓN Y GESTIÓN TERAPÉUTICA",
+          "n": 127
+        },
+        {
+          "valor": "DIPLOMADO EN NUTRICIÓN INTEGRATIVA Y FUNCIONAL CON PRÁCTICA ORTOMOLECULAR",
+          "n": 123
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN DE SEGUROS Y REASEGUROS",
+          "n": 122
+        },
+        {
+          "valor": "CURSO EN USO DE HERRAMIENTAS TECNOLÓGICAS PARA EDUCADORES",
+          "n": 114
+        },
+        {
+          "valor": "DIPLOMADO EN PARASITOLOGÍA CLÍNICA Y GESTIÓN DE CALIDAD LABORATORIAL",
+          "n": 112
+        },
+        {
+          "valor": "CURSO DE REDACCIÓN CREATIVA PARA REDES SOCIALES, ORTOGRAFÍA Y TEXTOS FORMALES",
+          "n": 110
+        },
+        {
+          "valor": "DIPLOMADO EN DERECHO CORPORATIVO Y ESTRATEGIA EMPRESARIAL",
+          "n": 109
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN ORGANIZACIÓN DE EVENTOS",
+          "n": 108
+        },
+        {
+          "valor": "DIPLOMADO EN EMERGENCIAS MÉDICAS",
+          "n": 107
+        },
+        {
+          "valor": "DIPLOMADO EN GERENCIA COMERCIAL",
+          "n": 107
+        },
+        {
+          "valor": "DIPLOMADO EN NEUROCIENCIA E INNOVACIÓN EDUCATIVA",
+          "n": 105
+        },
+        {
+          "valor": "POS-5176",
+          "n": 104
+        },
+        {
+          "valor": "DIPLOMADO MÉDICO EN RESONANCIA MAGNÉTICA Y APLICACIONES DIAGNÓSTICAS",
+          "n": 102
+        },
+        {
+          "valor": "DIPLOMADO EN ORTODONCIA CONVENCIONAL Y DIGITAL",
+          "n": 99
+        },
+        {
+          "valor": "DIPLOMADO EN ORTODONCIA",
+          "n": 95
+        },
+        {
+          "valor": "DIPLOMADO EN SIMULACIÓN CLÍNICA PARA EDUCADORES",
+          "n": 93
+        },
+        {
+          "valor": "DIPLOMADO EN MEDICINA TRANSFUSIONAL Y GESTIÓN DE LA CALIDAD EN SERVICIOS DE SANGRE (Mención en Hematología)",
+          "n": 92
+        },
+        {
+          "valor": "POS-5216",
+          "n": 84
+        },
+        {
+          "valor": "DIPLOMADO EN INMUNOHEMATOLOGÍA DE BANCOS DE SANGRE Y SERVICIOS DE TRANSFUSIÓN (Mención en Inmunoserología)",
+          "n": 81
+        },
+        {
+          "valor": "DIPLOMADO EN ECONOMÍA NARANJA E INDUSTRIAS CREATIVAS",
+          "n": 80
+        },
+        {
+          "valor": "CURSO EN FOTOGRAFÍA DIGITAL",
+          "n": 75
+        },
+        {
+          "valor": "CURSO EN EDICIÓN DE VIDEO PARA REDES SOCIALES",
+          "n": 74
+        },
+        {
+          "valor": "DIPLOMADO EN DIRECCIÓN Y GESTIÓN DE PROYECTOS CON ENFOQUES ÁGILES",
+          "n": 74
+        },
+        {
+          "valor": "DIPLOMADO EN DIRECCIÓN Y GESTIÓN DE PROYECTOS CON ENFOQUES AGILES",
+          "n": 73
+        },
+        {
+          "valor": "CURSO FORMACIÓN DE OFICIALES DE CRÉDITO",
+          "n": 72
+        },
+        {
+          "valor": "POS-5491",
+          "n": 68
+        },
+        {
+          "valor": "CURSO EN TRANSFERENCIA DE BIENES INMUEBLES, ELABORACIÓN DE CONTRATOS DE COMPRAVENTA Y CORRECCIÓN DE ERRORES POR LA VÍA ADMINISTRATIVA",
+          "n": 67
+        },
+        {
+          "valor": "DIPLOMADO EN INSTRUMENTACIÓN QUIRÚRGICA",
+          "n": 67
+        },
+        {
+          "valor": "DIPLOMADO EN GERENCIA COMERCIAL 4.0 INNOVACIÓN Y COMPETITIVIDAD",
+          "n": 66
+        },
+        {
+          "valor": "DIPLOMADO EN LIDERAZGO COMERCIAL Y ESTRATEGIA DE VENTAS",
+          "n": 65
+        },
+        {
+          "valor": "CURSO EN BIENESTAR Y SALUD MENTAL EN EL TRABAJO",
+          "n": 64
+        },
+        {
+          "valor": "DIPLOMADO EN ASESORÍA JURÍDICA CORPORATIVA",
+          "n": 63
+        },
+        {
+          "valor": "DIPLOMADO EN DERECHO BANCARIO",
+          "n": 63
+        },
+        {
+          "valor": "DIPLOMADO EN ULTRASONOGRAFÍA GENERAL",
+          "n": 63
+        },
+        {
+          "valor": "POS-5260",
+          "n": 61
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN MARKETING DIGITAL Y SOCIAL MEDIA",
+          "n": 61
+        },
+        {
+          "valor": "DIPLOMADO EN GERENCIA FARMACÉUTICA Y GESTIÓN FINANCIERA",
+          "n": 59
+        },
+        {
+          "valor": "DIPLOMADO EN ODONTOLOGÍA DIGITAL",
+          "n": 58
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN DE CALIDAD, SEGURIDAD DEL PACIENTE Y AUDITORÍA MÉDICA",
+          "n": 56
+        },
+        {
+          "valor": "DIPLOMADO EN LEGISLACIÓN Y GESTIÓN ADUANERA",
+          "n": 55
+        },
+        {
+          "valor": "POS-5560",
+          "n": 55
+        },
+        {
+          "valor": "DIPLOMADO EN ODONTOLOGÍA FORENSE Y LEGAL",
+          "n": 52
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN OPERACIONES, CONTABILIZACIÓN E IMPUESTOS RELACIONADOS CON CRIPTOMONEDAS",
+          "n": 51
+        },
+        {
+          "valor": "DIPLOMADO EN NUTRICIÓN CLÍNICA PEDIÁTRICA",
+          "n": 50
+        },
+        {
+          "valor": "DIPLOMADO EN DERECHOS HUMANOS CON ENFOQUE DE GÉNERO",
+          "n": 49
+        },
+        {
+          "valor": "POS-5677",
+          "n": 49
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN BASES DE DATOS Y SQL",
+          "n": 49
+        },
+        {
+          "valor": "POS-5041",
+          "n": 48
+        },
+        {
+          "valor": "POS-5717",
+          "n": 48
+        },
+        {
+          "valor": "CURSO EN ESCRITURA LEGAL Y JURISPRUDENCIA",
+          "n": 47
+        },
+        {
+          "valor": "DIPLOMADO EN ADMINISTRACIÓN Y GESTIÓN DE HOSPITALES",
+          "n": 46
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN ANÁLISIS DE DATOS CON PYTHON",
+          "n": 46
+        },
+        {
+          "valor": "CURSO EN MARKETING DIGITAL",
+          "n": 45
+        },
+        {
+          "valor": "DIPLOMADO EN DERECHO CIVIL Y PROCESAL CIVIL EN LA ERA DIGITAL",
+          "n": 45
+        },
+        {
+          "valor": "DIPLOMADO EN PSICOTERAPIA COGNITIVA COMPORTAMENTAL",
+          "n": 45
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN IMAGENOLOGÍA Y ECOGRAFÍA",
+          "n": 43
+        },
+        {
+          "valor": "POS-5195",
+          "n": 42
+        },
+        {
+          "valor": "CURSO EN DIRECCIÓN ESTRATÉGICA COMERCIAL",
+          "n": 41
+        },
+        {
+          "valor": "CURSO TABLAS DINÁMICAS EN MICROSOFT EXCEL",
+          "n": 41
+        },
+        {
+          "valor": "DIPLOMADO EN SALUD PÚBLICA",
+          "n": 41
+        },
+        {
+          "valor": "DIPLOMADO EN DIRECCIÓN ESTRATÉGICA DE HOTELES",
+          "n": 39
+        },
+        {
+          "valor": "DIPLOMADO EN ULTRASONOGRAFÍA CARDIO-PULMONAR (POCUS) CRÍTICA, ADULTO Y PEDIATRÍA",
+          "n": 39
+        },
+        {
+          "valor": "POS-5707",
+          "n": 37
+        },
+        {
+          "valor": "DIPLOMADO EN CUIDADOS PALIATIVOS GERIÁTRICOS",
+          "n": 36
+        },
+        {
+          "valor": "DIPLOMADO EN DERECHOS HUMANOS CON ENFOQUE DE GENERO",
+          "n": 36
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN INTELIGENCIA ARTIFICIAL Y TECNOLOGÍAS DE LA INFORMACIÓN Y COMUNICACIONES APLICADAS A LA EDUCACIÓN",
+          "n": 36
+        },
+        {
+          "valor": "DIPLOMADO EN AUDITORÍA INFORMÁTICA",
+          "n": 35
+        },
+        {
+          "valor": "DIPLOMADO EN LEGISLACIÓN Y REGULACIÓN FARMACÉUTICA",
+          "n": 34
+        },
+        {
+          "valor": "POS-5074",
+          "n": 34
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN GESTIÓN INTEGRAL DE RIESGO FINANCIERO",
+          "n": 34
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN DE CALIDAD SEGURIDAD DEL PACIENTE Y AUDITORÍA MÉDICA",
+          "n": 32
+        },
+        {
+          "valor": "DIPLOMADO EN PREVENCIÓN Y PROTECCIÓN CONTRA INCENDIOS BASADO EN LA NORMATIVA \"SIPPCI\"",
+          "n": 32
+        },
+        {
+          "valor": "POS-4993",
+          "n": 32
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN ETIQUETA CORPORATIVA",
+          "n": 32
+        },
+        {
+          "valor": "CURSO EN DISEÑO DE MODELO DE NEGOCIOS Y CREACIÓN DE EMPRENDIMIENTOS",
+          "n": 31
+        },
+        {
+          "valor": "DIPLOMADO INTERNACIONAL EN COMPLIANCE CORPORATIVO",
+          "n": 30
+        },
+        {
+          "valor": "POS-5109",
+          "n": 30
+        },
+        {
+          "valor": "DIPLOMADO EN ADMINISTRACIÓN EN LOS SERVICIOS DE ENFERMERÍA",
+          "n": 29
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN DE CONFLICTOS, NEGOCIACIÓN Y CONCILIACIÓN EN MATERIA CIVIL-COMERCIAL, FAMILIAR Y PENAL",
+          "n": 29
+        },
+        {
+          "valor": "DIPLOMADO EN BIG DATA",
+          "n": 28
+        },
+        {
+          "valor": "DIPLOMADO EN CIBERSEGURIDAD Y GESTIÓN DE RIESGOS DIGITALES",
+          "n": 28
+        },
+        {
+          "valor": "POS-5306",
+          "n": 28
+        },
+        {
+          "valor": "POS-5537",
+          "n": 28
+        },
+        {
+          "valor": "DIPLOMADO EN GERENCIA ESTRATÉGICA Y FINANZAS",
+          "n": 27
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN TRIBUTARIA",
+          "n": 26
+        },
+        {
+          "valor": "POS-5511",
+          "n": 26
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN COMMUNITY MANAGER",
+          "n": 26
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN GOBERNANZA DE DATOS",
+          "n": 26
+        },
+        {
+          "valor": "POS-5137",
+          "n": 25
+        },
+        {
+          "valor": "POS-5587",
+          "n": 25
+        },
+        {
+          "valor": "CURSO EN ETHICAL HACKING-PENTESTING",
+          "n": 24
+        },
+        {
+          "valor": "DIPLOMADO EN USO DE LA IA PARA INVESTIGACIONES ACADÉMICAS",
+          "n": 24
+        },
+        {
+          "valor": "DIPLOMADO EN VIROLOGÍA CLÍNICA",
+          "n": 24
+        },
+        {
+          "valor": "POS-5214",
+          "n": 24
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN FORMACIÓN DE OFICIALES DE CRÉDITO",
+          "n": 24
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN GESTIÓN DE IMPUESTOS NACIONALES",
+          "n": 24
+        },
+        {
+          "valor": "POS-5474",
+          "n": 23
+        },
+        {
+          "valor": "POS-5339",
+          "n": 22
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN LIDERAZGO COMERCIAL Y ESTRATEGÍA DE VENTAS",
+          "n": 22
+        },
+        {
+          "valor": "DIPLOMADO EN ECOGRAFÍA DERMATOLÓGICA AVANZADA APLICADA A LA MEDICINA ESTÉTICA",
+          "n": 21
+        },
+        {
+          "valor": "POS-5036",
+          "n": 21
+        },
+        {
+          "valor": "POS-5102",
+          "n": 21
+        },
+        {
+          "valor": "POS-5203",
+          "n": 21
+        },
+        {
+          "valor": "POS-5353",
+          "n": 21
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN DISEÑO Y ELABORACIÓN DE DASHBOARDS CON MICROSOFT EXCEL",
+          "n": 21
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN FARMACOLOGÍA TERAPÉUTICA",
+          "n": 21
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN INTELIGENCIA ARTIFICIAL Y MACHINE LEARNING",
+          "n": 21
+        },
+        {
+          "valor": "CURSO CREACIÓN DE CONTENIDOS EN EDUCACIÓN EN REDES SOCIALES",
+          "n": 20
+        },
+        {
+          "valor": "CURSO EN CIBERSEGURIDAD Y EDUCACIÓN FINANCIERA",
+          "n": 20
+        },
+        {
+          "valor": "CURSO MARKETING DIGITAL",
+          "n": 20
+        },
+        {
+          "valor": "DIPLOMADO EN FISIOTERAPIA DERMATOFUNCIONAL",
+          "n": 20
+        },
+        {
+          "valor": "POS-5215",
+          "n": 20
+        },
+        {
+          "valor": "POS-5355",
+          "n": 20
+        },
+        {
+          "valor": "POS-5528",
+          "n": 20
+        },
+        {
+          "valor": "DIPLOMADO EN GESTIÓN DE CALIDAD LABORATORIAL Y QUÍMICA SANGUÍNEA",
+          "n": 19
+        },
+        {
+          "valor": "POS-5218",
+          "n": 19
+        },
+        {
+          "valor": "POS-5740",
+          "n": 19
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN PERIODISMO POLICIAL Y JUDICIAL",
+          "n": 19
+        },
+        {
+          "valor": "CURSO EN FOTOGRAMETRÍA DIGITAL CON DRONES - UAVs",
+          "n": 18
+        },
+        {
+          "valor": "DIPLOMADO EN DERECHO INTERNACIONAL",
+          "n": 18
+        },
+        {
+          "valor": "DIPLOMADO EN ENDODONCIA “MAGNIFICACIÓN, SISTEMAS MECANIZADOS Y BIOCERÁMICOS EN ENDODONCIA”",
+          "n": 18
+        },
+        {
+          "valor": "POS-4968",
+          "n": 18
+        },
+        {
+          "valor": "POS-5281",
+          "n": 18
+        },
+        {
+          "valor": "DIPLOMADO EN CIRUGÍA LAPAROSCÓPICA BÁSICA",
+          "n": 17
+        },
+        {
+          "valor": "POS-5554",
+          "n": 17
+        },
+        {
+          "valor": "DIPLOMADO EN FISIOTERAPIA PEDIÁTRICA",
+          "n": 16
+        },
+        {
+          "valor": "DIPLOMADO EN MORFOFISIOLOGÍA",
+          "n": 16
+        },
+        {
+          "valor": "POS-5265",
+          "n": 16
+        },
+        {
+          "valor": "POS-5593",
+          "n": 16
+        },
+        {
+          "valor": "POS-5617",
+          "n": 16
+        },
+        {
+          "valor": "POS-5625",
+          "n": 16
+        },
+        {
+          "valor": "POS-5716",
+          "n": 16
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN BUSINESS INTELLIGENCE",
+          "n": 16
+        },
+        {
+          "valor": "DIPLOMADO EN PERIODONCIA E IMPLANTOLOGÍA ORAL",
+          "n": 15
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN",
+          "n": 15
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN ASESORÍA Y GESTIÓN FINANCIERA",
+          "n": 15
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN CIENCIAS FORENSES",
+          "n": 15
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN DIRECCIÓN ESTRATÉGICA DE HOTELES",
+          "n": 15
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN EDUCACIÓN SUPERIOR MENCIÓN TECNOLOGÍAS DE LA INFORMACIÓN Y COMUNICACIÓN APLICADA A LA EDUCACIÓN SUPERIOR POR COMPETENCIAS",
+          "n": 15
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN EMERGENCIAS MÉDICAS",
+          "n": 15
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN PARASITOLOGÍA CLÍNICA Y GESTIÓN DE CALIDAD LABORATORIAL",
+          "n": 15
+        },
+        {
+          "valor": "CURSO EN FOTOGRAMETRÍA DIGITAL CON DRONES – UAVs",
+          "n": 14
+        },
+        {
+          "valor": "POS-4513",
+          "n": 14
+        },
+        {
+          "valor": "PROGRAMA EXPERTO DE URGENCIAS Y EMERGENCIAS CLÍNICAS QUIRÚRGICAS",
+          "n": 14
+        },
+        {
+          "valor": "PROGRAMA EXPERTO EN VENTAS DE ALTO IMPACTO",
+          "n": 14
+        },
+        {
+          "valor": "POS-5163",
+          "n": 13
+        },
+        {
+          "valor": "POS-5168",
+          "n": 13
+        },
+        {
+          "valor": "POS-5558",
+          "n": 13
+        }
+      ],
+      "modalidad": []
+    },
+    "no_aplicables": {
+      "modalidad": "La modalidad no existe en ninguna tabla del DW (fact_* ni dim_*); no hay valores que ofrecer."
+    }
+  }
+}

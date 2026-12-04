@@ -1,15 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { toV2Path, toV1Path, isV2Pathname, V2_ROLE_REDIRECTS } from '../utils/v2Routes';
+import { quitarPrefijoV2, isV2Pathname, V2_ROLE_REDIRECTS } from '../utils/v2Routes';
 import { V2_ROUTE_MANIFEST, normalizeV2RouteKey, prefetchRouteAndData } from '../navigation/routeDataPrefetcherV2';
-import { V2_FONT_PRESETS } from '../context/UiVersionContext';
+import { V2_FONT_PRESETS } from '../context/FuenteContext';
 
 const V2_DIR = path.resolve(__dirname, '..');
 
 const AUTHORIZED_HEX_COLORS = new Set([
   '#0C1E33', '#FAF9F6', '#D99B26', '#F1B844', '#F6C866',
-  '#FFFFFF', '#F2F2F3', '#17191C', '#777B86', '#979799', '#A3A6AF', '#ECECEC',
+  '#FFFFFF', '#F2F2F3', '#17191C', '#777B86', '#666B76', '#979799', '#A3A6AF', '#ECECEC',
   '#FBE1D1', '#5D2A1A',
   '#0C0E12', '#161920', '#20252E', '#9CA3AF', '#6B7280', '#4B5563', '#29303C',
   '#2C1A14',
@@ -17,6 +17,12 @@ const AUTHORIZED_HEX_COLORS = new Set([
   '#D9383A', '#F87171', '#FCA5A5',
   '#B45309', '#FBBF24', '#FDE047',
   '#0284C7', '#38BDF8', '#7DD3FC',
+  // V1.1-A1/A2 (D-A1 aprobada): Tabla 4 — tablero, escalas secuencial/divergente y categórica (6 tonos).
+  '#5C6170', '#6683A6', '#506A89', '#39516D', '#233750', '#AE7C08', '#956A06', '#7C5704', '#634402', '#4A3200',
+  '#8E1B1E', '#B14244', '#D4686A', '#80858F', '#3F8F69', '#247A4E', '#0E5A37', '#16273B', '#3E876D', '#7F2B03',
+  '#4836FF', '#588FB6', '#4F6C92', '#728BAB', '#96AAC5', '#B9C9DE', '#DCE8F7', '#8C6C20', '#A88A42', '#C4A864',
+  '#DFC586', '#FBE3A8', '#DA7A7A', '#B84F4F', '#8B93A1', '#3E9E66', '#73C995', '#A7F3C4', '#0796FF', '#FEC565',
+  '#96D2B4', '#CD6646', '#F69AE6', '#7B868B',
 ]);
 
 function walkFiles(dir) {
@@ -34,11 +40,12 @@ function walkFiles(dir) {
 
 describe('Loop 1: Aislamiento de rutas /v2/* y 5 roles RBAC', () => {
   it('normaliza rutas oficiales y heredadas /v2/*', () => {
-    expect(toV2Path('/dashboard')).toBe('/dashboard');
-    expect(toV2Path('/v2/dashboard')).toBe('/dashboard');
-    expect(toV2Path('/')).toBe('/');
-    expect(toV1Path('/v2/dataops/ingesta')).toBe('/dataops/ingesta');
-    expect(toV1Path('/v2')).toBe('/');
+    // V1.1-F4: un solo ayudante para enlaces heredados /v2/* (el modo v1 se retiró)
+    expect(quitarPrefijoV2('/dashboard')).toBe('/dashboard');
+    expect(quitarPrefijoV2('/v2/dashboard')).toBe('/dashboard');
+    expect(quitarPrefijoV2('/')).toBe('/');
+    expect(quitarPrefijoV2('/v2/dataops/ingesta')).toBe('/dataops/ingesta');
+    expect(quitarPrefijoV2('/v2')).toBe('/');
     expect(isV2Pathname('/v2/dashboard')).toBe(true);
     expect(isV2Pathname('/dashboard')).toBe(false);
   });
@@ -195,7 +202,8 @@ describe('Loop 5 & Ronda 2: CmiScorecard Hooks/CardFolder, queryKeys reales y fl
     );
     expect(prefetcherSrc).toContain("['cmi', 'scorecard', null]");
     expect(prefetcherSrc).toContain("['analiticaPredictivaMacro', 6]");
-    expect(prefetcherSrc).toContain("['finance', 'metas-gestion']");
+    // V1.1-D7: el área financiera precarga con las mismas opciones que usan sus vistas (modules/finance/area/consultas.js)
+    expect(prefetcherSrc).toContain('consultasFinanzas.resumen({})');
     expect(prefetcherSrc).not.toContain("['v2', 'cmi'");
   });
 

@@ -91,7 +91,7 @@ describe('F5V V-3 y V-7 — Claridad y NER visible', () => {
     expect(html).toContain('Encabezado del archivo');
     expect(html).toContain('BETO p = 0,73');
     expect(html).toContain('Regla por encabezado: similitud 0,96 · valor validado');
-    expect(html).toContain('Cascada de resolución:');
+    expect(html).toContain('Cascada de resolución</button>:');
     expect(html).toContain('Banda 60–85 % de lectura');
   });
 

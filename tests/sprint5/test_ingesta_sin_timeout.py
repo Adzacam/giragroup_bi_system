@@ -19,7 +19,7 @@ from services.dataops_evaluation_service import fuzzy_score, strip_accents
 
 @pytest.mark.parametrize("a, b, esperado", [
     ("Juan Pérez", "JUAN PEREZ", (100.0, "Levenshtein Exact Match")),
-    ("JAIME INES ROBERTO", "Jaime Ines Roberto", (100.0, "Levenshtein Exact Match")),
+    ("NOELIA CUETO FUENTES", "Noelia Cueto Fuentes", (100.0, "Levenshtein Exact Match")),
     ("Maria Lopez", "Maria Lopez Vargas", None),   # subconjunto / rapidfuzz alto
     ("", "Juan", (0.0, "Empty")),
 ])

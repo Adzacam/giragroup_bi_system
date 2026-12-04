@@ -139,7 +139,7 @@ def seed():
             cur.execute("""
                 INSERT INTO public.users (username, email, role, hashed_password, is_active, is_mfa_enabled, failed_login_attempts)
                 VALUES (%s, %s, %s, %s, TRUE, TRUE, 0)
-                ON CONFLICT (email) DO NOTHING;
+                ON CONFLICT DO NOTHING;  -- correo o username ya sembrados: se respeta la cuenta existente
             """, (user_data["username"], user_data["email"], user_data["role"], hashed))
             print(f"Seeded user: {user_data['email']} ({user_data['role']})")
             

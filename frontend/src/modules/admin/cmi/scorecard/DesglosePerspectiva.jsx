@@ -1,17 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Search } from 'lucide-react';
-import { Bar, Doughnut } from 'react-chartjs-2';
+import { ArrowLeft } from 'lucide-react';
+import { Bar } from 'react-chartjs-2';
 import cmiApi from '../../../../api/cmiApi';
 import { useTheme } from '../../../../context/ThemeContext';
+import { GlosarioContextual } from '../../../../components/tablero/glosario';
 import { SEMAFORO, bandaIndice } from '../cmiFormat';
 import { getChartTokens, buildChartOptions } from '../chartTheme';
 import { CHART_PLUGINS_V2 } from '../../../../v2/motion/chartAnimationsV2';
 import ChartRevealV2 from '../../../../v2/motion/ChartRevealV2';
 import AnimatedNumberV2 from '../../../../v2/motion/AnimatedNumberV2';
-import TarjetaKpi, { avance } from './TarjetaKpi';
+import { avance } from './TarjetaKpi';
 import GraficoPersonalizadoBody from './GraficoPersonalizadoBody';
 import KpisPersonalizadosSection from './KpisPersonalizadosSection';
+import FilaKpisPerspectiva from '../perspectiva/FilaKpisPerspectiva';
+import GraficasPerspectiva from '../perspectiva/GraficasPerspectiva';
+import { etiquetaMultilinea } from '../perspectiva/util';
+import '../perspectiva/perspectiva.css';
 
 const CHIPS = [
   ['TODOS', 'Todos'],
@@ -26,9 +31,8 @@ export default function DesglosePerspectiva({ perspectiva, gestion, onVolver, on
   const isDark = theme === 'dark';
   const tokens = useMemo(() => getChartTokens(isDark), [isDark]);
 
-  const [busqueda, setBusqueda] = useState('');
   const [chip, setChip] = useState('TODOS');
-  const [orden, setOrden] = useState('codigo');
+  const [orden, setOrden] = useState('indicador');
 
   const { data: detalle, isLoading: loadingDet } = useQuery({
     queryKey: ['cmi', 'persp-detalle', perspectiva.codigo, gestion],
@@ -36,11 +40,9 @@ export default function DesglosePerspectiva({ perspectiva, gestion, onVolver, on
     staleTime: 60_000,
   });
 
-  const kpisFiltrados = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
-    return perspectiva.kpis
+  const kpisFiltrados = useMemo(() => (
+    perspectiva.kpis
       .filter((k) => {
-        if (q && !k.codigo.toLowerCase().includes(q) && !k.nombre.toLowerCase().includes(q)) return false;
         if (chip === 'SIN_DATO') return k.valor === null;
         if (chip !== 'TODOS') return k.valor !== null && k.semaforo === chip;
         return true;
@@ -48,15 +50,15 @@ export default function DesglosePerspectiva({ perspectiva, gestion, onVolver, on
       .sort((a, b) => {
         if (orden === 'nombre') return a.nombre.localeCompare(b.nombre, 'es');
         if (orden === 'brecha') return (avance(a) ?? 2) - (avance(b) ?? 2);
-        return a.codigo.localeCompare(b.codigo, 'es');
-      });
-  }, [perspectiva.kpis, busqueda, chip, orden]);
+        return (a.orden ?? 0) - (b.orden ?? 0) || a.codigo.localeCompare(b.codigo, 'es');
+      })
+  ), [perspectiva.kpis, chip, orden]);
 
+  const conAvance = useMemo(() => perspectiva.kpis.filter((k) => avance(k) !== null), [perspectiva.kpis]);
   const chartAvance = useMemo(() => {
-    const conAvance = perspectiva.kpis.filter((k) => avance(k) !== null);
     if (!conAvance.length) return null;
     return {
-      labels: conAvance.map((k) => k.codigo),
+      labels: conAvance.map((k) => etiquetaMultilinea(k.nombre, 18)),
       datasets: [{
         label: '% Avance a meta',
         data: conAvance.map((k) => Math.round(avance(k) * 100)),
@@ -64,101 +66,30 @@ export default function DesglosePerspectiva({ perspectiva, gestion, onVolver, on
         borderRadius: 6,
       }],
     };
-  }, [perspectiva.kpis, tokens]);
+  }, [conAvance, tokens]);
 
   const series = detalle?.series || {};
   const chartOpts = useMemo(() => buildChartOptions(isDark), [isDark]);
   const pctOpts = useMemo(() => buildChartOptions(isDark, {
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          title: (items) => conAvance[items[0]?.dataIndex]?.nombre ?? '',
+          label: (c) => {
+            const k = conAvance[c.dataIndex];
+            return `${c.parsed.y} % de la meta${k ? ` (valor ${k.valor}, meta ${k.meta})` : ''}`;
+          },
+        },
+      },
+    },
     scales: {
       x: { grid: { color: tokens.grid }, ticks: { color: tokens.muted, font: { size: 10 } } },
       y: { min: 0, max: 110, grid: { color: tokens.grid }, ticks: { color: tokens.muted, font: { size: 10 } } },
     },
-  }), [isDark, tokens]);
+  }), [isDark, tokens, conAvance]);
 
   const banda = bandaIndice(perspectiva.indice);
-  const graficasPerspectiva = useMemo(() => {
-    const out = [];
-    if (perspectiva.codigo === 'FINANCIERA') {
-      const mm = series.metas_mensual || [];
-      out.push({
-        titulo: 'Meta vs. ejecutado mensual (Bs)',
-        data: mm.length ? {
-          labels: mm.map((r) => r.nombre_mes || `M${r.mes}`),
-          datasets: [
-            { label: 'Meta', data: mm.map((r) => r.meta ?? 0), backgroundColor: tokens.metaBarBg, borderRadius: 6 },
-            { label: 'Ejecutado', data: mm.map((r) => r.ejecutado ?? 0), backgroundColor: tokens.gold, borderRadius: 6 },
-          ],
-        } : null,
-        tipo: 'bar',
-        empty: 'No hay metas mensuales registradas para esta gestión.',
-      });
-      const ce = series.cartera_estado || [];
-      out.push({
-        titulo: 'Cartera por estado (Bs deuda)',
-        data: ce.length ? {
-          labels: ce.map((r) => r.estado_cartera),
-          datasets: [{ data: ce.map((r) => r.deuda_bs ?? 0), backgroundColor: [tokens.navy, tokens.gold, tokens.bad, tokens.ok] }],
-        } : null,
-        tipo: 'doughnut',
-        empty: 'No hay registros de cartera para esta gestión.',
-      });
-    } else if (perspectiva.codigo === 'CLIENTES') {
-      const ip = series.inscritos_programa || [];
-      out.push({
-        titulo: 'Inscritos por programa',
-        data: ip.length ? {
-          labels: ip.map((r) => r.programa.slice(0, 26)),
-          datasets: [{ label: 'Inscritos', data: ip.map((r) => r.inscritos), backgroundColor: tokens.navy, borderRadius: 6 }],
-        } : null,
-        tipo: 'bar',
-        empty: 'No hay inscripciones por programa en esta gestión.',
-      });
-      const cm = series.captacion_mensual || [];
-      const cob = (series.captacion_cobertura || [])[0];
-      out.push({
-        titulo: 'Captación mensual (leads vs. inscritos)',
-        subtitulo: cob
-          ? `Cobertura: ${cob.meses_con_dato} de ${cob.meses_gestion} meses (${cob.desde} a ${cob.hasta})`
-          : null,
-        data: cm.length ? {
-          labels: cm.map((r) => r.periodo_mes || `M${r.mes}`),
-          datasets: [
-            { label: 'Interesados (leads)', data: cm.map((r) => r.leads ?? 0), backgroundColor: tokens.metaBarBg, borderRadius: 6 },
-            { label: 'Inscritos', data: cm.map((r) => r.inscritos ?? 0), backgroundColor: tokens.ok, borderRadius: 6 },
-          ],
-        } : null,
-        tipo: 'bar',
-        empty: 'No hay cifras de captación comprobables por mes en esta gestión.',
-      });
-    } else if (perspectiva.codigo === 'PROCESOS_INTERNOS') {
-      const dd = series.dataops_documento || [];
-      out.push({
-        titulo: 'Documentos DataOps por fuente',
-        data: dd.length ? {
-          labels: dd.map((r) => r.tipo_fuente),
-          datasets: [
-            { label: 'Consolidado directo', data: dd.map((r) => r.consolidado_directo ?? 0), backgroundColor: tokens.ok, borderRadius: 6 },
-            { label: 'Revisión HITL', data: dd.map((r) => r.revision_hitl ?? 0), backgroundColor: tokens.gold, borderRadius: 6 },
-          ],
-        } : null,
-        tipo: 'bar',
-        empty: 'No hay documentos procesados en DataOps.',
-      });
-    } else if (perspectiva.codigo === 'APRENDIZAJE') {
-      const re = series.riesgo_estudiante || [];
-      out.push({
-        titulo: 'Estudiantes en riesgo por nivel',
-        data: re.length ? {
-          labels: re.map((r) => r.nivel_prioridad),
-          datasets: [{ label: 'Estudiantes', data: re.map((r) => r.estudiantes), backgroundColor: [tokens.bad, tokens.gold, tokens.ok], borderRadius: 6 }],
-        } : null,
-        tipo: 'bar',
-        empty: 'No hay registros de riesgo estudiantil para esta gestión.',
-      });
-    }
-    return out;
-  }, [perspectiva.codigo, series, tokens]);
-
   return (
     <section className="cmi-drill-wrap" id={`cmi-${perspectiva.codigo}`} aria-labelledby="cmi-drill-title">
       <div className="cmi-drill-top">
@@ -175,22 +106,15 @@ export default function DesglosePerspectiva({ perspectiva, gestion, onVolver, on
 
       <header className="cmi-drill-head">
         <div className="cmi-eyebrow">Perspectiva · peso {perspectiva.peso} %</div>
-        <h2 id="cmi-drill-title">{perspectiva.nombre}</h2>
+        <div className="pv-titulo">
+          <h2 id="cmi-drill-title">{perspectiva.nombre}</h2>
+          <GlosarioContextual seccion={perspectiva.codigo} titulo={perspectiva.nombre} />
+        </div>
         <p><strong>Objetivo:</strong> {perspectiva.objetivo}</p>
+        {perspectiva.pregunta && <p className="pv-pregunta"><strong>Pregunta estratégica:</strong> {perspectiva.pregunta}</p>}
       </header>
 
       <div className="cmi-filter-bar" role="region" aria-label="Filtros de indicadores">
-        <div className="cmi-search-wrap">
-          <Search size={14} className="cmi-search-icon" aria-hidden="true" />
-          <input
-            type="search"
-            className="cmi-input cmi-search-input"
-            placeholder="Buscar indicador por código o nombre..."
-            aria-label="Buscar indicador por código o nombre"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-          />
-        </div>
         <div className="cmi-chip-group" role="group" aria-label="Filtrar por semáforo">
           {CHIPS.map(([val, lbl]) => (
             <button
@@ -210,7 +134,7 @@ export default function DesglosePerspectiva({ perspectiva, gestion, onVolver, on
           value={orden}
           onChange={(e) => setOrden(e.target.value)}
         >
-          <option value="codigo">Orden: Código</option>
+          <option value="indicador">Orden: Indicador</option>
           <option value="brecha">Orden: Mayor brecha</option>
           <option value="nombre">Orden: Nombre</option>
         </select>
@@ -219,34 +143,23 @@ export default function DesglosePerspectiva({ perspectiva, gestion, onVolver, on
       {kpisFiltrados.length === 0 ? (
         <div className="cmi-card cmi-empty">Ningún indicador coincide con los filtros seleccionados.</div>
       ) : (
-        <div className="cmi-kpis">
-          {kpisFiltrados.map((k) => (
-            <TarjetaKpi key={k.codigo} kpi={k} onAbrir={onAbrirKpi} forceClassicCard />
-          ))}
-        </div>
+        <FilaKpisPerspectiva kpis={kpisFiltrados} onAbrirKpi={onAbrirKpi} />
       )}
 
+      <div className="pv-titulo">
+        <h3 className="cmi-eyebrow" style={{ margin: 0 }}>Analítica de la perspectiva</h3>
+        <GlosarioContextual seccion="desglose" titulo="Analítica de la perspectiva" />
+      </div>
+
       <div className="cmi-drill-charts">
-        {graficasPerspectiva.map((g, i) => (
-          <article key={i} className="cmi-card cmi-ov-card">
-            <span className="cmi-eyebrow">Analítica de perspectiva</span>
-            <h3>{g.titulo}</h3>
-            {g.subtitulo && <p className="cmi-kpi-desc" style={{ marginTop: 2 }}>{g.subtitulo}</p>}
-            <div className="cmi-ov-chart">
-              {loadingDet ? (
-                <div className="cmi-pred-empty">Cargando serie analítica...</div>
-              ) : g.data ? (
-                <ChartRevealV2>
-                  {g.tipo === 'doughnut'
-                    ? <Doughnut data={g.data} options={{ responsive: true, maintainAspectRatio: false }} plugins={CHART_PLUGINS_V2} />
-                    : <Bar data={g.data} options={chartOpts} plugins={CHART_PLUGINS_V2} />}
-                </ChartRevealV2>
-              ) : (
-                <div className="cmi-pred-empty">{g.empty}</div>
-              )}
-            </div>
-          </article>
-        ))}
+        <GraficasPerspectiva
+          codigo={perspectiva.codigo}
+          gestion={gestion}
+          series={series}
+          cargando={loadingDet}
+          tokens={tokens}
+          isDark={isDark}
+        />
 
         <article className="cmi-card cmi-ov-card">
           <span className="cmi-eyebrow">Cumplimiento relativo</span>

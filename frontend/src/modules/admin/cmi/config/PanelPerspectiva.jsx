@@ -61,7 +61,7 @@ function FilaKpi({ kpi }) {
       peso: Number(f.peso),
       activo: f.activo,
     }),
-    onSuccess: (config) => { invalidar(config); sileoToast.success({ title: 'Indicador actualizado', description: `${kpi.codigo} · ${f.nombre.trim()}` }); },
+    onSuccess: (config) => { invalidar(config); sileoToast.success({ title: 'Indicador actualizado', description: f.nombre.trim() }); },
     onError: (e) => sileoToast.error({ title: 'No se guardó el cambio', description: mensajeError(e) }),
   });
 
@@ -76,9 +76,9 @@ function FilaKpi({ kpi }) {
 
   return (
     <tr data-inactivo={!f.activo}>
-      <td style={{ whiteSpace: 'nowrap' }}><span className="cmi-kpi-code">{kpi.codigo}</span></td>
+      <td style={{ whiteSpace: 'nowrap' }}><span className="cmi-kpi-code" title="Identificador técnico del indicador">{kpi.codigo}</span></td>
       <td style={{ minWidth: 220 }}>
-        <input className="cmi-input" aria-label={`Nombre de ${kpi.codigo}`} value={f.nombre} onChange={set('nombre')} maxLength={120} />
+        <input className="cmi-input" aria-label={`Nombre de ${kpi.nombre}`} value={f.nombre} onChange={set('nombre')} maxLength={120} />
         {err && <div className="cmi-row-err" role="alert">{err}</div>}
       </td>
       <td className="sentido">{kpi.sentido === 'MAX' ? '↑ Más es mejor' : '↓ Menos es mejor'}<br />{UNIDAD[kpi.unidad]}</td>
@@ -93,11 +93,11 @@ function FilaKpi({ kpi }) {
       </td>
       <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
         {sucio && <span className="cmi-dirty" title="Cambios sin guardar" style={{ marginRight: 8 }} />}
-        <button className="cmi-btn" type="button" title="Descartar" aria-label={`Descartar cambios de ${kpi.codigo}`}
+        <button className="cmi-btn" type="button" title="Descartar" aria-label={`Descartar cambios de ${kpi.nombre}`}
                 disabled={!sucio || guardar.isPending} onClick={() => setF(inicial)} style={{ padding: '6px 9px', marginRight: 6 }}>
           <RotateCcw size={13} />
         </button>
-        <button className="cmi-btn cmi-btn-primary" type="button" aria-label={`Guardar ${kpi.codigo}`}
+        <button className="cmi-btn cmi-btn-primary" type="button" aria-label={`Guardar ${kpi.nombre}`}
                 disabled={!sucio || !!err || guardar.isPending} onClick={() => guardar.mutate()} style={{ padding: '6px 11px' }}>
           <Save size={13} />{guardar.isPending ? 'Guardando' : 'Guardar'}
         </button>
@@ -185,7 +185,7 @@ export default function PanelPerspectiva({ p, color, puedeEditarPerspectiva = tr
             <caption className="sr-only" style={{ position: 'absolute', left: -9999 }}>Indicadores de {p.nombre}</caption>
             <thead>
               <tr>
-                <th scope="col">Código</th>
+                <th scope="col">Identificador</th>
                 <th scope="col">Indicador</th>
                 <th scope="col">Sentido</th>
                 <th scope="col">Meta</th>

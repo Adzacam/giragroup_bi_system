@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Sun, Moon, Trash2, Bell, BellOff, RefreshCw, Cpu, Database,
-  ShieldCheck, HardDrive, CheckCircle2, AlertTriangle, Sparkles, Volume2, VolumeX, Loader2
+  Sun, Moon, Trash2, Bell, RefreshCw,
+  ShieldCheck, HardDrive, CheckCircle2, Volume2, VolumeX, Loader2
 } from 'lucide-react';
 import PageHeader from '../../components/shared/PageHeader';
 import { useTheme } from '../../context/ThemeContext';
@@ -20,18 +20,12 @@ export default function AjustesSistema() {
     setTheme,
     canvasEnabled,
     toggleCanvas,
-    autoRefresh,
-    setAutoRefresh,
   } = useTheme();
 
   const { refreshNotifications } = useNotifications();
 
   const { silenciado, volumen, alternarSilencio, cambiarVolumen, probar } = useSonidoPreferencias();
   const volumenPct = Math.round(volumen * 100);
-
-  const [notificationLevel, setNotificationLevel] = useState(() => {
-    return localStorage.getItem('gira_notify_level') || 'ALL';
-  });
 
   const [cacheStatus, setCacheStatus] = useState('');
   const [storageSize, setStorageSize] = useState('0 KB');
@@ -138,28 +132,24 @@ export default function AjustesSistema() {
     }
   };
 
-  const handleNotificationLevelChange = (val) => {
-    setNotificationLevel(val);
-    localStorage.setItem('gira_notify_level', val);
-  };
-
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', paddingBottom: '60px' }}>
       <PageHeader
-        category="CONFIGURACIÓN &amp; PREFERENCIAS"
+        category="Configuración y preferencias"
         title="Ajustes del"
         italicWord="Sistema"
-        subtitle="Personalización de experiencia visual, gestión de almacenamiento y caché local, políticas de alertas y diagnóstico de plataforma."
+        subtitle="Tema visual, sonidos, almacenamiento local y versiones de referencia de la plataforma."
       />
 
       {cacheStatus && (
         <div
+          role="status"
           style={{
             padding: '14px 18px',
             marginBottom: '24px',
-            backgroundColor: '#f0fdf4',
-            border: '1px solid #bbf7d0',
-            color: 'var(--color-alert-green)',
+            backgroundColor: 'color-mix(in srgb, var(--v2-tab-ok) 12%, var(--v2-tab-surface))',
+            border: '1px solid color-mix(in srgb, var(--v2-tab-ok) 40%, var(--v2-tab-surface))',
+            color: 'var(--v2-tab-text)',
             borderRadius: 'var(--radius-inputs)',
             fontSize: '13.5px',
             display: 'flex',
@@ -167,7 +157,7 @@ export default function AjustesSistema() {
             gap: '10px',
           }}
         >
-          <CheckCircle2 size={16} />
+          <CheckCircle2 size={16} color="var(--v2-tab-ok)" aria-hidden="true" />
           <span>{cacheStatus}</span>
         </div>
       )}
@@ -175,7 +165,7 @@ export default function AjustesSistema() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(350px, 100%), 1fr))',
           gap: '24px',
         }}
       >
@@ -184,47 +174,50 @@ export default function AjustesSistema() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
             {theme === 'dark' ? <Moon size={20} color="var(--color-sienna-brown)" /> : <Sun size={20} color="var(--color-sienna-brown)" />}
             <h3 className="serif-heading" style={{ fontSize: '20px', margin: 0 }}>
-              Apariencia &amp; Tema Visual
+              Apariencia y tema visual
             </h3>
           </div>
           <p style={{ fontSize: '13.5px', color: 'var(--color-slate-gray)', lineHeight: 1.5, marginBottom: '20px' }}>
-            Selecciona el modo de contraste para la visualización de paneles analíticos y reportes ejecutivos.
+            Elige el modo claro u oscuro para los paneles y los reportes.
           </p>
 
           <div style={{ display: 'flex', gap: '12px', marginBottom: '24px' }}>
             <button
               onClick={() => setTheme('light')}
               type="button"
+              aria-pressed={theme === 'light'}
               className={theme === 'light' ? 'btn-pill-dark' : 'btn-pill-ghost'}
               style={{ flex: 1, justifyContent: 'center', padding: '10px 16px', fontSize: '13.5px' }}
             >
-              <Sun size={15} style={{ marginRight: '6px' }} /> Modo Claro
+              <Sun size={15} style={{ marginRight: '6px' }} /> Modo claro
             </button>
             <button
               onClick={() => setTheme('dark')}
               type="button"
+              aria-pressed={theme === 'dark'}
               className={theme === 'dark' ? 'btn-pill-dark' : 'btn-pill-ghost'}
               style={{ flex: 1, justifyContent: 'center', padding: '10px 16px', fontSize: '13.5px' }}
             >
-              <Moon size={15} style={{ marginRight: '6px' }} /> Modo Oscuro
+              <Moon size={15} style={{ marginRight: '6px' }} /> Modo oscuro
             </button>
           </div>
 
           <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '18px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
-                <strong style={{ fontSize: '13.5px', display: 'block' }}>Canvas 3D Isométrico Interactivo</strong>
+                <strong style={{ fontSize: '13.5px', display: 'block' }}>Fondo animado</strong>
                 <span style={{ fontSize: '12px', color: 'var(--color-slate-gray)' }}>
-                  Ondulación senoidal y seguimiento reactivo del cursor
+                  Ondulación que sigue al cursor. Estado actual: {canvasEnabled ? 'activado' : 'desactivado'}.
                 </span>
               </div>
               <button
                 onClick={toggleCanvas}
                 type="button"
+                aria-pressed={canvasEnabled}
                 className={canvasEnabled ? 'btn-pill-dark' : 'btn-pill-ghost'}
-                style={{ padding: '6px 14px', fontSize: '12px' }}
+                style={{ padding: '6px 14px', fontSize: '12px', whiteSpace: 'nowrap', flexShrink: 0 }}
               >
-                {canvasEnabled ? 'Activado' : 'Pausado'}
+                {canvasEnabled ? 'Desactivar fondo' : 'Activar fondo'}
               </button>
             </div>
           </div>
@@ -235,15 +228,15 @@ export default function AjustesSistema() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
             <HardDrive size={20} color="var(--color-ink-black)" />
             <h3 className="serif-heading" style={{ fontSize: '20px', margin: 0 }}>
-              Almacenamiento &amp; Limpieza de Caché
+              Almacenamiento y caché local
             </h3>
           </div>
           <p style={{ fontSize: '13.5px', color: 'var(--color-slate-gray)', lineHeight: 1.5, marginBottom: '18px' }}>
             Purga datos locales del cliente si experimentas lentitud o deseas forzar la recarga limpia de catálogos.
           </p>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', backgroundColor: 'rgba(242, 242, 243, 0.5)', borderRadius: '12px', marginBottom: '20px' }}>
-            <span style={{ fontSize: '13px', color: 'var(--color-slate-gray)' }}>Espacio en Almacenamiento Local:</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', backgroundColor: 'var(--v2-tab-canvas)', border: '1px solid var(--v2-tab-border)', borderRadius: '12px', marginBottom: '20px' }}>
+            <span style={{ fontSize: '13px', color: 'var(--v2-tab-text-muted)' }}>Espacio usado en el almacenamiento local:</span>
             <strong style={{ fontFamily: 'var(--font-mono)', fontSize: '13px' }}>{storageSize}</strong>
           </div>
 
@@ -257,11 +250,11 @@ export default function AjustesSistema() {
             >
               {isClearing ? (
                 <>
-                  <Loader2 size={14} className="animate-spin" /> Purgando Lotes y Caché...
+                  <Loader2 size={14} className="animate-spin" /> Limpiando caché y lotes…
                 </>
               ) : (
                 <>
-                  <RefreshCw size={14} /> Limpiar Caché de Consultas y Vistas
+                  <RefreshCw size={14} /> Limpiar caché de consultas y vistas
                 </>
               )}
             </button>
@@ -271,29 +264,7 @@ export default function AjustesSistema() {
               className="btn-pill-ghost"
               style={{ justifyContent: 'center', padding: '10px 16px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}
             >
-              <ShieldCheck size={14} /> Limpiar Datos y Caché de Inicio de Sesión
-            </button>
-            <button
-              onClick={handleFullReset}
-              type="button"
-              style={{
-                background: 'none',
-                border: '1px solid #fee2e2',
-                color: 'var(--color-alert-red)',
-                borderRadius: 'var(--radius-buttons)',
-                padding: '10px 16px',
-                fontSize: '13px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                transition: 'background-color 0.2s',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#fef2f2')}
-              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-            >
-              <Trash2 size={14} /> Purgar Todo y Restablecer Sesión
+              <ShieldCheck size={14} /> Olvidar dispositivos y datos de inicio de sesión
             </button>
           </div>
         </div>
@@ -303,11 +274,11 @@ export default function AjustesSistema() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
             <Bell size={20} color="var(--color-ink-black)" />
             <h3 className="serif-heading" style={{ fontSize: '20px', margin: 0 }}>
-              Alertas &amp; Notificaciones
+              Sonidos y avisos
             </h3>
           </div>
           <p style={{ fontSize: '13.5px', color: 'var(--color-slate-gray)', lineHeight: 1.5, marginBottom: '20px' }}>
-            Configura el nivel de interrupción de eventos críticos y anomalías detectadas en el pipeline.
+            Controla los sonidos de la interfaz y su volumen.
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -361,62 +332,64 @@ export default function AjustesSistema() {
               </div>
             </div>
 
-            <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '16px' }}>
-              <label style={{ display: 'block', fontSize: '13px', fontWeight: 500, marginBottom: '8px' }}>
-                Filtro de Severidad en Campanilla:
-              </label>
-              <select
-                value={notificationLevel}
-                onChange={(e) => handleNotificationLevelChange(e.target.value)}
-                className="form-input"
-                style={{ fontSize: '13px', padding: '8px 12px', cursor: 'pointer' }}
-              >
-                <option value="ALL">Todas las notificaciones (Info, Warning, Critical)</option>
-                <option value="WARNING">Solo Advertencias y Críticas</option>
-                <option value="CRITICAL">Solo Alertas Críticas (Inconsistencias de CI y Fallas de Pipeline)</option>
-              </select>
-            </div>
           </div>
         </div>
 
-        {/* ── 4. Actualización Automática (Polling) ───────────── */}
-        <div className="card-mist kinetic-card" style={{ padding: '28px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-            <RefreshCw size={20} color="var(--color-ink-black)" />
-            <h3 className="serif-heading" style={{ fontSize: '20px', margin: 0 }}>
-              Frecuencia de Actualización
-            </h3>
-          </div>
-          <p style={{ fontSize: '13.5px', color: 'var(--color-slate-gray)', lineHeight: 1.5, marginBottom: '20px' }}>
-            Intervalo en el cual los tableros sincronizan automáticamente los datos con el Data Warehouse.
-          </p>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
-            {[
-              { label: 'Manual', val: 'manual' },
-              { label: 'Cada 15s', val: '15s' },
-              { label: 'Cada 30s', val: '30s' },
-              { label: 'Cada 1 min', val: '1m' },
-            ].map((opt) => (
-              <button
-                key={opt.val}
-                type="button"
-                onClick={() => setAutoRefresh(opt.val)}
-                className={autoRefresh === opt.val ? 'btn-pill-dark' : 'btn-pill-ghost'}
-                style={{ justifyContent: 'center', padding: '8px 12px', fontSize: '13px' }}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
+
+      {/* ── Zona de riesgo ── */}
+      <section
+        aria-labelledby="ajustes-zona-riesgo"
+        style={{
+          marginTop: '36px',
+          padding: '24px 28px',
+          border: '1px solid var(--v2-tab-bad)',
+          borderRadius: 'var(--radius-cards)',
+          backgroundColor: 'var(--v2-tab-surface)',
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '16px',
+        }}
+      >
+        <div style={{ flex: '1 1 320px' }}>
+          <h3 id="ajustes-zona-riesgo" className="serif-heading" style={{ fontSize: '18px', margin: '0 0 6px 0', color: 'var(--v2-tab-text)' }}>
+            Zona de riesgo
+          </h3>
+          <p style={{ fontSize: '13px', color: 'var(--v2-tab-text-muted)', margin: 0, lineHeight: 1.5 }}>
+            Borra todas las preferencias guardadas en este navegador (tema, sonidos y dispositivos recordados), elimina los lotes en preparación del servidor y cierra tu sesión. No se puede deshacer.
+          </p>
+        </div>
+        <button
+          onClick={handleFullReset}
+          type="button"
+          style={{
+            background: 'transparent',
+            border: '1px solid var(--v2-tab-bad)',
+            color: 'var(--v2-tab-bad)',
+            borderRadius: 'var(--radius-buttons)',
+            padding: '10px 16px',
+            fontSize: '13px',
+            fontWeight: 600,
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+          }}
+        >
+          <Trash2 size={14} aria-hidden="true" /> Restablecer todo y cerrar sesión
+        </button>
+      </section>
 
       {/* ── 5. Diagnóstico y Versión de Plataforma ────────────── */}
       <div style={{ marginTop: '36px' }}>
         <h3 className="serif-heading" style={{ fontSize: '22px', marginBottom: '16px' }}>
-          Diagnóstico de Arquitectura &amp; Gobernanza
+          Versiones de referencia de la plataforma
         </h3>
+        <p style={{ fontSize: '13px', color: 'var(--v2-tab-text-muted)', margin: '-6px 0 16px 0' }}>
+          Datos de diseño del proyecto, escritos en el código: no son lecturas en vivo del servidor.
+        </p>
         <div
           className="floating-artifact kinetic-card"
           style={{
@@ -434,50 +407,50 @@ export default function AjustesSistema() {
             }}
           >
             <div>
-              <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-slate-gray)', fontWeight: 600 }}>
-                Plataforma Frontend
+              <span style={{ fontSize: '11px', color: 'var(--v2-tab-text-muted)', fontWeight: 600 }}>
+                Interfaz
               </span>
               <div style={{ fontSize: '15px', fontWeight: 600, marginTop: '4px' }}>
                 React 18.3 + Vite 6
               </div>
               <div style={{ fontSize: '12px', color: 'var(--color-slate-gray)', marginTop: '2px' }}>
-                Steep Design System (Newsreader &amp; Inter)
+                Sistema de diseño Steep
               </div>
             </div>
 
             <div>
-              <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-slate-gray)', fontWeight: 600 }}>
-                Motor de Inferencia NLP
+              <span style={{ fontSize: '11px', color: 'var(--v2-tab-text-muted)', fontWeight: 600 }}>
+                Lectura automática (NLP)
               </span>
               <div style={{ fontSize: '15px', fontWeight: 600, marginTop: '4px' }}>
-                BETO v2.4 (Spanish BERT)
+                BETO (BERT en español)
               </div>
-              <div style={{ fontSize: '12px', color: 'var(--color-alert-green)', marginTop: '2px', fontWeight: 500 }}>
-                ● Aceleración CUDA / PyTorch Activa
+              <div style={{ fontSize: '12px', color: 'var(--v2-tab-text-muted)', marginTop: '2px' }}>
+                Etiquetado IOB2, ventana de 128 tokens
               </div>
             </div>
 
             <div>
-              <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-slate-gray)', fontWeight: 600 }}>
-                Data Warehouse
+              <span style={{ fontSize: '11px', color: 'var(--v2-tab-text-muted)', fontWeight: 600 }}>
+                Almacén de datos
               </span>
               <div style={{ fontSize: '15px', fontWeight: 600, marginTop: '4px' }}>
                 PostgreSQL 16 (Constelación)
               </div>
               <div style={{ fontSize: '12px', color: 'var(--color-slate-gray)', marginTop: '2px' }}>
-                PoLP Enforced · RLS Habilitado
+                Mínimo privilegio por rol
               </div>
             </div>
 
             <div>
-              <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-slate-gray)', fontWeight: 600 }}>
-                Servidor Backend REST
+              <span style={{ fontSize: '11px', color: 'var(--v2-tab-text-muted)', fontWeight: 600 }}>
+                Servidor de la API
               </span>
               <div style={{ fontSize: '15px', fontWeight: 600, marginTop: '4px' }}>
                 FastAPI 0.136.0
               </div>
-              <div style={{ fontSize: '12px', color: 'var(--color-alert-green)', marginTop: '2px', fontWeight: 500 }}>
-                ● JWT + 2FA TOTP Integrado
+              <div style={{ fontSize: '12px', color: 'var(--v2-tab-text-muted)', marginTop: '2px' }}>
+                Acceso con JWT y verificación en dos pasos
               </div>
             </div>
           </div>

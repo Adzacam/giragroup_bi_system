@@ -8,10 +8,12 @@ Gestiona:
 - Endpoints de emisión de eventos de alerta desde otros microservicios
 """
 
+import hashlib
+import hmac
 import json
 import logging
 from typing import Optional
-from fastapi import FastAPI, Depends, HTTPException, WebSocket, WebSocketDisconnect, status, Body, Query
+from fastapi import FastAPI, Depends, Header, HTTPException, WebSocket, WebSocketDisconnect, status, Body, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from sqlalchemy.orm import Session
@@ -149,6 +151,26 @@ async def dispatch_system_alert(
         "target_role": target_role
     })
     return {"status": "broadcast_sent", "title": title}
+
+CLAVES_EVENTO = ("tipo", "titulo", "mensaje", "ruta", "filtros", "nivel", "creado_en")
+TIPOS_EVENTO = ("kpi_semaforo", "lote_revision", "carga_consolidada")
+
+
+def _token_servicio() -> str:
+    return hmac.new(SECRET_KEY.encode(), b"eventos-negocio", hashlib.sha256).hexdigest()
+
+
+@app.post("/api/v1/notifications/eventos")
+async def emitir_evento_negocio(evento: dict = Body(...), x_servicio_token: str = Header("")):
+    """B8: el monolito entrega un evento de negocio (con ruta y filtros) y se difunde tal cual por el WebSocket."""
+    if not hmac.compare_digest(x_servicio_token, _token_servicio()):
+        raise HTTPException(status_code=403, detail="Token de servicio invalido")
+    faltan = [k for k in CLAVES_EVENTO if k not in evento]
+    if faltan or evento["tipo"] not in TIPOS_EVENTO or not str(evento["ruta"]).startswith("/")             or not isinstance(evento["filtros"], dict):
+        raise HTTPException(status_code=422, detail=f"Evento invalido (faltan: {faltan})")
+    await ws_hub.broadcast({k: evento[k] for k in CLAVES_EVENTO})
+    return {"status": "broadcast_sent", "tipo": evento["tipo"]}
+
 
 @app.get("/health")
 def health_check(db: Session = Depends(get_db)):

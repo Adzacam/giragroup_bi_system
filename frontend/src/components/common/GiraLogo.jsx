@@ -124,12 +124,11 @@ export const GiraGroupLogo = ({
             style={{
               fontSize: '10px',
               color: 'var(--color-slate-gray)',
-              letterSpacing: '1px',
-              textTransform: 'uppercase',
+              letterSpacing: '0.6px',
               fontWeight: 600,
             }}
           >
-            BI &amp; DATAOPS SUITE
+            BI &amp; DataOps Suite
           </div>
         </div>
       </div>

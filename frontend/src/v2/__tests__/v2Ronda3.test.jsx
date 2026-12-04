@@ -1,8 +1,13 @@
+// @vitest-environment jsdom
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+// Documento real de jsdom: los tests de render con portal (PanelLateral) lo necesitan; el beforeEach de abajo lo sustituye por un stub.
+const documentoReal = globalThis.document;
 
 vi.mock('../../context/ThemeContext', () => ({
   useTheme: () => ({ theme: 'light', toggleTheme: vi.fn() }),
@@ -90,7 +95,8 @@ describe('Ronda 3 (L1-R3 a L4-R3)', () => {
     expect(frontHtml).not.toContain('24,5 %');
   });
 
-  it('L2-R3: CmiDetalleKpi incluye cabecera flex, 6 tarjetas resumen, Variación (Δ) y ficha metodológica', () => {
+  it('L2-R3: CmiDetalleKpi es un PanelLateral con el nombre del KPI, pestañas Resumen/Evolución/Desglose/Ficha y Ficha con Identificador y fórmula', () => {
+    globalThis.document = documentoReal;
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     qc.setQueryData(['cmi', 'historial', 'FIN-01'], {
       codigo: 'FIN-01',
@@ -99,6 +105,8 @@ describe('Ronda 3 (L1-R3 a L4-R3)', () => {
       sentido: 'MAX',
       perspectiva: 'Financiera',
       descripcion: 'Rentabilidad neta institucional.',
+      formula: '100 × utilidad neta ÷ ingresos',
+      fuente: 'Estados financieros',
       serie: [
         { gestion: 2024, valor: 18.0, meta: 20, semaforo: 'AMBAR' },
         { gestion: 2025, valor: 22.4, meta: 20, semaforo: 'VERDE' },
@@ -106,22 +114,22 @@ describe('Ronda 3 (L1-R3 a L4-R3)', () => {
       ],
     });
 
-    const html = renderToStaticMarkup(
+    render(
       <QueryClientProvider client={qc}>
-        <CmiDetalleKpi codigo="FIN-01" onClose={() => {}} />
+        <MemoryRouter>
+          <CmiDetalleKpi codigo="FIN-01" onClose={() => {}} />
+        </MemoryRouter>
       </QueryClientProvider>
     );
-    expect(html).toContain('cmi cmi-modal-fondo');
-    expect(html).toContain('cmi-modal-header');
-    expect(html).toContain('cmi-modal-cerrar');
-    expect(html).toContain('% Cumplimiento');
-    expect(html).toContain('Promedio / Rango');
-    expect(html).toContain('Variación (Δ)');
-    expect(html).toContain('cmi-modal-ficha');
-    expect(html).toContain('Ficha metodológica del indicador');
+    expect(screen.getByRole('dialog', { name: 'Margen Operativo' })).toBeTruthy();
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Resumen', 'Evolución', 'Desglose', 'Ficha']);
+    fireEvent.click(screen.getByRole('tab', { name: 'Ficha' }));
+    expect(screen.getByText('Identificador').nextElementSibling.textContent).toBe('FIN-01');
+    expect(screen.getByText('Fórmula').nextElementSibling.textContent).toBe('100 × utilidad neta ÷ ingresos');
+    cleanup();
   });
 
-  it('L3-R3: CuadroMandoIntegral sin Macroinstitucional, con Configuración en cabecera y Glosario en vista A', () => {
+  it('L3-R3: CuadroMandoIntegral sin Macroinstitucional, con Configuración en cabecera y glosario «?» en vista A', () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const html = renderToStaticMarkup(
       <QueryClientProvider client={qc}>
@@ -133,7 +141,8 @@ describe('Ronda 3 (L1-R3 a L4-R3)', () => {
     expect(html).toContain('Cuadro de Mando Integral');
     expect(html).not.toContain('Macroinstitucional');
     expect(html).toContain('Configuración');
-    expect(html).toContain('Ayuda y glosario');
+    expect(html).not.toContain('Ayuda y glosario');
+    expect(html).toContain('aria-label="Glosario de Cómo leer el Cuadro de Mando"');
   });
 
   it('L4-R3: notificationService normaliza severidades y NotificationsPage renderiza pastilla con conteos y cascada', () => {

@@ -113,14 +113,14 @@ def test_gira41_matching_docente_catalogo():
     """Docentes se resuelven contra dim_docente (sin cat_docente): 'Ing. Carlos Rojas' no se vincula a otro docente."""
     from pipeline.normalization.person_resolver import resolver_persona_detalle
     dim_docente = [
-        {"id": 268, "nombre": "Manuel Rojas", "ci": None},
-        {"id": 460, "nombre": "Alvaro Chambi Rivera Colque", "ci": None},
-        {"id": 151, "nombre": "Patricia Helen Rivera Castro", "ci": None},
+        {"id": 268, "nombre": "Ramiro Rojas", "ci": None},
+        {"id": 460, "nombre": "Ramiro Gonzalo Rojas Parra", "ci": None},
+        {"id": 151, "nombre": "Juan Alfonso Rojas Vera", "ci": None},
     ]
     det = resolver_persona_detalle("Ing. Carlos Rojas", None, dim_docente)
     assert det["resultado"] is None, "no debe vincularse a otro docente (HITL)"
     assert det["motivo"] == "sin_candidatos"
-    ok = resolver_persona_detalle("Ing. Patricia Helen Rivera Castro", None, dim_docente)
+    ok = resolver_persona_detalle("Ing. Juan Alfonso Rojas Vera", None, dim_docente)
     assert ok["resultado"]["id"] == 151
 
 

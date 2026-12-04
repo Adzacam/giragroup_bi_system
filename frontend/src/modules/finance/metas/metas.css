@@ -1,0 +1,24 @@
+/* V1.1-D1: metas de gestión. Solo tokens del tablero. */
+.mg-grafica { position: relative; height: 320px; }
+.mg-tabla { min-width: 0; }
+.mg-tabla .tb-tabla tbody tr { cursor: pointer; }
+.mg-mes { all: unset; cursor: pointer; font-weight: 600; color: var(--v2-tab-text); border-radius: 4px; }
+.mg-mes:focus-visible { outline: 2px solid var(--v2-tab-text); outline-offset: 2px; }
+.mg-curso {
+  margin-left: 6px; padding: 1px 6px; font-size: 11px; font-weight: 500; border-radius: 999px;
+  border: 1px solid var(--v2-tab-border); color: var(--v2-tab-text-muted);
+}
+.mg-sem {
+  display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; padding: 2px 8px; border-radius: 6px;
+  font-variant-numeric: tabular-nums; font-weight: 600; color: var(--v2-tab-text);
+  border: 1px solid var(--mg-tono, var(--v2-tab-border));
+  background: color-mix(in srgb, var(--mg-tono, transparent) 18%, transparent);
+}
+.mg-sem--ok { --mg-tono: var(--v2-tab-ok); }
+.mg-sem--warn { --mg-tono: var(--v2-tab-warn); }
+.mg-sem--bad { --mg-tono: var(--v2-tab-bad); }
+.mg-sem--curso { --mg-tono: var(--v2-tab-text-muted); }
+.mg-sem__txt { font-size: 11px; font-weight: 500; color: var(--v2-tab-text-muted); }
+.mg-tabla tr:has(.mg-mes[aria-pressed="true"]) { background: color-mix(in srgb, var(--v2-seq-navy-3) 14%, transparent); }
+.mg-tabla tr:has(.mg-mes[aria-pressed="true"]) .mg-mes { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 640px) { .mg-grafica { height: 260px; } }

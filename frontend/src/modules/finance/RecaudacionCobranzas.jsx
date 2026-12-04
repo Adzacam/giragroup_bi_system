@@ -1,201 +1,162 @@
-import React from 'react';
-import usePaginacion from '../../hooks/usePaginacion';
-import Paginacion from '../../components/shared/Paginacion';
+import { textoFuente } from './area/consultas';
+import React, { useEffect, useMemo, useState, useId } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { DollarSign, TrendingUp, CreditCard, RefreshCw } from 'lucide-react';
-import PageHeader from '../../components/shared/PageHeader';
-import KpiCard from '../../components/shared/KpiCard';
-import ResponsiveTable from '../../components/shared/ResponsiveTable';
-import useKineticScroll from '../../hooks/useKineticScroll';
-import { kpiApi } from '../../api/kpiApi';
-import client from '../../api/client';
+import { Bar } from 'react-chartjs-2';
+import '../admin/cmi/perspectiva/chartRegistro';
+import { useTheme } from '../../context/ThemeContext';
+import { KpiTile, TablaDensa, TopNBarras, EstadoVacio, Esqueleto, formatearNumero } from '../../components/tablero';
+import { getChartTokens, buildChartOptions } from '../admin/cmi/chartTheme';
+import { colorEscuela } from '../../utils/colorEscuela';
+import EncabezadoVista from './area/EncabezadoVista';
+import { consultas } from './area/consultas';
+import { TERMINOS_RECAUDACION } from './recaudacion/glosarioRecaudacion';
+import { pctCobro, serieMensual, filtrarProgramas, filasTabla, programaExacto } from './recaudacion/utilRecaudacion';
+import './area/area.css';
+import './recaudacion/recaudacion.css';
 
-export default function RecaudacionCobranzas() {
-  useKineticScroll();
+const fmtBs = (v) => formatearNumero(v, { unidad: 'moneda', decimales: 0 });
+const CONTEXTO = 'Hoy solo hay datos de lo cobrado y de la deuda; el facturado no tiene fuente.';
 
-  const {
-    data: datosCobro = {
-      recaudacionNetaBs: null,
-      cumplimientoPct: null,
-      totalDeudaMoraBs: 0,
-      historicoMeses: [],
+function SerieMensual({ serie, isDark }) {
+  const tokens = useMemo(() => getChartTokens(isDark), [isDark]);
+  const opciones = useMemo(() => buildChartOptions(isDark, {
+    plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${fmtBs(c.parsed.y)}` } } },
+    scales: {
+      x: { grid: { color: tokens.grid }, ticks: { color: tokens.muted, font: { size: 10 }, maxRotation: 60 } },
+      y: { grid: { color: tokens.grid }, ticks: { color: tokens.muted, font: { size: 10 }, callback: (v) => fmtBs(v) } },
     },
-    isLoading,
-    isFetching,
-    refetch: cargarCobranzas,
-  } = useQuery({
-    queryKey: ['finance', 'recaudacion-cobranzas'],
-    queryFn: async () => {
-      const [kpiRes, macroRes] = await Promise.allSettled([
-        kpiApi.getKpisFinanciero(),
-        client.get('/api/v1/forecast/analitica-macro'),
-      ]);
+  }), [isDark, tokens]);
+  const datasets = [
+    { type: 'bar', label: 'Cobrado', data: serie.cobrado, backgroundColor: tokens.navy, borderRadius: 4 },
+    { type: 'line', label: 'Deuda en cartera', data: serie.deuda, borderColor: tokens.gold, backgroundColor: tokens.gold, pointRadius: 2, tension: 0.25 },
+  ];
+  if (serie.hayFacturado) {
+    datasets.push({ type: 'line', label: 'Facturado', data: serie.facturado, borderColor: tokens.seqNavy[1], backgroundColor: tokens.seqNavy[1], borderDash: [5, 4], pointRadius: 2, tension: 0.25 });
+  }
+  return (
+    <div className="fa-chart">
+      <Bar data={{ labels: serie.etiquetas, datasets }} options={opciones} />
+    </div>
+  );
+}
 
-      const deudaBs = kpiRes.status === 'fulfilled' ? Number(kpiRes.value?.monto_total_deuda_bs ?? 0) : 0;
-      const macro = macroRes.status === 'fulfilled' ? macroRes.value?.data : null;
-      const c3 = macro?.caso3_metas_mensuales;
-      const c4 = macro?.caso4_metas_anuales;
+export default function RecaudacionCobranzas({ filtros = {}, params = {}, setFiltros, activa }) {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+  const idLista = useId();
+  const { data, isLoading, isError } = useQuery({ ...consultas.cobranza(params), enabled: activa !== false, placeholderData: keepPreviousData });
+  const { data: facetas } = useQuery({ ...consultas.facetas(), enabled: activa !== false });
+  const [texto, setTexto] = useState('');
 
-      // Meses reales (meta vs ejecutado de fact_rentabilidad) + proyección Holt-Winters
-      const reales = (c3?.meses_etiquetas || []).map((periodo, i) => ({
-        periodo,
-        meta_bs: c3.meta_catalogo_bs?.[i] ?? null,
-        ejecutado_bs: c3.ejecutado_real_bs?.[i] ?? null,
-      }));
-      const proyectados = (c3?.proyecciones_hw || []).map((p) => ({
-        periodo: `${p.periodo} (HW)`,
-        proyeccion_bs: p.monto_proyectado_bs,
-        ic_lower: p.ic_lower,
-        ic_upper: p.ic_upper,
-      }));
+  // Al cambiar el programa del filtro, el campo de búsqueda vuelve a vacío.
+  useEffect(() => { setTexto(''); }, [filtros.programa]);
 
-      return {
-        recaudacionNetaBs: c4?.recaudado_acumulado_bs ?? null,
-        totalDeudaMoraBs: deudaBs,
-        cumplimientoPct: c4?.porcentaje_avance_meta ?? null,
-        historicoMeses: [...reales, ...proyectados],
-        motivoSinDatos: macro?.sin_datos?.caso3 || null,
-      };
-    },
-    staleTime: 60_000,
-    gcTime: 300_000,
-    placeholderData: keepPreviousData,
-  });
-  const pagHist = usePaginacion(datosCobro.historicoMeses);
+  const programas = useMemo(() => (facetas?.facetas?.programa || []).map((p) => String(p.valor)), [facetas]);
+  const serie = useMemo(() => serieMensual(data?.por_mes), [data]);
+  const filas = useMemo(() => filasTabla(data?.por_programa, filtros), [data, filtros]);
+  const visibles = useMemo(() => filtrarProgramas(filas, texto), [filas, texto]);
+  const itemsEscuela = useMemo(() => (data?.por_escuela || []).map((e) => ({ nombre: e.escuela ?? 'Sin asignar', valor: Number(e.cobrado) || 0, color: colorEscuela(e.escuela) })), [data]);
+  const itemsTipo = useMemo(() => (data?.por_tipo || []).map((t) => ({ nombre: t.tipo ?? 'Sin tipo', valor: Number(t.cobrado) || 0 })), [data]);
+
+  const alCambiarTexto = (valor) => {
+    setTexto(valor);
+    const exacto = programaExacto(programas, valor);
+    if (exacto && setFiltros) { setFiltros({ programa: exacto }); setTexto(''); }
+  };
+
+  const total = data?.total || {};
+  const facturado = total.facturado ?? null;
+  const pct = pctCobro(total.cobrado, facturado);
+  const motivoFacturado = data?.motivo || 'El endpoint no entrega el facturado.';
+
+  const columnas = [
+    { id: 'gestion', titulo: 'Gestión', tipo: 'texto' },
+    { id: 'programa', titulo: 'Programa', tipo: 'texto', render: (f) => <span className="rc-prog">{f.programa}</span> },
+    { id: 'escuela', titulo: 'Escuela', tipo: 'texto' },
+    { id: 'tipo', titulo: 'Tipo', tipo: 'texto' },
+    { id: 'facturado', titulo: 'Facturado (Bs)', tipo: 'numero', render: (f) => (f.facturado == null ? '—' : fmtBs(f.facturado)) },
+    { id: 'cobrado', titulo: 'Cobrado (Bs)', tipo: 'numero', barra: true, unidad: 'moneda', decimales: 0 },
+    { id: 'deuda', titulo: 'Deuda (Bs)', tipo: 'numero', unidad: 'moneda', decimales: 0 },
+    { id: 'pct', titulo: '% de cobro', tipo: 'numero', render: (f) => (f.pct == null ? '—' : formatearNumero(f.pct, { unidad: 'porcentaje', decimales: 1 })) },
+  ];
+
+  const encabezado = (
+    <EncabezadoVista
+      pregunta="¿Cuánto facturamos y cuánto cobramos?"
+      contexto={CONTEXTO}
+      glosario={{ titulo: 'Glosario de recaudación', terminos: TERMINOS_RECAUDACION }}
+      noAplicables={data?.filtros_no_aplicables}
+    />
+  );
+
+  if (isLoading && !data) return <div className="fa-vista">{encabezado}<Esqueleto nombre="la recaudación" lineas={6} /></div>;
+  if (isError && !data) {
+    return <div className="fa-vista">{encabezado}<EstadoVacio titulo="No se pudo cargar la recaudación" motivo="El servicio no respondió." accion="Vuelva a intentarlo en unos minutos." /></div>;
+  }
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto', paddingBottom: '60px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '14px' }}>
-        <PageHeader
-          category="ANÁLISIS FINANCIERO · DATA WAREHOUSE"
-          title="Panel de Cobranzas y"
-          italicWord="Recaudación"
-          subtitle="Monitoreo de ingresos devengados vs cobrados, cuotas de posgrado consolidadas y cumplimiento frente a metas de caja institucional."
-        />
-        <button
-          type="button"
-          onClick={cargarCobranzas}
-          disabled={isLoading}
-          style={{
-            marginTop: '18px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '8px 14px',
-            fontSize: '12.5px',
-            fontWeight: 700,
-            borderRadius: '10px',
-            border: '1px solid var(--color-border)',
-            background: 'var(--color-paper-white)',
-            color: 'var(--color-ink-black)',
-            cursor: 'pointer',
-          }}
-        >
-          <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
-          Actualizar Cobranzas
-        </button>
+    <div className="fa-vista">
+      {encabezado}
+
+      <ul className="fa-tiles">
+        <li><KpiTile nombre="Monto cobrado" valor={total.cobrado ?? null} unidad="moneda" decimales={0} /></li>
+        <li><KpiTile nombre="Monto en cartera" valor={total.deuda ?? null} unidad="moneda" decimales={0} sentido="baja" /></li>
+        {facturado != null && <li><KpiTile nombre="Facturado" valor={facturado} unidad="moneda" decimales={0} /></li>}
+        {facturado != null && <li><KpiTile nombre="% de cobro" valor={pct} unidad="porcentaje" decimales={1} /></li>}
+        {facturado == null && (
+          <li className="rc-sin-fuente">
+            <h3>Facturado, precio de lista y % de cobro: sin fuente</h3>
+            <p>{motivoFacturado}</p>
+            <p>Precio de lista: el endpoint no lo entrega.</p>
+          </li>
+        )}
+      </ul>
+
+      <section className="fa-bloque" aria-label="Cobrado y deuda por mes">
+        <div className="fa-bloque__titulo"><h3>Cobrado y deuda por mes</h3></div>
+        {serie.etiquetas.length
+          ? <SerieMensual serie={serie} isDark={isDark} />
+          : <EstadoVacio titulo="Sin movimiento mensual" motivo="La fuente no registra cobros ni deuda para estos filtros." accion="Cambie o limpie los filtros." />}
+      </section>
+
+      <section className="fa-bloque" aria-label="Detalle por programa">
+        <div className="fa-bloque__titulo"><h3>Cobrado y deuda por programa</h3></div>
+        <div className="rc-busqueda" role="search">
+          <label htmlFor={`${idLista}-q`}>Buscar programa</label>
+          <input
+            id={`${idLista}-q`} type="search" list={`${idLista}-programas`} value={texto} autoComplete="off"
+            placeholder="Escriba parte del nombre" onChange={(e) => alCambiarTexto(e.target.value)}
+          />
+          <datalist id={`${idLista}-programas`}>
+            {programas.map((p) => <option key={p} value={p} />)}
+          </datalist>
+          {filtros.programa && (
+            <button type="button" className="tb-btn" onClick={() => setFiltros?.({ programa: '' })}>Quitar programa</button>
+          )}
+          <p className="rc-busqueda__ayuda">
+            {filtros.programa ? `Filtrando por: ${filtros.programa}.` : 'Al elegir un programa de la lista, toda la vista se filtra por él. La tabla muestra los 20 con más cobrado.'}
+          </p>
+        </div>
+        {visibles.length
+          ? <TablaDensa nombre="Recaudación por programa" columnas={columnas} filas={visibles} idFila={(f) => f.id} ordenInicial={{ id: 'cobrado', dir: 'desc' }} nombreArchivo="recaudacion_programas" />
+          : <EstadoVacio titulo="Sin programas que coincidan" motivo="Ningún programa del listado contiene ese texto." accion="Borre o cambie el texto de búsqueda." />}
+        <p className="fa-nota">La fuente no entrega escuela ni tipo por programa: se muestra el del filtro activo o «—». El facturado y el % de cobro aparecen cuando exista fuente.</p>
+      </section>
+
+      <div className="fa-rejilla">
+        <section className="fa-bloque" aria-label="Cobrado por escuela">
+          {itemsEscuela.length
+            ? <TopNBarras nombre="Cobrado por escuela" items={itemsEscuela} n={8} unidad="moneda" decimales={0} />
+            : <EstadoVacio titulo="Sin cobrado por escuela" motivo="La fuente no registra cobros para estos filtros." />}
+        </section>
+        <section className="fa-bloque" aria-label="Cobrado por tipo de programa">
+          {itemsTipo.length
+            ? <TopNBarras nombre="Cobrado por tipo de programa" items={itemsTipo} n={8} unidad="moneda" decimales={0} />
+            : <EstadoVacio titulo="Sin cobrado por tipo" motivo="La fuente no registra cobros para estos filtros." />}
+        </section>
       </div>
 
-      {/* ── KPIs ─────────────────────────────────────────────── */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-          gap: '20px',
-          marginBottom: '32px',
-        }}
-      >
-        <KpiCard
-          label="Recaudación Neta Registrada"
-          numberPrefix="Bs. "
-          number={datosCobro.recaudacionNetaBs != null ? Number(datosCobro.recaudacionNetaBs).toLocaleString('es-BO') : '—'}
-          numberSuffix=""
-          sublabel="Ejecutado acumulado de la gestión en DW"
-          badgeText={datosCobro.recaudacionNetaBs != null ? 'Verificado' : 'Sin datos'}
-          badgeType={datosCobro.recaudacionNetaBs != null ? 'success' : 'neutral'}
-        />
-        <KpiCard
-          label="Deuda Total Registrada"
-          numberPrefix="Bs. "
-          number={Number(datosCobro.totalDeudaMoraBs || 0).toLocaleString()}
-          numberSuffix=""
-          sublabel="Saldo de la gestión (todas las cuotas, no solo las vencidas)"
-          badgeText={datosCobro.totalDeudaMoraBs > 0 ? "Con saldo" : "Sin saldo"}
-          badgeType={datosCobro.totalDeudaMoraBs > 0 ? "neutral" : "success"}
-        />
-        <KpiCard
-          label="Cumplimiento Presupuestario"
-          number={datosCobro.cumplimientoPct != null ? String(datosCobro.cumplimientoPct) : '—'}
-          numberSuffix={datosCobro.cumplimientoPct != null ? '%' : ''}
-          sublabel="Ejecutado vs meta de la gestión (fact_rentabilidad)"
-          badgeText={datosCobro.cumplimientoPct == null ? 'Sin datos' : (datosCobro.cumplimientoPct >= 90 ? 'En Rango' : 'Bajo Meta')}
-          badgeType={datosCobro.cumplimientoPct == null ? 'neutral' : (datosCobro.cumplimientoPct >= 90 ? 'success' : 'warning')}
-        />
-      </div>
-
-      {/* ── Tabla de Monitoreo de Cuotas y Metas Mensuales ──────── */}
-      <h3 className="serif-heading" style={{ fontSize: '20px', marginBottom: '16px' }}>
-        Comportamiento Mensual de Ingresos y Metas Institucionales
-      </h3>
-      <ResponsiveTable>
-        <table className="steep-table">
-          <thead>
-            <tr>
-              <th>Periodo</th>
-              <th>Meta Mensual</th>
-              <th>Ejecutado / Proyección HW</th>
-              <th>IC 95% Inferior</th>
-              <th>IC 95% Superior</th>
-              <th>Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            {datosCobro.historicoMeses.length === 0 ? (
-              <tr>
-                <td colSpan="6" style={{ textAlign: 'center', padding: '36px', color: 'var(--color-slate-gray)' }}>
-                  {isLoading ? 'Cargando serie analítica de cobranzas...' : (datosCobro.motivoSinDatos || 'Sin metas ni ejecución financiera en el Data Warehouse.')}
-                </td>
-              </tr>
-            ) : (
-              pagHist.visibles.map((m, idx) => (
-                <tr key={idx}>
-                  <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 600, fontSize: '13px' }}>
-                    {m.periodo}
-                  </td>
-                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '13px' }}>
-                    {m.meta_bs != null ? `Bs. ${Number(m.meta_bs).toLocaleString('es-BO')}` : '—'}
-                  </td>
-                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '13px', fontWeight: 700, color: '#D99B26' }}>
-                    {(m.ejecutado_bs ?? m.proyeccion_bs) != null ? `Bs. ${Number(m.ejecutado_bs ?? m.proyeccion_bs).toLocaleString('es-BO')}` : '—'}
-                  </td>
-                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--color-slate-gray)' }}>
-                    {m.ic_lower != null ? `Bs. ${Number(m.ic_lower).toLocaleString('es-BO')}` : '—'}
-                  </td>
-                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--color-slate-gray)' }}>
-                    {m.ic_upper != null ? `Bs. ${Number(m.ic_upper).toLocaleString('es-BO')}` : '—'}
-                  </td>
-                  <td>
-                    <span
-                      style={{
-                        padding: '3px 10px',
-                        borderRadius: '9999px',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        backgroundColor: 'rgba(27, 135, 84, 0.12)',
-                        color: 'var(--color-alert-green)',
-                        border: '1px solid rgba(27, 135, 84, 0.3)',
-                      }}
-                    >
-                      {m.proyeccion_bs != null ? 'Proyección' : (m.meta_bs && m.ejecutado_bs != null ? (m.ejecutado_bs >= m.meta_bs ? 'En Meta' : 'Bajo Meta') : '—')}
-                    </span>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-        <Paginacion {...pagHist} onChange={pagHist.setPagina} />
-      </ResponsiveTable>
+      {data?.fuente && <p className="rc-fuente">Fuente: {textoFuente(data.fuente)}.</p>}
     </div>
   );
 }

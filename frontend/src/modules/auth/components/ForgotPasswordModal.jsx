@@ -156,13 +156,12 @@ export default function ForgotPasswordModal({ isOpen, onClose, initialEmail = ''
                 <span
                   style={{
                     fontSize: '11px',
-                    textTransform: 'uppercase',
                     letterSpacing: '1px',
                     color: 'var(--color-slate-gray)',
                     fontWeight: 600,
                   }}
                 >
-                  Seguridad y Recuperación
+                  Seguridad y recuperación
                 </span>
                 <h2
                   id="forgot-password-title"
@@ -199,7 +198,7 @@ export default function ForgotPasswordModal({ isOpen, onClose, initialEmail = ''
                   borderRadius: 'var(--radius-inputs, 14px)',
                   backgroundColor: 'rgba(217, 56, 58, 0.1)',
                   border: '1px solid rgba(217, 56, 58, 0.3)',
-                  color: 'var(--color-alert-red, #d9383a)',
+                  color: 'var(--color-alert-red)',
                   fontSize: '13px',
                   display: 'flex',
                   alignItems: 'flex-start',
@@ -325,7 +324,7 @@ export default function ForgotPasswordModal({ isOpen, onClose, initialEmail = ''
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: 'var(--color-alert-green, #22c55e)',
+                color: 'var(--color-alert-green)',
                 margin: '0 auto 18px auto',
               }}
             >

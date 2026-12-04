@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowUp, ArrowDown, Minus } from 'lucide-react';
-import { SEMAFORO, fmtValor, fmtDelta } from '../cmiFormat';
+import { SEMAFORO, UNIDAD, fmtValor, fmtDelta } from '../cmiFormat';
 import CardFolderV2 from '../../../../v2/components/CardFolderV2';
 import AnimatedNumberV2 from '../../../../v2/motion/AnimatedNumberV2';
 import AnimatedProgressBarV2 from '../../../../v2/motion/AnimatedProgressBarV2';
@@ -59,7 +59,7 @@ export default function TarjetaKpi({ kpi, onAbrir, forceClassicCard = false }) {
     const previousText = textoRespuestas ? `${basePrev} · ${textoRespuestas}` : basePrev;
     return (
       <CardFolderV2
-        code={kpi.codigo}
+        code={UNIDAD[kpi.unidad] || 'Indicador'}
         title={kpi.nombre}
         summary={sinDato && kpi.motivo_sin_dato ? kpi.motivo_sin_dato : kpi.descripcion}
         badge={sinDato ? 'Sin dato' : sem.label}
@@ -85,7 +85,6 @@ export default function TarjetaKpi({ kpi, onAbrir, forceClassicCard = false }) {
     >
       <div className="cmi-kpi-top">
         <div style={{ minWidth: 0 }}>
-          <div className="cmi-kpi-code">{kpi.codigo}</div>
           <h5>{kpi.nombre}</h5>
         </div>
         <span className="cmi-pill">

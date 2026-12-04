@@ -4,6 +4,9 @@ import { Maximize2 } from 'lucide-react';
 import ChartRevealV2 from '../../../../v2/motion/ChartRevealV2';
 import { CHART_PLUGINS_V2 } from '../../../../v2/motion/chartAnimationsV2';
 import { fmtBs } from './chartConfig';
+import { GlosarioContextual } from '../../../../components/tablero/glosario';
+import PrecisionTile from './PrecisionTile';
+import './prediccion-v11.css';
 
 export default function Caso4TendenciaAnual({ macroData, chartData, chartOptions, isLoading, onOpenDetail }) {
   const c4 = macroData?.caso4_metas_anuales;
@@ -13,7 +16,10 @@ export default function Caso4TendenciaAnual({ macroData, chartData, chartOptions
       <div className="cmi-pred-card-head">
         <div>
           <span className="cmi-eyebrow">Caso 4 · Planificación Plurianual</span>
-          <h3 className="cmi-pred-title">Cumplimiento de Meta Anual &amp; Recta OLS</h3>
+          <div className="pv11-titulo-fila">
+            <h3 className="cmi-pred-title">Cumplimiento de Meta Anual &amp; Recta OLS</h3>
+            <GlosarioContextual seccion="proyecciones_caso4" titulo="la tendencia anual" />
+          </div>
           <span className="cmi-chip cmi-chip-muted cmi-ols-badge">OLS anual — solo descriptiva</span>
         </div>
         <button
@@ -31,6 +37,8 @@ export default function Caso4TendenciaAnual({ macroData, chartData, chartOptions
           <Maximize2 size={16} aria-hidden="true" />
         </button>
       </div>
+
+      {c4 && <PrecisionTile motivo="Recta descriptiva sobre pocas gestiones: no se evalúa su precisión como pronóstico." />}
 
       {c4 && (
         <div className="cmi-pred-bullet-box">

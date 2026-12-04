@@ -180,6 +180,39 @@ def fecha_corte_moodle(campos: Dict[str, str]) -> Optional[date]:
     return parsear_fecha(os.getenv("MOODLE_FECHA_CORTE", "").strip() or None) or parsear_fecha(campos.get(_CLAVE_DESCARGA_MOODLE))
 
 
+def demograficos_de_fila(campos: Dict[str, str]) -> Dict[str, Any]:
+    """Extrae atributos demográficos opcionales desde encabezados agnósticos a la fuente."""
+    out: Dict[str, Any] = {}
+    genero = _primero(campos, ("GENERO", "SEXO"))
+    ciudad = _primero(campos, ("CIUDAD", "DEPARTAMENTO", "RESIDENCIA"))
+    nivel = _primero(campos, ("NIVEL ACADEMICO", "GRADO ACADEMICO", "NIVEL DE ESTUDIOS"))
+    ocupacion = _primero(campos, ("OCUPACION", "PROFESION", "CARRERA"))
+    estado_civil = _primero(campos, ("ESTADO CIVIL",))
+    edad_raw = _primero(campos, ("EDAD", "RANGO EDAD", "RANGO DE EDAD"))
+    edad_val = None
+    if edad_raw:
+        nums_edad = re.findall(r"\d+", str(edad_raw))
+        if len(nums_edad) == 1:
+            edad_val = int(nums_edad[0])
+        elif len(nums_edad) >= 2:
+            edad_val = (int(nums_edad[0]) + int(nums_edad[1])) // 2
+        if edad_val is not None and not (15 <= edad_val <= 100):
+            edad_val = None
+    if genero:
+        out["genero"] = str(genero).strip()[:20]
+    if ciudad:
+        out["ciudad"] = str(ciudad).strip()[:100]
+    if nivel:
+        out["nivel_academico"] = str(nivel).strip()[:100]
+    if edad_val is not None:
+        out["edad"] = edad_val
+    if ocupacion:
+        out["ocupacion"] = str(ocupacion).strip()[:100]
+    if estado_civil:
+        out["estado_civil"] = str(estado_civil).strip()[:50]
+    return out
+
+
 def estudiante_de_fila(campos: Dict[str, str]) -> Optional[Dict[str, Any]]:
     from services import acta_canonica   # FU-L4: CI por sinónimos del catálogo y complemento separado del número
     ci_raw = _primero(campos, _CLAVES_CI) or acta_canonica.valor_de_campo(campos, "ci")
@@ -206,6 +239,7 @@ def estudiante_de_fila(campos: Dict[str, str]) -> Optional[Dict[str, Any]]:
     if ci_num:   # número y complemento explícitos: la identidad se resuelve por el número (el CI escrito conserva su extensión)
         fk["ci_numero"] = ci_num
         fk["ci_complemento"] = ci_comp
+    fk.update(demograficos_de_fila(campos))
     return {"valor_extraido": nombre or ci, "fk_resolucion": fk}
 
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Bar, Doughnut, Line } from 'react-chartjs-2';
+import '../perspectiva/chartRegistro';
 import { CHART_PLUGINS_V2 } from '../../../../v2/motion/chartAnimationsV2';
 import ChartRevealV2 from '../../../../v2/motion/ChartRevealV2';
 
@@ -43,7 +44,7 @@ export default function GraficoPersonalizadoBody({ tipo, titulo, filas, tokens, 
       data: visibles.map((f) => f.valor ?? 0),
       backgroundColor: tipo === 'doughnut'
         ? [tokens.navy, tokens.gold, tokens.ok, tokens.bad]
-        : (isArea ? 'rgba(217, 155, 38, 0.22)' : tokens.gold),
+        : (isArea ? tokens.icBand : tokens.gold),
       borderColor: isLine ? tokens.gold : undefined,
       borderWidth: isLine ? 2 : 0,
       fill: isArea,
@@ -52,16 +53,34 @@ export default function GraficoPersonalizadoBody({ tipo, titulo, filas, tokens, 
     }],
   };
 
+  const total = data.datasets[0].data.reduce((s, v) => s + (Number(v) || 0), 0);
+  const opciones = {
+    ...chartOpts,
+    plugins: {
+      ...(chartOpts?.plugins || {}),
+      tooltip: {
+        ...(chartOpts?.plugins?.tooltip || {}),
+        callbacks: {
+          label: (c) => {
+            const v = c.parsed?.y ?? c.parsed;
+            const pct = total > 0 ? ` (${((Number(v) / total) * 100).toFixed(1).replace('.', ',')} %)` : '';
+            return `${c.label}: ${v}${pct}`;
+          },
+        },
+      },
+    },
+  };
+
   return (
     <ChartRevealV2>
       {tipo === 'doughnut' && (
-        <Doughnut data={data} options={{ responsive: true, maintainAspectRatio: false }} plugins={CHART_PLUGINS_V2} />
+        <Doughnut data={data} options={{ responsive: true, maintainAspectRatio: false, plugins: opciones.plugins }} plugins={CHART_PLUGINS_V2} />
       )}
       {isLine && (
-        <Line data={data} options={chartOpts} plugins={CHART_PLUGINS_V2} />
+        <Line data={data} options={opciones} plugins={CHART_PLUGINS_V2} />
       )}
       {tipo === 'bar' && (
-        <Bar data={data} options={chartOpts} plugins={CHART_PLUGINS_V2} />
+        <Bar data={data} options={opciones} plugins={CHART_PLUGINS_V2} />
       )}
     </ChartRevealV2>
   );

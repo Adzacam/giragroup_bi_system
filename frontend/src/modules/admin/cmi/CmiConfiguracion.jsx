@@ -4,6 +4,7 @@ import cmiApi from '../../../api/cmiApi';
 import ConfigKppTab from './config/ConfigKppTab';
 import ConfigGraficosTab from './config/ConfigGraficosTab';
 import PanelPerspectiva from './config/PanelPerspectiva';
+import { GlosarioContextual } from '../../../components/tablero/glosario';
 import './cmi.css';
 
 const COLORES_PERSPECTIVA = [
@@ -52,6 +53,7 @@ export default function CmiConfiguracion() {
         <p>
           Define la meta y los umbrales de semáforo de los indicadores en tus perspectivas visibles, o crea indicadores y
           gráficas personalizadas desde el catálogo sin PII. Los cambios se aplican al actualizar.
+          <GlosarioContextual seccion="kpis" titulo="Indicadores" etiqueta="Indicadores oficiales" mostrarIdentificador />
         </p>
         {puedeEditarPersp && (
           <div className="cmi-weights" aria-label="Distribución de pesos entre perspectivas activas">

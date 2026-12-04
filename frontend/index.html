@@ -4,6 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="light dark" />
+  <script>
+    /* V1.1-A8: aplica el tema antes del primer pintado (sin FOUC).
+       Clave y atributo iguales a context/ThemeContext.jsx. Sin preferencia guardada, usa prefers-color-scheme. */
+    (function () {
+      var tema = null;
+      try { tema = localStorage.getItem('gira_theme'); } catch (e) { tema = null; }
+      if (tema !== 'light' && tema !== 'dark') {
+        try {
+          tema = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        } catch (e) { tema = 'light'; }
+      }
+      var raiz = document.documentElement;
+      raiz.setAttribute('data-theme', tema);
+      raiz.style.colorScheme = tema;
+    })();
+  </script>
   <meta name="theme-color" content="#0C1E33" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="alternate icon" href="/favicon.ico" />

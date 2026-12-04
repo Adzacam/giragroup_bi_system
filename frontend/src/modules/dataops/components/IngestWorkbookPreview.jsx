@@ -1,5 +1,6 @@
 import React from 'react';
 import Button from '../../../components/shared/Button';
+import { TablaDensa } from '../../../components/tablero';
 import { formatFileSize } from '../../../utils/fileTypeDetector';
 import { getTipoFuenteLabel } from '../../../constants/dataopsConfig';
 
@@ -27,7 +28,7 @@ export default function IngestWorkbookPreview({ previewItem, previewData, loadin
           <span><strong>Fechas:</strong> Por detectar al procesar</span>
           <span><strong>Estado:</strong> {previewItem.status}</span>
         </div>
-        <Button variant="ghost" type="button" onClick={onClose} style={{ padding: '4px 10px', fontSize: '11px' }}>
+        <Button variant="ghost" type="button" onClick={onClose} style={{ padding: '6px 12px', fontSize: 12.5, minHeight: 32 }}>
           Ocultar vista previa
         </Button>
       </div>
@@ -44,7 +45,7 @@ export default function IngestWorkbookPreview({ previewItem, previewData, loadin
                 </span>
               )}
               {Array.isArray(previewData.senales) && previewData.senales.slice(0, 3).map((s, idx) => (
-                <span key={idx} style={{ padding: '2px 8px', borderRadius: 999, backgroundColor: 'var(--color-mist-gray)', color: 'var(--color-slate-gray)', fontSize: 11 }}>
+                <span key={idx} style={{ padding: '2px 8px', borderRadius: 999, backgroundColor: 'var(--color-mist-gray)', color: 'var(--color-slate-gray)', fontSize: 12 }}>
                   {String(s)}
                 </span>
               ))}
@@ -61,56 +62,56 @@ export default function IngestWorkbookPreview({ previewItem, previewData, loadin
                 Ocultas: <strong>{previewData.resumen_hojas?.ocultas ?? 0}</strong>
               </span>
             </div>
-            <div tabIndex={0} role="region" aria-label={`Hojas de ${previewItem.file.name}`} style={{ overflowX: 'auto' }}>
-              <table className="dataops-table" style={{ width: '100%', fontSize: 12 }}>
-                <thead>
-                  <tr>
-                    <th scope="col">Hoja</th><th scope="col">Visibilidad</th><th scope="col">Decisión</th><th scope="col">Motivo</th><th scope="col">Filas estimadas</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(previewData.hojas || []).map((h) => (
-                    <tr key={h.hoja}>
-                      <td><strong>{h.hoja}</strong></td>
-                      <td>{h.estado_visibilidad}</td>
-                      <td>
-                        <span style={{ padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 600, backgroundColor: h.decision === 'usada' ? 'var(--dataops-success-bg)' : 'var(--dataops-warning-bg)', color: h.decision === 'usada' ? 'var(--dataops-success-text)' : 'var(--dataops-warning-text)' }}>
-                          {h.decision}
-                        </span>
-                      </td>
-                      <td style={{ color: 'var(--color-slate-gray)' }}>{h.motivo}</td>
-                      <td style={{ fontVariantNumeric: 'tabular-nums' }}>{(h.filas_estimadas ?? 0).toLocaleString('es-BO')}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TablaDensa
+              nombre={`Hojas de ${previewItem.file.name}`}
+              columnas={[
+                { id: 'hoja', titulo: 'Hoja', valor: (h) => h.hoja, render: (h) => <strong>{h.hoja}</strong> },
+                { id: 'vis', titulo: 'Visibilidad', valor: (h) => h.estado_visibilidad },
+                {
+                  id: 'decision', titulo: 'Decisión', valor: (h) => h.decision,
+                  render: (h) => (
+                    <span style={{ padding: '2px 8px', borderRadius: 999, fontSize: 12, fontWeight: 600, backgroundColor: h.decision === 'usada' ? 'var(--dataops-success-bg)' : 'var(--dataops-warning-bg)', color: h.decision === 'usada' ? 'var(--dataops-success-text)' : 'var(--dataops-warning-text)' }}>
+                      {h.decision}
+                    </span>
+                  ),
+                },
+                { id: 'motivo', titulo: 'Motivo', valor: (h) => h.motivo },
+                { id: 'filas', titulo: 'Filas estimadas', tipo: 'numero', valor: (h) => h.filas_estimadas ?? 0 },
+              ]}
+              filas={previewData.hojas || []}
+              idFila={(h) => h.hoja}
+              tamPagina={10}
+              nombreArchivo="hojas_del_archivo"
+            />
             {previewData.mapeo_columnas?.length > 0 && (
-              <div tabIndex={0} role="region" aria-label={`Mapeo de columnas de ${previewItem.file.name}`} style={{ overflowX: 'auto' }}>
-                <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-ink-black)', marginBottom: 6 }}>Mapeo editable columna → campo canónico</p>
-                <table className="dataops-table" style={{ width: '100%', fontSize: 12 }}>
-                  <thead><tr><th scope="col">Columna del archivo</th><th scope="col">Hoja</th><th scope="col">Campo canónico</th></tr></thead>
-                  <tbody>
-                    {previewData.mapeo_columnas.map((m) => (
-                      <tr key={`${m.hoja}-${m.columna_origen}`}>
-                        <td>{m.columna_origen}</td>
-                        <td style={{ color: 'var(--color-slate-gray)' }}>{m.hoja}</td>
-                        <td>
-                          <select
-                            className="dataops-select"
-                            aria-label={`Campo canónico para ${m.columna_origen}`}
-                            value={m.campo_canonico || ''}
-                            onChange={(e) => onChangeColumnMapping(previewItem.uid, m.columna_origen, e.target.value)}
-                            style={{ padding: '4px 8px', fontSize: 11.5, backgroundColor: 'var(--color-paper-white)', color: 'var(--color-ink-black)' }}
-                          >
-                            <option value="">Sin asignar…</option>
-                            {(previewData.campos_canonicos_disponibles || []).map((c) => <option key={c} value={c}>{c}</option>)}
-                          </select>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div>
+                <p style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--color-ink-black)', marginBottom: 6 }}>Mapeo editable columna → campo canónico</p>
+                <TablaDensa
+                  nombre={`Mapeo de columnas de ${previewItem.file.name}`}
+                  columnas={[
+                    { id: 'col', titulo: 'Columna del archivo', valor: (m) => m.columna_origen },
+                    { id: 'hoja', titulo: 'Hoja', valor: (m) => m.hoja },
+                    {
+                      id: 'campo', titulo: 'Campo canónico', valor: (m) => m.campo_canonico || '',
+                      render: (m) => (
+                        <select
+                          className="dataops-select"
+                          aria-label={`Campo canónico para ${m.columna_origen}`}
+                          value={m.campo_canonico || ''}
+                          onChange={(e) => onChangeColumnMapping(previewItem.uid, m.columna_origen, e.target.value)}
+                          style={{ padding: '6px 8px', fontSize: 12.5, minHeight: 32, backgroundColor: 'var(--color-paper-white)', color: 'var(--color-ink-black)' }}
+                        >
+                          <option value="">Sin asignar…</option>
+                          {(previewData.campos_canonicos_disponibles || []).map((c) => <option key={c} value={c}>{c}</option>)}
+                        </select>
+                      ),
+                    },
+                  ]}
+                  filas={previewData.mapeo_columnas}
+                  idFila={(m) => `${m.hoja}-${m.columna_origen}`}
+                  tamPagina={10}
+                  nombreArchivo="mapeo_de_columnas"
+                />
               </div>
             )}
           </div>

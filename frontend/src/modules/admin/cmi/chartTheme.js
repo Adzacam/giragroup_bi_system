@@ -1,27 +1,39 @@
 import { withChartAnimationsV2 } from '../../../v2/motion/chartAnimationsV2';
 
-function cssVar(name, fallback) {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return fallback;
-  const target = document.querySelector('[data-ui-version]') || document.documentElement;
-  const val = getComputedStyle(target).getPropertyValue(name).trim();
-  return val || fallback;
+// V1.1-A1: todos los colores salen de variables CSS de v2-tokens.css (cero literales).
+// Canvas no resuelve var(), por eso se lee el valor calculado; si el token falta se prueba
+// el token de respaldo y, al final, 'currentcolor'.
+function leer(target, name) {
+  return getComputedStyle(target).getPropertyValue(name).trim();
 }
 
-export function getChartTokens(isDark) {
+function cssVar(name, fallbackName) {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return `var(${fallbackName || name})`;
+  const target = document.querySelector('[data-ui-version]') || document.documentElement;
+  return leer(target, name) || (fallbackName && leer(target, fallbackName)) || 'currentcolor';
+}
+
+export function getChartTokens(isDark) { // eslint-disable-line no-unused-vars
   return {
-    text: cssVar('--color-ink-black', isDark ? 'rgb(250, 249, 246)' : 'rgb(23, 25, 28)'),
-    muted: cssVar('--color-slate-gray', isDark ? 'rgb(156, 163, 175)' : 'rgb(119, 123, 134)'),
-    navy: cssVar('--color-gira-navy', isDark ? 'rgb(250, 249, 246)' : 'rgb(12, 30, 51)'),
-    gold: cssVar('--color-gira-gold', isDark ? 'rgb(241, 184, 68)' : 'rgb(217, 155, 38)'),
-    goldLight: cssVar('--color-gira-gold-light', isDark ? 'rgb(246, 200, 102)' : 'rgb(241, 184, 68)'),
-    ok: cssVar('--color-alert-green', 'rgb(27, 135, 84)'),
-    warn: cssVar('--color-alert-amber', 'rgb(180, 83, 9)'),
-    bad: cssVar('--color-alert-red', 'rgb(217, 56, 58)'),
-    grid: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-    tooltipBg: isDark ? 'rgb(32, 37, 46)' : 'rgb(12, 30, 51)',
-    tooltipText: cssVar('--color-alabaster', 'rgb(250, 249, 246)'),
-    icBand: 'rgba(217, 155, 38, 0.14)',
-    metaBarBg: isDark ? 'rgba(119, 123, 134, 0.35)' : 'rgba(12, 30, 51, 0.18)',
+    text: cssVar('--v2-tab-text', '--color-ink-black'),
+    muted: cssVar('--v2-tab-text-muted', '--color-slate-gray'),
+    navy: cssVar('--color-gira-navy', '--v2-seq-navy-5'),
+    gold: cssVar('--color-gira-gold', '--v2-seq-gold-1'),
+    goldLight: cssVar('--color-gira-gold-light', '--color-gira-gold'),
+    ok: cssVar('--v2-tab-ok', '--color-alert-green'),
+    warn: cssVar('--v2-tab-warn', '--color-alert-amber'),
+    bad: cssVar('--v2-tab-bad', '--color-alert-red'),
+    grid: cssVar('--v2-chart-grid', '--color-border'),
+    tooltipBg: cssVar('--v2-chart-tooltip-bg', '--color-toast-background'),
+    tooltipText: cssVar('--v2-chart-tooltip-text', '--color-alabaster'),
+    icBand: cssVar('--v2-chart-band', '--dataops-surface-tint'),
+    metaBarBg: cssVar('--v2-chart-meta-bar', '--color-border'),
+    surface: cssVar('--v2-tab-surface', '--color-paper-white'),
+    border: cssVar('--v2-tab-border', '--color-border'),
+    seqNavy: [1, 2, 3, 4, 5].map((n) => cssVar(`--v2-seq-navy-${n}`, '--color-gira-navy')),
+    seqGold: [1, 2, 3, 4, 5].map((n) => cssVar(`--v2-seq-gold-${n}`, '--color-gira-gold')),
+    divergente: [1, 2, 3, 4, 5, 6, 7].map((n) => cssVar(`--v2-div-${n}`, '--color-slate-gray')),
+    categorica: [1, 2, 3, 4, 5, 6].map((n) => cssVar(`--v2-cat-${n}`, '--color-slate-gray')),
   };
 }
 

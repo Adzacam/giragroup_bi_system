@@ -1,519 +1,255 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { createPortal } from 'react-dom';
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Title,
-  Tooltip,
-  Legend,
-  Filler
-} from 'chart.js';
+import React, { useMemo, useRef, useState } from 'react';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { Line } from 'react-chartjs-2';
-import { RefreshCw, TrendingUp, Users, Award, Search, Sparkles, Filter, ChevronRight, Maximize2, X } from 'lucide-react';
-import PageHeader from '../../components/shared/PageHeader';
+import '../admin/cmi/perspectiva/chartRegistro';
+import { KpiTile, TablaDensa, EstadoVacio, Esqueleto, PanelLateral, formatearNumero } from '../../components/tablero';
+import PrecisionTile from '../admin/cmi/prediccion/PrecisionTile';
 import { useTheme } from '../../context/ThemeContext';
 import forecastApi from '../../api/forecastApi';
-import { CHART_PLUGINS_V2, withChartAnimationsV2 } from '../../v2/motion/chartAnimationsV2';
-import AnimatedNumberV2 from '../../v2/motion/AnimatedNumberV2';
-import ChartRevealV2 from '../../v2/motion/ChartRevealV2';
+import { getChartTokens } from '../admin/cmi/chartTheme';
+import { conAlfa } from '../admin/cmi/drill/util';
+import EncabezadoAcademico from './area/EncabezadoAcademico';
+import { GLOSARIO_PROYECCION_ALUMNOS } from './proyeccion/glosarioProyeccionAlumnos';
+import {
+  HORIZONTES, AGREGACIONES, filtrosNoAplicables, construirSerie, filasProyeccion, precisionDe, sumaProyectada,
+  tonoDecision, filtrarViabilidad, justificacionSegura,
+} from './proyeccion/utilProyeccionAlumnos';
+import './proyeccion/proyeccion-alumnos.css';
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler);
+const CONTEXTO = 'Holt-Winters amortiguado (m = 12) sobre la demanda mensual; el modelo no se modifica en esta vista.';
+const fmtN = (v) => (v === null || v === undefined ? '—' : formatearNumero(v, { unidad: 'numero', decimales: 0 }));
+const rango = (a, b) => (a === null || b === null ? '—' : `${fmtN(a)} a ${fmtN(b)}`);
+const textoAgregacion = (id) => AGREGACIONES.find((a) => a.id === id)?.texto ?? id;
 
-import usePaginacion from '../../hooks/usePaginacion';
-import Paginacion from '../../components/shared/Paginacion';
+function Segmento({ etiqueta, opciones, valor, onCambio }) {
+  return (
+    <div className="pa-grupo" role="group" aria-label={etiqueta}>
+      <span>{etiqueta}</span>
+      <div className="pa-segmento">
+        {opciones.map((o) => (
+          <button key={o.id} type="button" aria-pressed={valor === o.id} onClick={() => onCambio(o.id)}>{o.texto}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
-export default function ProyeccionAlumnos() {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-
-  const [agregacion, setAgregacion] = useState('GLOBAL');
-  const [horizonte, setHorizonte] = useState(6);
-  const [macroData, setMacroData] = useState(null);
-  const [specificForecast, setSpecificForecast] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [searchProg, setSearchProg] = useState('');
-  const [filtroTipo, setFiltroTipo] = useState('TODOS');
-  const [modalProgDetail, setModalProgDetail] = useState(null);
-
-  const fetchData = async () => {
-    setIsLoading(true);
-    try {
-      const [macro, specific] = await Promise.all([
-        forecastApi.getAnaliticaPredictivaMacro(horizonte),
-        forecastApi.getForecastAlumnos(agregacion, horizonte)
-      ]);
-      setMacroData(macro);
-      setSpecificForecast(specific?.data);
-    } catch (err) {
-      console.warn('Error fetching forecast data:', err.message);
-    } finally {
-      setIsLoading(false);
+function Grafica({ serie, agregacion, isDark }) {
+  const { data, t } = useMemo(() => {
+    const tk = getChartTokens(isDark);
+    const linea = (label, d, color, extra = {}) => ({
+      label, data: d, borderColor: color, backgroundColor: color, borderWidth: 2.5, pointRadius: 2, tension: 0.15, spanGaps: false, ...extra,
+    });
+    const banda = (label, d, fill) => ({
+      label, data: d, borderColor: 'transparent', backgroundColor: conAlfa(tk.navy, 0.14), pointRadius: 0, borderWidth: 0, fill, spanGaps: false,
+    });
+    const ds = [
+      banda('Banda IC 95 %', serie.icSuperior, '+1'),
+      banda('IC 95 % inferior', serie.icInferior, false),
+    ];
+    if (!serie.segmentado) ds.push(linea('Inscritos históricos', serie.historico, tk.navy, { borderWidth: 3 }));
+    ds.push(linea(`Proyección Holt-Winters (${textoAgregacion(agregacion)})`, serie.proyectado, tk.navy, { borderDash: [6, 4], pointRadius: 3 }));
+    if (serie.ols) {
+      ds.push(linea('Tendencia lineal, descriptiva', serie.ols, tk.gold, { borderWidth: 1.8, borderDash: [2, 3], pointRadius: 0 }));
     }
-  };
-
-  useEffect(() => {
-    fetchData();
-  }, [agregacion, horizonte]);
-
-  const textColor = isDark ? '#FAF9F6' : '#17191C';
-  const mutedTextColor = isDark ? '#9CA3AF' : '#777B86';
-  const gridColor = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)';
-
-  // Gráfica de Serie Temporal (Caso 1 o Segmento Específico)
-  const chartData = useMemo(() => {
-    if (!macroData?.caso1_demanda_global) return null;
-    const c1 = macroData.caso1_demanda_global;
-
-    let periodosProy = c1.periodos_proyectados;
-    let forecastVals = c1.forecast_hw;
-    let icLower = c1.ic_lower_95;
-    let icUpper = c1.ic_upper_95;
-
-    // Si se seleccionó un segmento particular (Diplomado, Curso, Experto)
-    if (agregacion !== 'GLOBAL' && specificForecast?.proyecciones) {
-      periodosProy = specificForecast.proyecciones.map(p => p.periodo);
-      forecastVals = specificForecast.proyecciones.map(p => p.valor_forecast);
-      icLower = specificForecast.proyecciones.map(p => p.ic_lower);
-      icUpper = specificForecast.proyecciones.map(p => p.ic_upper);
-    }
-
-    const labels = [...c1.periodos_historicos, ...periodosProy];
-    const historicalSeries = [...c1.valores_historicos, ...Array(periodosProy.length).fill(null)];
-
-    const lastHist = c1.valores_historicos[c1.valores_historicos.length - 1];
-    const hwSeries = [...Array(c1.valores_historicos.length - 1).fill(null), lastHist, ...forecastVals];
-    const upperSeries = [...Array(c1.valores_historicos.length - 1).fill(null), lastHist, ...icUpper];
-    const lowerSeries = [...Array(c1.valores_historicos.length - 1).fill(null), lastHist, ...icLower];
-
-    return {
-      labels,
-      datasets: [
-        {
-          label: 'Inscritos Históricos',
-          data: historicalSeries,
-          borderColor: isDark ? '#FAF9F6' : '#0C1E33',
-          backgroundColor: isDark ? '#FAF9F6' : '#0C1E33',
-          borderWidth: 2.2,
-          pointRadius: 2,
-          tension: 0.18,
-        },
-        {
-          label: `Proyección Holt-Winters (${agregacion})`,
-          data: hwSeries,
-          borderColor: '#D99B26',
-          backgroundColor: '#D99B26',
-          borderWidth: 2.6,
-          borderDash: [6, 4],
-          pointRadius: 4,
-          tension: 0.18,
-        },
-        {
-          label: 'Banda Confianza 95% Superior',
-          data: upperSeries,
-          borderColor: 'transparent',
-          backgroundColor: 'rgba(217, 155, 38, 0.14)',
-          pointRadius: 0,
-          fill: '+1',
-        },
-        {
-          label: 'Banda Confianza 95% Inferior (ŷ ≥ 0)',
-          data: lowerSeries,
-          borderColor: 'transparent',
-          backgroundColor: 'rgba(217, 155, 38, 0.14)',
-          pointRadius: 0,
-          fill: false,
-        },
-        {
-          label: 'Tendencia Lineal OLS',
-          data: c1.recta_ols_full || [],
-          borderColor: '#1B8754',
-          borderWidth: 1.5,
-          pointRadius: 0,
-          borderDash: [2, 3],
-          fill: false,
-        }
-      ]
-    };
-  }, [macroData, specificForecast, agregacion, isDark]);
-
-  const chartOptions = withChartAnimationsV2({
-    responsive: true,
-    maintainAspectRatio: false,
+    return { t: tk, data: { labels: serie.etiquetas, datasets: ds } };
+  }, [serie, agregacion, isDark]);
+  const options = useMemo(() => ({
+    responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
     plugins: {
-      legend: {
-        position: 'top',
-        labels: { color: mutedTextColor, font: { family: 'var(--font-sohne)', size: 11 } }
-      },
+      legend: { position: 'top', labels: { color: t.muted, boxWidth: 18, font: { size: 11 }, filter: (i) => !/inferior/.test(i.text) } },
       tooltip: {
-        backgroundColor: isDark ? '#20252E' : '#0C1E33',
-        titleColor: '#FAF9F6',
-        bodyColor: '#FAF9F6',
-        padding: 10,
-        borderRadius: 8,
-      }
+        backgroundColor: t.tooltipBg, titleColor: t.tooltipText, bodyColor: t.tooltipText, padding: 10,
+        callbacks: { label: (c) => `${c.dataset.label}: ${fmtN(c.parsed.y)}` },
+      },
     },
     scales: {
-      x: { grid: { color: gridColor }, ticks: { color: mutedTextColor, font: { family: 'var(--font-sohne)', size: 10 } } },
-      y: { grid: { color: gridColor }, ticks: { color: mutedTextColor, font: { family: 'var(--font-sohne)', size: 10 } } }
-    }
+      x: { grid: { color: t.grid }, ticks: { color: t.muted, font: { size: 10 } } },
+      y: { beginAtZero: true, grid: { color: t.grid }, ticks: { color: t.muted, font: { size: 10 }, callback: (v) => fmtN(v) } },
+    },
+  }), [t]);
+  return (
+    <div className="fa-chart pa-grafica" role="img" aria-label="Inscritos históricos, proyección Holt-Winters con banda de confianza de 95 % y tendencia lineal descriptiva">
+      <Line data={data} options={options} />
+    </div>
+  );
+}
+
+function PanelViabilidad({ abierto, onCerrar, disparadorRef, lista, motivoVacio }) {
+  const [texto, setTexto] = useState('');
+  const filas = useMemo(() => filtrarViabilidad(lista, texto), [lista, texto]);
+  const columnas = useMemo(() => [
+    { id: 'programa', titulo: 'Programa', tipo: 'texto', valor: (f) => f.programa },
+    { id: 'tipo', titulo: 'Tipo', tipo: 'texto', valor: (f) => f.tipo },
+    { id: 'historico', titulo: 'Inscritos históricos', tipo: 'numero', valor: (f) => f.total_historico, render: (f) => fmtN(f.total_historico) },
+    { id: 'cagr', titulo: 'Crecimiento anual (CAGR)', tipo: 'numero', valor: (f) => f.cagr_pct, render: (f) => (f.cagr_pct == null ? '—' : formatearNumero(f.cagr_pct, { unidad: 'porcentaje', decimales: 1 })) },
+    { id: 'proy', titulo: 'Proyección a 6 meses', tipo: 'numero', barra: true, valor: (f) => f.proyeccion_6m, render: (f) => fmtN(f.proyeccion_6m) },
+    {
+      id: 'decision', titulo: 'Recomendación', tipo: 'texto', valor: (f) => f.decision_sugerida,
+      render: (f) => { const d = tonoDecision(f.badge_color); return <span className={`pa-decision pa-decision--${d.tono}`}><span aria-hidden="true">{d.glifo}</span> {f.decision_sugerida}</span>; },
+    },
+  ], []);
+  return (
+    <PanelLateral abierto={abierto} onCerrar={onCerrar} titulo="Viabilidad por programa" disparadorRef={disparadorRef}>
+      {lista.length === 0 ? (
+        <EstadoVacio titulo="Sin programas para evaluar" motivo={motivoVacio} />
+      ) : (
+        <>
+          <label className="pa-busqueda">
+            Buscar programa
+            <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Nombre o tipo de programa" />
+          </label>
+          <p className="fa-nota">{fmtN(filas.length)} de {fmtN(lista.length)} programas. La recomendación y su justificación las entrega la API; esta vista no las recalcula.</p>
+          {filas.length > 0 ? (
+            <TablaDensa
+              nombre="Viabilidad por programa" columnas={columnas} filas={filas} idFila={(f) => f.programa} tamPagina={8}
+              ordenInicial={{ id: 'proy', dir: 'desc' }} nombreArchivo="viabilidad_programas"
+              expandible={(f) => (
+                <div className="pa-detalle">
+                  <p>{justificacionSegura(f.justificacion)}</p>
+                  <dl>
+                    <div><dt>Inscritos {f.anio_anterior}</dt><dd>{fmtN(f.inscritos_anio_anterior)}</dd></div>
+                    <div><dt>Inscritos {f.anio_actual}</dt><dd>{fmtN(f.inscritos_anio_actual)}</dd></div>
+                    <div><dt>Pendiente lineal</dt><dd>{f.tendencia_ols ?? '—'}</dd></div>
+                  </dl>
+                </div>
+              )}
+            />
+          ) : (
+            <EstadoVacio titulo="Ningún programa coincide" motivo="La búsqueda no encontró programas con ese texto." accion="Borre o cambie el texto de búsqueda." />
+          )}
+        </>
+      )}
+    </PanelLateral>
+  );
+}
+
+export default function ProyeccionAlumnos({ filtros, activa } = {}) {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+  const [agregacion, setAgregacion] = useState('GLOBAL');
+  const [horizonte, setHorizonte] = useState(6);
+  const [panel, setPanel] = useState(false);
+  const disparadorRef = useRef(null);
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['academic', 'proyeccion-alumnos', agregacion, horizonte],
+    queryFn: async () => {
+      const [macro, especifico] = await Promise.all([
+        forecastApi.getAnaliticaPredictivaMacro(horizonte),
+        forecastApi.getForecastAlumnos(agregacion, horizonte),
+      ]);
+      return { macro, especifico: especifico?.data ?? null };
+    },
+    staleTime: 60_000,
+    gcTime: 300_000,
+    placeholderData: keepPreviousData,
+    enabled: activa !== false,
   });
 
-  // Filtrado de la Matriz de Viabilidad
-  const viabilidadList = (macroData?.caso2_demanda_programa?.matriz_viabilidad || []).filter(item => {
-    const matchTipo = filtroTipo === 'TODOS' || item.tipo.toUpperCase().includes(filtroTipo);
-    const matchText = searchProg === '' || item.programa.toLowerCase().includes(searchProg.toLowerCase());
-    return matchTipo && matchText;
-  });
-  const pag = usePaginacion(viabilidadList);
+  const macro = data?.macro ?? null;
+  const c1 = macro?.caso1_demanda_global ?? null;
+  const especifico = data?.especifico ?? null;
+  const noAplicables = useMemo(() => filtrosNoAplicables(filtros), [filtros]);
+  const serie = useMemo(() => construirSerie(c1, especifico, agregacion), [c1, especifico, agregacion]);
+  const filas = useMemo(() => filasProyeccion(c1, especifico, agregacion), [c1, especifico, agregacion]);
+  const precision = precisionDe(c1, especifico, agregacion);
+  const total = sumaProyectada(filas);
+  const viabilidad = macro?.caso2_demanda_programa?.matriz_viabilidad ?? [];
+
+  const columnas = useMemo(() => [
+    { id: 'periodo', titulo: 'Periodo', tipo: 'texto', valor: (f) => f.periodo, render: (f) => f.etiqueta },
+    { id: 'proyectado', titulo: 'Alumnos proyectados', tipo: 'numero', barra: true, valor: (f) => f.proyectado, render: (f) => fmtN(f.proyectado) },
+    { id: 'ic95', titulo: 'IC 95 % (inferior a superior)', tipo: 'texto', valor: (f) => rango(f.inferior, f.superior), render: (f) => rango(f.inferior, f.superior) },
+  ], []);
+
+  const encabezado = (contexto) => (
+    <EncabezadoAcademico
+      pregunta="¿Cuántos alumnos esperamos en los próximos meses?"
+      contexto={contexto}
+      glosario={GLOSARIO_PROYECCION_ALUMNOS}
+      noAplicables={noAplicables}
+      acciones={(
+        <div className="pa-controles">
+          <Segmento etiqueta="Programas" opciones={AGREGACIONES} valor={agregacion} onCambio={setAgregacion} />
+          <Segmento etiqueta="Horizonte (meses)" opciones={HORIZONTES.map((h) => ({ id: h, texto: String(h) }))} valor={horizonte} onCambio={setHorizonte} />
+        </div>
+      )}
+    />
+  );
+
+  if (isLoading) {
+    return (
+      <div className="fa-vista">
+        {encabezado('Cargando la proyección.')}
+        <Esqueleto nombre="proyección de alumnos" forma="bloque" alto={200} />
+      </div>
+    );
+  }
+  if (isError) {
+    return (
+      <div className="fa-vista">
+        {encabezado(null)}
+        <EstadoVacio titulo="No se pudo cargar la proyección" motivo="La consulta al servidor falló." accion="Vuelva a intentarlo en unos segundos." />
+      </div>
+    );
+  }
+
+  if (!serie) {
+    const motivo = agregacion === 'GLOBAL'
+      ? (macro?.sin_datos?.caso1 || 'La fuente no devolvió inscripciones para proyectar.')
+      : (especifico?.mensaje || 'La fuente no devolvió proyecciones para este tipo de programa.');
+    return (
+      <div className="fa-vista">
+        {encabezado(CONTEXTO)}
+        <EstadoVacio titulo="Sin proyección para mostrar" motivo={motivo} accion="Revise la carga de la fuente." />
+      </div>
+    );
+  }
 
   return (
-    <div style={{ maxWidth: '1280px', margin: '0 auto', paddingBottom: '70px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
-        <PageHeader
-          category="ÁREA ACADÉMICA · MODELOS PREDICTIVOS MACRO"
-          title="Proyección de Alumnos y Demanda"
-          italicWord="Académica"
-          subtitle="Modelado cuantitativo de matrícula mediante Holt-Winters amortiguado (m=12) y Matriz de Viabilidad Estratégica de Cursos."
-        />
-        <button
-          onClick={fetchData}
-          disabled={isLoading}
-          className="btn-academic"
-          style={{
-            marginTop: '24px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '9px 16px',
-            fontSize: '13px',
-            fontWeight: 600,
-            cursor: 'pointer',
-            borderRadius: '9999px',
-            border: '1px solid var(--color-border)',
-            background: 'var(--color-paper-white)',
-            color: 'var(--color-ink-black)',
-          }}
-        >
-          <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
-          Actualizar Proyecciones
-        </button>
-      </div>
+    <div className="fa-vista">
+      {encabezado(CONTEXTO)}
 
-      {/* ── Controles de Parametrización y Métricas de Rigor ───────────────── */}
-      <div className="card-mist kinetic-card p-6 rounded-[24px] mt-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-          <div>
-            <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-slate-gray)', display: 'block', marginBottom: '6px' }}>
-              Segmento de Programa
-            </label>
-            <select
-              value={agregacion}
-              onChange={e => setAgregacion(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                borderRadius: '12px',
-                fontSize: '13px',
-                fontWeight: 600,
-                border: '1px solid var(--color-border)',
-                background: 'var(--color-paper-white)',
-                color: 'var(--color-ink-black)'
-              }}
-            >
-              <option value="GLOBAL">Consolidado Global (Caso 1)</option>
-              <option value="DIPLOMADO">Diplomados</option>
-              <option value="CURSO">Cursos Cortos</option>
-              <option value="EXPERTO">Programas Expertos</option>
-            </select>
-          </div>
+      <ul className="pa-tiles" aria-label="Indicadores de la proyección">
+        <li>
+          <PrecisionTile mape={precision.mape} rmse={precision.rmse} unidadRmse="alumnos por mes" motivo={precision.motivo} />
+        </li>
+        <li>
+          <KpiTile nombre={`Alumnos proyectados (suma de los ${fmtN(filas.length)} meses)`} valor={total} unidad="numero" decimales={0} indice={1} />
+        </li>
+      </ul>
 
-          <div>
-            <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-slate-gray)', display: 'block', marginBottom: '6px' }}>
-              Horizonte de Proyección
-            </label>
-            <select
-              value={horizonte}
-              onChange={e => setHorizonte(Number(e.target.value))}
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                borderRadius: '12px',
-                fontSize: '13px',
-                fontWeight: 600,
-                border: '1px solid var(--color-border)',
-                background: 'var(--color-paper-white)',
-                color: 'var(--color-ink-black)'
-              }}
-            >
-              <option value={3}>3 meses futuros</option>
-              <option value={6}>6 meses futuros (Semestre proyectado)</option>
-            </select>
-          </div>
+      <section className="fa-bloque" aria-label="Histórico y proyección">
+        <div className="fa-bloque__titulo"><h3>Inscritos históricos y proyección mensual</h3></div>
+        <p className="fa-nota">
+          La banda sombreada es el IC 95 %.
+          {serie.segmentado
+            ? ' La API no entrega la historia por tipo de programa: se dibuja solo la proyección.'
+            : ' La recta punteada es la tendencia lineal, descriptiva: resume la serie, no proyecta.'}
+        </p>
+        <Grafica serie={serie} agregacion={agregacion} isDark={isDark} />
+        {!serie.segmentado && c1?.pendiente_ols_mes != null && (
+          <p className="fa-nota">Tendencia lineal: {formatearNumero(c1.pendiente_ols_mes, { unidad: 'numero', decimales: 1 })} alumnos por mes.</p>
+        )}
+      </section>
 
-          <div>
-            <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-slate-gray)', display: 'block', marginBottom: '6px' }}>
-              Tendencia Lineal OLS
-            </label>
-            <div style={{ padding: '8px 12px', borderRadius: '12px', background: 'var(--color-paper-white)', border: '1px solid var(--color-border)', fontSize: '13px', fontWeight: 700, color: 'var(--color-alert-green)' }}>
-              {macroData?.caso1_demanda_global?.pendiente_ols_mes ?? '—'} alumnos / mes
-            </div>
-          </div>
-
-          <div>
-            <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-slate-gray)', display: 'block', marginBottom: '6px' }}>
-              Precisión del Modelo (MAPE / RMSE)
-            </label>
-            <div style={{ padding: '8px 12px', borderRadius: '12px', background: 'var(--color-paper-white)', border: '1px solid var(--color-border)', fontSize: '13px', fontWeight: 600, color: 'var(--color-slate-gray)' }}>
-              MAPE: {macroData?.caso1_demanda_global?.mape_pct ?? '—'}% · RMSE: {macroData?.caso1_demanda_global?.rmse ?? '—'}
-            </div>
-          </div>
+      <section className="fa-bloque" aria-label="Tabla de proyección">
+        <div className="fa-bloque__titulo"><h3>Proyección por mes</h3></div>
+        <div className="fa-tabla-wrap">
+          <TablaDensa nombre="Proyección de alumnos por mes" columnas={columnas} filas={filas} idFila={(f) => f.periodo} tamPagina={12} nombreArchivo="proyeccion_alumnos" />
         </div>
+      </section>
 
-        {/* Gráfico Caso 1 */}
-        <div style={{ height: '320px' }}>
-          {chartData ? (
-            <ChartRevealV2>
-              <Line data={chartData} options={chartOptions} plugins={CHART_PLUGINS_V2} />
-            </ChartRevealV2>
-          ) : (
-            <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'var(--color-slate-gray)' }}>
-              {isLoading ? 'Calculando proyecciones con Holt-Winters...' : (macroData?.sin_datos?.caso1 || 'Sin datos de inscripciones en el Data Warehouse.')}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ── Sección Caso 2: Matriz de Viabilidad Estratégica de Cursos ──────── */}
-      <div className="card-mist kinetic-card p-6 rounded-[24px] mt-6">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
-          <div>
-            <span style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--color-slate-gray)', fontWeight: 600 }}>
-              Caso 2 · Portafolio Académico
-            </span>
-            <h3 style={{ fontSize: '18px', fontWeight: 700, margin: '2px 0 0 0', color: 'var(--color-ink-black)' }}>
-              Matriz de Viabilidad de Cursos (Foco Marketing)
-            </h3>
-          </div>
-
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <div style={{ position: 'relative', width: '220px' }}>
-              <Search size={14} style={{ position: 'absolute', left: '10px', top: '10px', color: 'var(--color-slate-gray)' }} />
-              <input
-                type="text"
-                placeholder="Buscar programa..."
-                value={searchProg}
-                onChange={e => setSearchProg(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '7px 10px 7px 32px',
-                  borderRadius: '10px',
-                  fontSize: '12px',
-                  border: '1px solid var(--color-border)',
-                  background: 'var(--color-paper-white)',
-                  color: 'var(--color-ink-black)'
-                }}
-              />
-            </div>
-            <select
-              value={filtroTipo}
-              onChange={e => setFiltroTipo(e.target.value)}
-              style={{
-                padding: '7px 12px',
-                borderRadius: '10px',
-                fontSize: '12px',
-                fontWeight: 600,
-                border: '1px solid var(--color-border)',
-                background: 'var(--color-paper-white)',
-                color: 'var(--color-ink-black)'
-              }}
-            >
-              <option value="TODOS">Todas las Modalidades</option>
-              <option value="DIPLOMADO">Diplomados</option>
-              <option value="CURSO">Cursos</option>
-              <option value="EXPERTO">Expertos</option>
-              <option value="MAESTR">Maestrías</option>
-            </select>
-          </div>
-        </div>
-
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid var(--color-border)', textAlign: 'left', color: 'var(--color-slate-gray)' }}>
-                <th style={{ padding: '10px' }}>Nombre del Programa</th>
-                <th style={{ padding: '10px' }}>Tipo</th>
-                <th style={{ padding: '10px' }}>Inscritos Históricos</th>
-                <th style={{ padding: '10px' }}>CAGR (%)</th>
-                <th style={{ padding: '10px' }}>Proyección 6m</th>
-                <th style={{ padding: '10px' }}>Tendencia</th>
-                <th style={{ padding: '10px' }}>Recomendación Estratégica</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pag.visibles.map((item, idx) => (
-                <tr
-                  key={idx}
-                  onClick={() => setModalProgDetail(item)}
-                  style={{
-                    borderBottom: '1px solid var(--color-border)',
-                    cursor: 'pointer',
-                    transition: 'background-color 0.15s ease'
-                  }}
-                  className="hover:bg-black/5 dark:hover:bg-white/5"
-                  title="Haga clic para ver el desglose analítico completo"
-                >
-                  <td style={{ padding: '12px 10px', fontWeight: 600, maxWidth: '280px' }}>{item.programa}</td>
-                  <td style={{ padding: '12px 10px' }}>
-                    <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '6px', background: 'var(--color-mist-gray)', color: 'var(--color-slate-gray)' }}>
-                      {item.tipo}
-                    </span>
-                  </td>
-                  <td style={{ padding: '12px 10px', fontFamily: 'var(--font-mono)' }}>{item.total_historico}</td>
-                  <td style={{ padding: '12px 10px', fontFamily: 'var(--font-mono)', fontWeight: 600, color: item.cagr_pct >= 0 ? 'var(--color-alert-green)' : 'var(--color-alert-red)' }}>
-                    {item.cagr_pct > 0 ? `+${item.cagr_pct}%` : `${item.cagr_pct}%`}
-                  </td>
-                  <td style={{ padding: '12px 10px', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>{item.proyeccion_6m} alumnos</td>
-                  <td style={{ padding: '12px 10px', fontFamily: 'var(--font-mono)' }}>{item.tendencia_ols}</td>
-                  <td style={{ padding: '12px 10px' }}>
-                    <span
-                      style={{
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        padding: '3px 10px',
-                        borderRadius: '9999px',
-                        whiteSpace: 'nowrap',
-                        background: item.badge_color === 'emerald' ? 'rgba(27,135,84,0.14)' : (item.badge_color === 'amber' ? 'rgba(217,155,38,0.14)' : 'rgba(217,56,58,0.14)'),
-                        color: item.badge_color === 'emerald' ? 'var(--color-alert-green)' : (item.badge_color === 'amber' ? 'var(--color-gira-gold)' : 'var(--color-alert-red)'),
-                      }}
-                    >
-                      {item.decision_sugerida}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <Paginacion {...pag} onChange={pag.setPagina} />
-        </div>
-      </div>
-
-      {/* Modal de Detalle de Programa */}
-      {modalProgDetail && (() => {
-        const modalNode = (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(12, 30, 51, 0.65)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 2200,
-            padding: '20px'
-          }}
-          onClick={() => setModalProgDetail(null)}
-        >
-          <div
-            style={{
-              backgroundColor: 'var(--color-paper-white)',
-              borderRadius: '24px',
-              maxWidth: '750px',
-              width: '100%',
-              maxHeight: '85vh',
-              overflowY: 'auto',
-              padding: '28px',
-              border: '1px solid var(--color-border)',
-              boxShadow: 'var(--shadow-modal)'
-            }}
-            onClick={e => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-              <div>
-                <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-slate-gray)', fontWeight: 600 }}>
-                  Evaluación Estratégica de Oferta Académica
-                </span>
-                <h3 style={{ fontSize: '18px', fontWeight: 700, margin: '2px 0 0 0', color: 'var(--color-ink-black)' }}>
-                  {modalProgDetail.programa}
-                </h3>
-              </div>
-              <button
-                onClick={() => setModalProgDetail(null)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-slate-gray)' }}
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '18px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, padding: '3px 10px', borderRadius: '9999px', background: 'var(--color-mist-gray)', color: 'var(--color-slate-gray)' }}>
-                {modalProgDetail.tipo}
-              </span>
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  padding: '3px 10px',
-                  borderRadius: '9999px',
-                  background: modalProgDetail.badge_color === 'emerald' ? 'rgba(27,135,84,0.14)' : (modalProgDetail.badge_color === 'amber' ? 'rgba(217,155,38,0.14)' : 'rgba(217,56,58,0.14)'),
-                  color: modalProgDetail.badge_color === 'emerald' ? 'var(--color-alert-green)' : (modalProgDetail.badge_color === 'amber' ? 'var(--color-gira-gold)' : 'var(--color-alert-red)'),
-                }}
-              >
-                {modalProgDetail.decision_sugerida}
-              </span>
-            </div>
-
-            <div style={{ padding: '16px', borderRadius: '16px', background: 'var(--color-mist-gray)', marginBottom: '20px' }}>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-ink-black)', marginBottom: '4px' }}>
-                Dictamen y Recomendación de Marketing:
-              </div>
-              <div style={{ fontSize: '13px', color: 'var(--color-slate-gray)', lineHeight: 1.5 }}>
-                {modalProgDetail.justificacion}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              <div style={{ padding: '12px', borderRadius: '14px', background: 'var(--color-paper-white)', border: '1px solid var(--color-border)' }}>
-                <div style={{ fontSize: '11px', color: 'var(--color-slate-gray)', textTransform: 'uppercase' }}>Inscritos Históricos</div>
-                <div style={{ fontSize: '20px', fontWeight: 700, marginTop: '2px', fontFamily: 'var(--font-mono)' }}><AnimatedNumberV2 value={modalProgDetail.total_historico} /></div>
-              </div>
-              <div style={{ padding: '12px', borderRadius: '14px', background: 'var(--color-paper-white)', border: '1px solid var(--color-border)' }}>
-                <div style={{ fontSize: '11px', color: 'var(--color-slate-gray)', textTransform: 'uppercase' }}>Inscritos {modalProgDetail.anio_anterior}</div>
-                <div style={{ fontSize: '20px', fontWeight: 700, marginTop: '2px', fontFamily: 'var(--font-mono)' }}><AnimatedNumberV2 value={modalProgDetail.inscritos_anio_anterior} /></div>
-              </div>
-              <div style={{ padding: '12px', borderRadius: '14px', background: 'var(--color-paper-white)', border: '1px solid var(--color-border)' }}>
-                <div style={{ fontSize: '11px', color: 'var(--color-slate-gray)', textTransform: 'uppercase' }}>Inscritos {modalProgDetail.anio_actual}</div>
-                <div style={{ fontSize: '20px', fontWeight: 700, marginTop: '2px', fontFamily: 'var(--font-mono)' }}><AnimatedNumberV2 value={modalProgDetail.inscritos_anio_actual} /></div>
-              </div>
-              <div style={{ padding: '12px', borderRadius: '14px', background: 'var(--color-paper-white)', border: '1px solid var(--color-border)' }}>
-                <div style={{ fontSize: '11px', color: 'var(--color-slate-gray)', textTransform: 'uppercase' }}>CAGR</div>
-                <div style={{ fontSize: '20px', fontWeight: 700, marginTop: '2px', fontFamily: 'var(--font-mono)', color: modalProgDetail.cagr_pct >= 0 ? 'var(--color-alert-green)' : 'var(--color-alert-red)' }}>
-                  <AnimatedNumberV2 value={modalProgDetail.cagr_pct > 0 ? `+${modalProgDetail.cagr_pct}%` : `${modalProgDetail.cagr_pct}%`} />
-                </div>
-              </div>
-              <div style={{ padding: '12px', borderRadius: '14px', background: 'var(--color-paper-white)', border: '1px solid var(--color-border)' }}>
-                <div style={{ fontSize: '11px', color: 'var(--color-slate-gray)', textTransform: 'uppercase' }}>Proyección 6 Meses</div>
-                <div style={{ fontSize: '20px', fontWeight: 700, marginTop: '2px', fontFamily: 'var(--font-mono)', color: 'var(--color-gira-gold)' }}>
-                  <AnimatedNumberV2 value={modalProgDetail.proyeccion_6m} /> al.
-                </div>
-              </div>
-              <div style={{ padding: '12px', borderRadius: '14px', background: 'var(--color-paper-white)', border: '1px solid var(--color-border)' }}>
-                <div style={{ fontSize: '11px', color: 'var(--color-slate-gray)', textTransform: 'uppercase' }}>Pendiente OLS</div>
-                <div style={{ fontSize: '17px', fontWeight: 700, marginTop: '4px', fontFamily: 'var(--font-mono)' }}>
-                  {modalProgDetail.tendencia_ols}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        );
-        return typeof document !== 'undefined' && document.body?.appendChild
-          ? createPortal(modalNode, document.body)
-          : modalNode;
-      })()}
+      <section className="fa-bloque" aria-label="Viabilidad por programa">
+        <div className="fa-bloque__titulo"><h3>Viabilidad de la oferta</h3></div>
+        <p className="fa-nota">Recomendación por programa según demanda histórica, crecimiento y proyección a 6 meses.</p>
+        <button type="button" ref={disparadorRef} className="pa-boton" onClick={() => setPanel(true)}>Ver viabilidad por programa</button>
+      </section>
+      <PanelViabilidad
+        abierto={panel} onCerrar={() => setPanel(false)} disparadorRef={disparadorRef} lista={viabilidad}
+        motivoVacio={macro?.sin_datos?.caso2 || 'La API no devolvió programas para evaluar.'}
+      />
     </div>
   );
 }

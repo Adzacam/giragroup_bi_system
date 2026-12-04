@@ -31,7 +31,7 @@ logger = logging.getLogger("uvicorn.auth.email")
 def mask_email(email: str) -> str:
     """
     Enmascara el correo del destinatario protegiendo su privacidad en comunicaciones institucionales.
-    Ejemplo: 'admin_general@giragroup.local' -> 'daz********@gmail.com'
+    Ejemplo: 'admin_general@giragroup.local' -> 'adm********@giragroup.local'
     """
     if not email or "@" not in email:
         return email or ""

@@ -1,7 +1,9 @@
+// @vitest-environment jsdom
 import fs from 'node:fs';
 import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import TarjetaKpi from '../scorecard/TarjetaKpi';
@@ -15,6 +17,7 @@ vi.mock('../../../../context/ThemeContext', () => ({
 
 vi.mock('react-chartjs-2', () => ({
   Bar: ({ data }) => <div data-testid="chart-bar">{JSON.stringify(data?.labels || [])}</div>,
+  Line: ({ data }) => <div data-testid="chart-line">{JSON.stringify(data?.labels || [])}</div>,
   Doughnut: ({ data }) => <div data-testid="chart-doughnut">{JSON.stringify(data?.labels || [])}</div>,
 }));
 
@@ -68,14 +71,18 @@ describe('ADW-B4 — CMI Perspectivas, n_respuestas, captación y cero hex suelt
         { gestion: 2025, valor: 78.37, meta: 85, semaforo: 'AMBAR', n_respuestas: 14342 },
       ],
     });
-    const htmlCon = renderToStaticMarkup(
+    // El detalle es un PanelLateral (portal): se monta en jsdom y se abre la pestaña Evolución, que contiene la tabla.
+    render(
       <QueryClientProvider client={qc}>
         <CmiDetalleKpi codigo="KPI-20" onClose={() => {}} />
       </QueryClientProvider>
     );
-    expect(htmlCon).toContain('14.342');
-    expect(htmlCon).toContain('1.091');
-    expect(htmlCon).toContain('resp.');
+    fireEvent.click(screen.getByRole('tab', { name: 'Evolución' }));
+    const tablaCon = screen.getByRole('table', { name: /Valores por gestión/ });
+    expect(tablaCon.textContent).toContain('14.342');
+    expect(tablaCon.textContent).toContain('1.091');
+    expect(tablaCon.textContent).toContain('resp.');
+    cleanup();
 
     const qcSin = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     qcSin.setQueryData(['cmi', 'historial', 'KPI-01'], {
@@ -89,12 +96,16 @@ describe('ADW-B4 — CMI Perspectivas, n_respuestas, captación y cero hex suelt
         { gestion: 2025, valor: 3654, meta: null, semaforo: 'SIN_UMBRAL' },
       ],
     });
-    const htmlSin = renderToStaticMarkup(
+    render(
       <QueryClientProvider client={qcSin}>
         <CmiDetalleKpi codigo="KPI-01" onClose={() => {}} />
       </QueryClientProvider>
     );
-    expect(htmlSin).not.toContain('resp.');
+    fireEvent.click(screen.getByRole('tab', { name: 'Evolución' }));
+    const tablaSin = screen.getByRole('table', { name: /Valores por gestión/ });
+    expect(tablaSin.textContent).toContain('3.654');
+    expect(tablaSin.textContent).not.toContain('resp.');
+    cleanup();
   });
 
   it('DesglosePerspectiva en CLIENTES usa captacion_mensual + captacion_cobertura y no conversion_fuente', () => {
@@ -127,9 +138,8 @@ describe('ADW-B4 — CMI Perspectivas, n_respuestas, captación y cero hex suelt
       <DesglosePerspectiva perspectiva={perspClientes} gestion={2026} onVolver={() => {}} onAbrirKpi={() => {}} />,
       detalleClientes
     );
-    expect(html).toContain('Captación mensual (leads vs. inscritos)');
+    expect(html).toContain('Captación: de interesados a inscritos');
     expect(html).toContain('Cobertura: 1 de 12 meses (marzo de 2026 a marzo de 2026)');
-    expect(html).toContain('2026-03');
     expect(html).not.toContain('Captación por fuente');
     expect(html).not.toContain('Meta vs. ejecutado mensual');
     expect(html).not.toContain('Estudiantes en riesgo por nivel');
@@ -137,9 +147,9 @@ describe('ADW-B4 — CMI Perspectivas, n_respuestas, captación y cero hex suelt
 
   it('DesglosePerspectiva mantiene gráficas estrictamente alineadas a cada área', () => {
     const areas = [
-      ['FINANCIERA', 'Meta vs. ejecutado mensual (Bs)', 'Inscritos por programa'],
-      ['PROCESOS_INTERNOS', 'Documentos DataOps por fuente', 'Cartera por estado (Bs deuda)'],
-      ['APRENDIZAJE', 'Estudiantes en riesgo por nivel', 'Documentos DataOps por fuente'],
+      ['FINANCIERA', 'Meta vs. ejecutado mensual', 'Programas con más inscritos'],
+      ['PROCESOS_INTERNOS', 'Calidad de datos por fuente', 'Cartera por estado'],
+      ['APRENDIZAJE', 'Estudiantes en riesgo por nivel', 'Calidad de datos por fuente'],
     ];
     for (const [codigo, esperado, ajeno] of areas) {
       const html = renderConQuery(

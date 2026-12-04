@@ -1,7 +1,20 @@
+// @vitest-environment jsdom
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+// El Line de react-chartjs-2 se sustituye por un marcador con etiquetas y nombres de series.
+vi.mock('react-chartjs-2', () => ({
+  Line: ({ data }) => <div data-testid="chart-line">{JSON.stringify({ labels: data.labels, datasets: data.datasets.map((d) => d.label) })}</div>,
+}));
+vi.mock('../../context/ThemeContext', () => ({
+  useTheme: () => ({ theme: 'light', isDark: false, toggleTheme: vi.fn() }),
+}));
+
+// Documento real de jsdom: los renders con portal (PanelLateral) lo necesitan; el beforeEach de abajo lo sustituye por un stub.
+const documentoReal = globalThis.document;
 
 import {
   parseFormattedMetric,
@@ -106,7 +119,8 @@ describe('Ronda 4 (L1-R4, L2-R4, L3-R4)', () => {
     expect(progressiveLineClipPlugin.id).toBe('progressiveLineClip');
   });
 
-  it('L2-R4: CmiDetalleKpi renderiza pathLength=100 y puntos animados cmi-evolucion-dot', () => {
+  it('L2-R4: CmiDetalleKpi, pestaña Evolución, dibuja la línea por gestión con la serie Valor y la Meta', () => {
+    globalThis.document = documentoReal;
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     qc.setQueryData(['cmi', 'historial', 'FIN-01'], {
       codigo: 'FIN-01',
@@ -119,16 +133,18 @@ describe('Ronda 4 (L1-R4, L2-R4, L3-R4)', () => {
       ],
     });
 
-    const html = renderToStaticMarkup(
+    render(
       <QueryClientProvider client={qc}>
         <CmiDetalleKpi codigo="FIN-01" onClose={vi.fn()} />
       </QueryClientProvider>
     );
-    expect(html).toContain('pathLength="100"');
-    expect(html).toContain('cmi-evolucion-path');
-    expect(html).toContain('cmi-evolucion-dot');
-    expect(html).toContain('animation-delay:0ms');
-    expect(html).toContain('animation-delay:75ms');
+    fireEvent.click(screen.getByRole('tab', { name: 'Evolución' }));
+    const chart = JSON.parse(screen.getByTestId('chart-line').textContent);
+    expect(chart.labels).toEqual(['2024', '2025']);
+    expect(chart.datasets).toContain('Valor');
+    expect(chart.datasets).toContain('Meta');
+    expect(screen.getByRole('img', { name: 'Evolución de Margen Operativo de 2024 a 2025' })).toBeTruthy();
+    cleanup();
   });
 
   it('L3-R4: ProgresoTarea integra AnimatedNumberV2 y AnimatedProgressBarV2 en modo determinado', () => {

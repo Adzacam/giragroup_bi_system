@@ -1,88 +1,132 @@
 import { plural } from '../../utils/plural';
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { CheckCircle2, AlertCircle, Info, AlertTriangle, CheckCheck } from 'lucide-react';
 import PageHeader from '../../components/shared/PageHeader';
+import Paginacion from '../../components/shared/Paginacion';
+import BarraFiltros from '../../components/tablero/BarraFiltros';
+import EstadoVacio from '../../components/tablero/EstadoVacio';
 import { useNotifications } from '../../context/NotificationContext';
 import { notificationService } from '../../services/notificationService';
 import { useParentChildTransitionV2 } from '../../v2/transitions/useParentChildTransitionV2';
+import {
+  PERIODOS, FILAS_POR_PAGINA, etiquetaTipo, opcionesTipo, filtrarPorTipoYFecha, enlaceProfundo, paginar,
+} from './notificacionesFiltros';
+import '../../components/tablero/tablero.css';
+import './notificaciones.css';
+
+const NIVELES = [
+  { key: 'ALL', label: 'Todas' },
+  { key: 'CRITICAL', label: 'Críticas' },
+  { key: 'WARNING', label: 'Advertencias' },
+  { key: 'INFO', label: 'Informativas' },
+];
+
+const FILTROS_VACIOS = { busqueda: '', filtros: {} };
+
+function iconoSeveridad(severity) {
+  switch (notificationService.normalizeSeverity(severity)) {
+    case 'CRITICAL': return <AlertCircle size={20} color="var(--color-alert-red)" aria-label="Crítica" role="img" />;
+    case 'WARNING': return <AlertTriangle size={20} color="var(--color-alert-amber)" aria-label="Advertencia" role="img" />;
+    case 'INFO': return <Info size={20} color="var(--sileo-state-info, var(--color-slate-gray))" aria-label="Informativa" role="img" />;
+    default: return <CheckCircle2 size={20} color="var(--color-slate-gray)" aria-hidden="true" />;
+  }
+}
 
 export default function NotificationsPage() {
-  const [filter, setFilter] = useState('ALL');
+  const [nivel, setNivel] = useState('ALL');
+  const [barra, setBarra] = useState(FILTROS_VACIOS);
+  const [pagina, setPagina] = useState(1);
+  const [seleccion, setSeleccion] = useState(() => new Set());
   const { notifications, unreadCount, loading, markAsRead, markAllRead } = useNotifications();
   const { triggerParentChild } = useParentChildTransitionV2();
 
-  const getSeverityIcon = (severity) => {
-    switch (notificationService.normalizeSeverity(severity)) {
-      case 'CRITICAL': return <AlertCircle size={20} color="var(--color-alert-red, #d9383a)" />;
-      case 'WARNING': return <AlertTriangle size={20} color="var(--color-alert-amber, #b45309)" />;
-      case 'INFO': return <Info size={20} color="var(--sileo-state-info, #0284c7)" />;
-      default: return <CheckCircle2 size={20} color="var(--color-slate-gray)" />;
-    }
+  const tipo = barra.filtros.tipo || '';
+  const periodo = barra.filtros.periodo || '';
+
+  const filtrosBarra = useMemo(() => [
+    { id: 'tipo', etiqueta: 'Tipo', placeholder: 'Todos los tipos', opciones: opcionesTipo(notifications) },
+    { id: 'periodo', etiqueta: 'Fecha', placeholder: 'Todo el historial', opciones: PERIODOS.map((p) => ({ valor: p.valor, etiqueta: p.etiqueta })) },
+  ], [notifications]);
+
+  // Los conteos por nivel respetan tipo y fecha; el nivel se aplica encima.
+  const baseTipoFecha = useMemo(
+    () => filtrarPorTipoYFecha(notifications, { tipo, periodo }),
+    [notifications, tipo, periodo],
+  );
+  const counts = notificationService.getSeverityCounts(baseTipoFecha);
+  const filtradas = notificationService.filterNotifications(baseTipoFecha, nivel);
+  const pag = paginar(filtradas, pagina, FILAS_POR_PAGINA);
+  const agrupadas = notificationService.groupByDate(pag.items);
+  const hayFiltros = nivel !== 'ALL' || Boolean(tipo) || Boolean(periodo);
+
+  const noLeidasFiltradas = filtradas.filter((n) => !n.is_read);
+  const noLeidasPagina = pag.items.filter((n) => !n.is_read);
+  const seleccionadas = noLeidasFiltradas.filter((n) => seleccion.has(n.id));
+  const paginaCompletaMarcada = noLeidasPagina.length > 0 && noLeidasPagina.every((n) => seleccion.has(n.id));
+
+  const cambiarBarra = (nuevo) => { setBarra({ busqueda: '', filtros: nuevo.filtros }); setPagina(1); setSeleccion(new Set()); };
+  const quitarFiltros = () => { setBarra(FILTROS_VACIOS); setNivel('ALL'); setPagina(1); setSeleccion(new Set()); };
+  const alternar = (id) => setSeleccion((prev) => {
+    const sig = new Set(prev);
+    if (sig.has(id)) sig.delete(id); else sig.add(id);
+    return sig;
+  });
+  const alternarPagina = () => setSeleccion((prev) => {
+    const sig = new Set(prev);
+    noLeidasPagina.forEach((n) => (paginaCompletaMarcada ? sig.delete(n.id) : sig.add(n.id)));
+    return sig;
+  });
+  const marcarLote = (lista) => {
+    lista.forEach((n) => markAsRead(n.id));
+    setSeleccion(new Set());
   };
 
-  const counts = notificationService.getSeverityCounts(notifications);
-  const filteredNotifications = notificationService.filterNotifications(notifications, filter);
-  const groupedNotifications = notificationService.groupByDate(filteredNotifications);
   let cascadeIndex = 0;
 
   return (
-    <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '32px 20px' }}>
-      {/* ── Header ────────────────────────────────────────── */}
+    <div className="notif-pagina">
       <PageHeader
-        category="SISTEMA INSTITUCIONAL"
-        title="Centro de Notificaciones"
+        category="Sistema institucional"
+        title="Centro de notificaciones"
         subtitle={unreadCount > 0 ? `Tienes ${unreadCount} ${plural(unreadCount, 'notificación', 'notificaciones')} ${plural(unreadCount, 'no leída', 'no leídas')}` : 'No tienes notificaciones pendientes'}
         action={
           unreadCount > 0 ? (
-            <button 
+            <button
               onClick={markAllRead}
               className="btn-pill-dark"
               type="button"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 20px', fontSize: '13px' }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 20px', fontSize: '13px', minHeight: '40px' }}
             >
-              <CheckCheck size={16} /> Marcar todas como leídas
+              <CheckCheck size={16} aria-hidden="true" /> Marcar todas como leídas
             </button>
           ) : null
         }
       />
 
-      {/* ── Filters (Pastilla con conteo + transición Padre→Hijo) ─── */}
-      <div
-        className="v2-pill-segment"
-        role="tablist"
-        aria-label="Filtrar notificaciones por severidad"
-        style={{
-          display: 'inline-flex',
-          flexWrap: 'wrap',
-          gap: '6px',
-          marginBottom: '28px',
-          padding: '5px',
-          borderRadius: '9999px',
-          backgroundColor: 'var(--color-mist-gray)',
-          border: '1px solid var(--color-border)',
-          maxWidth: '100%',
-        }}
-      >
-        {[
-          { key: 'ALL', label: 'Todas' },
-          { key: 'CRITICAL', label: 'Críticas' },
-          { key: 'WARNING', label: 'Advertencias' },
-          { key: 'INFO', label: 'Informativas' },
-        ].map(({ key, label }) => {
-          const isActive = filter === key;
-          const count = counts[key] ?? 0;
+      <BarraFiltros
+        nombre="Filtrar notificaciones por tipo y fecha"
+        filtros={filtrosBarra}
+        value={barra}
+        onChange={cambiarBarra}
+        conBusqueda={false}
+      />
+
+      <div className="notif-nivel v2-pill-segment" role="group" aria-label="Filtrar notificaciones por nivel">
+        {NIVELES.map(({ key, label }) => {
+          const activo = nivel === key;
           return (
             <button
               key={key}
-              role="tab"
-              aria-selected={isActive}
+              aria-pressed={activo}
+              aria-controls="v2-notif-list"
               onClick={(e) =>
-                triggerParentChild(e.currentTarget, () => setFilter(key), {
+                triggerParentChild(e.currentTarget, () => { setNivel(key); setPagina(1); setSeleccion(new Set()); }, {
                   focusTargetId: 'v2-notif-list',
                 })
               }
               type="button"
-              className={`v2-pill-segment-btn ${isActive ? 'is-active' : ''}`}
+              className={`notif-nivel__btn v2-pill-segment-btn ${activo ? 'is-active' : ''}`}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -90,134 +134,164 @@ export default function NotificationsPage() {
                 padding: '8px 16px',
                 borderRadius: '9999px',
                 fontSize: '13px',
-                fontWeight: isActive ? 600 : 500,
-                border: isActive ? '1.5px solid var(--color-gira-gold)' : '1.5px solid transparent',
+                fontWeight: activo ? 600 : 500,
+                border: activo ? '1.5px solid var(--color-gira-gold)' : '1.5px solid transparent',
                 cursor: 'pointer',
                 transition: 'all 0.2s ease',
-                backgroundColor: isActive ? 'var(--color-paper-white)' : 'transparent',
-                color: isActive ? 'var(--color-ink-black)' : 'var(--color-slate-gray)',
-                boxShadow: isActive ? 'var(--shadow-subtle)' : 'none',
+                backgroundColor: activo ? 'var(--color-paper-white)' : 'transparent',
+                color: activo ? 'var(--color-ink-black)' : 'var(--color-slate-gray)',
+                boxShadow: activo ? 'var(--shadow-subtle)' : 'none',
               }}
             >
               <span>{label}</span>
               <span
                 style={{
-                  fontSize: '11px',
+                  fontSize: '12px',
                   fontWeight: 600,
                   padding: '1px 7px',
                   borderRadius: '9999px',
-                  backgroundColor: isActive ? 'var(--color-mist-gray)' : 'var(--color-paper-white)',
-                  color: isActive ? 'var(--color-ink-black)' : 'var(--color-slate-gray)',
+                  backgroundColor: activo ? 'var(--color-mist-gray)' : 'var(--color-paper-white)',
+                  color: activo ? 'var(--color-ink-black)' : 'var(--color-slate-gray)',
                   fontVariantNumeric: 'tabular-nums',
                 }}
               >
-                {count}
+                {counts[key] ?? 0}
               </span>
             </button>
           );
         })}
       </div>
 
-      {/* ── Content ───────────────────────────────────────── */}
-      <div id="v2-notif-list" className="v2-parent-child-panel" tabIndex={-1} style={{ outline: 'none' }}>
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--color-slate-gray)' }}>
-          Cargando notificaciones...
-        </div>
-      ) : Object.entries(groupedNotifications).length === 0 ? (
-        <div className="floating-artifact" style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--color-slate-gray)', borderRadius: 'var(--radius-cards)' }}>
-          No hay notificaciones para el filtro seleccionado.
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
-          {Object.entries(groupedNotifications).map(([date, notifs]) => (
-            <div key={date}>
-              <h2 style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-gray)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '12px' }}>
-                {date}
-              </h2>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {notifs.map((notification) => {
-                  const rawTime = notification.created_at || notification.timestamp;
-                  const timeStr = rawTime ? new Date(rawTime).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' }) : '';
-                  const itemDelay = `${Math.min(cascadeIndex++, 10) * 45}ms`;
-
-                  return (
-                    <div 
-                      key={`${filter}-${notification.id}`} 
-                      className="floating-artifact v2-notif-cascade-item"
-                      style={{
-                        padding: '18px 20px',
-                        display: 'flex',
-                        gap: '16px',
-                        alignItems: 'flex-start',
-                        borderRadius: 'var(--radius-cards)',
-                        borderLeft: !notification.is_read ? '4px solid var(--sileo-state-info, #3b82f6)' : '1px solid var(--color-border)',
-                        backgroundColor: !notification.is_read ? 'var(--dataops-surface-tint, rgba(251, 225, 209, 0.15))' : 'var(--color-paper-white)',
-                        animationDelay: itemDelay,
-                      }}
-                    >
-                      <div style={{ flexShrink: 0, marginTop: '2px' }}>
-                        {getSeverityIcon(notification.severity)}
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                            <h3 style={{
-                              fontSize: '15px',
-                              margin: 0,
-                              fontWeight: !notification.is_read ? 700 : 600,
-                              color: 'var(--color-ink-black)',
-                            }}>
-                              {notification.title}
-                            </h3>
-                            {notification.category && (
-                              <span style={{
-                                fontSize: '11px',
-                                padding: '2px 8px',
-                                borderRadius: '9999px',
-                                backgroundColor: 'var(--color-mist-gray)',
-                                color: 'var(--color-slate-gray)',
-                                fontWeight: 500,
-                              }}>
-                                {notification.category}
-                              </span>
-                            )}
-                          </div>
-                          {timeStr && (
-                            <span style={{ fontSize: '11px', color: 'var(--color-slate-gray)', fontFamily: 'var(--font-mono)' }}>
-                              {timeStr}
-                            </span>
-                          )}
-                        </div>
-                        <p style={{ margin: '0 0 10px 0', fontSize: '13.5px', color: 'var(--color-slate-gray)', lineHeight: 1.5 }}>
-                          {notification.message}
-                        </p>
-                        {!notification.is_read && (
-                          <button
-                            type="button"
-                            onClick={() => markAsRead(notification.id)}
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              color: 'var(--color-slate-gray)',
-                              fontSize: '12px',
-                              cursor: 'pointer',
-                              padding: 0,
-                              textDecoration: 'underline',
-                            }}
-                          >
-                            Marcar como leída
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+      {!loading && noLeidasFiltradas.length > 0 && (
+        <div className="notif-barra" role="region" aria-label="Acciones en lote">
+          <label className="notif-barra__todos">
+            <input
+              type="checkbox"
+              className="notif-check"
+              checked={paginaCompletaMarcada}
+              onChange={alternarPagina}
+              disabled={noLeidasPagina.length === 0}
+            />
+            Seleccionar las no leídas de esta página
+          </label>
+          <button type="button" className="notif-accion" disabled={seleccionadas.length === 0} onClick={() => marcarLote(seleccionadas)}>
+            <CheckCheck size={14} aria-hidden="true" />
+            {seleccionadas.length > 0
+              ? `Marcar ${seleccionadas.length} como ${plural(seleccionadas.length, 'leída', 'leídas')}`
+              : 'Marcar seleccionadas como leídas'}
+          </button>
+          {hayFiltros && noLeidasFiltradas.length < unreadCount && (
+            <button type="button" className="notif-accion" onClick={() => marcarLote(noLeidasFiltradas)}>
+              Marcar las {noLeidasFiltradas.length} filtradas como leídas
+            </button>
+          )}
+          <span className="notif-barra__resumen" role="status">
+            {filtradas.length} {plural(filtradas.length, 'aviso', 'avisos')}, {noLeidasFiltradas.length} sin leer
+          </span>
         </div>
       )}
+
+      <div id="v2-notif-list" className="v2-parent-child-panel" tabIndex={-1} style={{ outline: 'none' }}>
+        {loading ? (
+          <div role="status" style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--color-slate-gray)' }}>
+            Cargando notificaciones...
+          </div>
+        ) : filtradas.length === 0 ? (
+          notifications.length === 0 ? (
+            <EstadoVacio
+              titulo="Sin notificaciones"
+              motivo="Todavía no hay avisos para tu cuenta."
+              accion="Cuando el sistema genere un aviso para tu rol, aparecerá aquí."
+            />
+          ) : (
+            <EstadoVacio
+              titulo="Ningún aviso coincide con los filtros"
+              motivo={`Hay ${notifications.length} ${plural(notifications.length, 'aviso', 'avisos')} en total, pero ninguno cumple ${[
+                nivel !== 'ALL' && `el nivel «${NIVELES.find((x) => x.key === nivel).label.toLowerCase()}»`,
+                tipo && `el tipo «${etiquetaTipo(tipo)}»`,
+                periodo && `el período «${PERIODOS.find((p) => p.valor === periodo)?.etiqueta.toLowerCase()}»`,
+              ].filter(Boolean).join(' y ')}.`}
+              accion="Quita los filtros para ver todos los avisos."
+            >
+              <button type="button" className="notif-accion notif-vacio-btn" onClick={quitarFiltros}>
+                Ver todas las notificaciones
+              </button>
+            </EstadoVacio>
+          )
+        ) : (
+          <>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
+              {Object.entries(agrupadas).map(([fecha, notifs]) => (
+                <section key={fecha} aria-label={`Notificaciones del ${fecha}`}>
+                  <h2 className="notif-grupo-titulo">{fecha}</h2>
+                  <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    {notifs.map((notification) => {
+                      const rawTime = notification.created_at || notification.timestamp;
+                      const timeStr = rawTime ? new Date(rawTime).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' }) : '';
+                      const itemDelay = `${Math.min(cascadeIndex++, 10) * 45}ms`;
+                      const sinLeer = !notification.is_read;
+                      const ruta = enlaceProfundo(notification);
+                      const etiquetaTipoAviso = etiquetaTipo(notification.category);
+
+                      return (
+                        <li
+                          key={`${nivel}-${notification.id}`}
+                          className={`floating-artifact v2-notif-cascade-item notif-tarjeta${sinLeer ? ' is-unread' : ''}`}
+                          style={{ animationDelay: itemDelay }}
+                        >
+                          {sinLeer ? (
+                            <input
+                              type="checkbox"
+                              className="notif-check"
+                              checked={seleccion.has(notification.id)}
+                              onChange={() => alternar(notification.id)}
+                              aria-label={`Seleccionar «${notification.title}»`}
+                            />
+                          ) : (
+                            <span className="notif-check-hueco" aria-hidden="true" />
+                          )}
+                          <div style={{ flexShrink: 0, marginTop: '2px' }}>{iconoSeveridad(notification.severity)}</div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                <h3 className="notif-titulo" style={{ fontWeight: sinLeer ? 700 : 600 }}>
+                                  {ruta ? (
+                                    <Link
+                                      to={ruta}
+                                      className="notif-titulo-enlace"
+                                      onClick={() => { if (sinLeer) markAsRead(notification.id); }}
+                                    >
+                                      {notification.title}
+                                    </Link>
+                                  ) : notification.title}
+                                </h3>
+                                {etiquetaTipoAviso && <span className="notif-tipo">{etiquetaTipoAviso}</span>}
+                              </div>
+                              {timeStr && <span className="notif-hora">{timeStr}</span>}
+                            </div>
+                            <p className="notif-mensaje">{notification.message}</p>
+                            {sinLeer && (
+                              <button type="button" className="notif-accion" onClick={() => markAsRead(notification.id)}>
+                                Marcar como leída
+                              </button>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ))}
+            </div>
+            <Paginacion
+              pagina={pag.pagina}
+              totalPaginas={pag.totalPaginas}
+              total={pag.total}
+              filasPorPagina={FILAS_POR_PAGINA}
+              onChange={(p) => { setPagina(p); setSeleccion(new Set()); }}
+            />
+          </>
+        )}
       </div>
     </div>
   );

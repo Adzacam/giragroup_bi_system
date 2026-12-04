@@ -1,0 +1,68 @@
+/* V1.1-D: contenedor y piezas comunes del Área Financiera. Solo tokens del tablero (--v2-tab-*, --v2-seq-*, --v2-cat-*). */
+.fa-area { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+/* Pestañas: subrayado del activo, sin cápsulas; el titular de cada vista es la pregunta. */
+.fa-pestanas { display: flex; gap: 4px; border-bottom: 1px solid var(--v2-tab-border); overflow-x: auto; scrollbar-width: none; }
+.fa-pestanas::-webkit-scrollbar { display: none; }
+.fa-pestana {
+  position: relative; padding: 10px 14px 12px; font-size: 14px; font-weight: 500; white-space: nowrap;
+  color: var(--v2-tab-text-muted); text-decoration: none; border-radius: 8px 8px 0 0;
+  transition: color 160ms ease;
+}
+.fa-pestana::after {
+  content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px;
+  background: var(--v2-tab-text); transform: scaleX(0); transform-origin: center; transition: transform 200ms ease;
+}
+.fa-pestana:hover { color: var(--v2-tab-text); }
+.fa-pestana.is-active { color: var(--v2-tab-text); font-weight: 600; }
+.fa-pestana.is-active::after { transform: scaleX(1); }
+.fa-pestana:focus-visible { outline: 2px solid var(--v2-tab-text); outline-offset: -2px; }
+
+.fa-vistas { min-width: 0; }
+.fa-vista { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+/* Cabecera de vista: la pregunta de gestión es el titular. */
+.fa-vista__cabecera { display: flex; flex-direction: column; gap: 6px; }
+.fa-vista__titular { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.fa-vista__pregunta {
+  margin: 0; font-family: var(--font-v2-heading); font-size: clamp(22px, 2.4vw, 30px); line-height: 1.15;
+  font-weight: 600; letter-spacing: -0.02em; color: var(--v2-tab-text); max-width: 32ch;
+}
+.fa-vista__acciones { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; max-width: 100%; }
+.fa-vista__contexto { margin: 0; font-size: 14px; line-height: 1.5; color: var(--v2-tab-text-muted); max-width: 72ch; }
+
+.fa-aviso {
+  list-style: none; margin: 4px 0 0; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px;
+  border-left: 3px solid var(--v2-tab-warn); background: var(--v2-tab-surface); border-radius: 0 8px 8px 0;
+  font-size: 13px; line-height: 1.45; color: var(--v2-tab-text-muted);
+}
+.fa-aviso strong { color: var(--v2-tab-text); font-weight: 600; }
+
+/* Bloques de contenido */
+.fa-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.fa-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.fa-bloque {
+  display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px;
+  background: var(--v2-tab-surface); border: 1px solid var(--v2-tab-border); border-radius: 12px;
+}
+.fa-bloque__titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.fa-bloque__titulo h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--v2-tab-text); }
+.fa-nota { margin: 0; font-size: 12px; line-height: 1.45; color: var(--v2-tab-text-muted); }
+.fa-chart { position: relative; height: 280px; }
+.fa-tabla-wrap { overflow-x: auto; min-width: 0; }
+
+@media (max-width: 640px) {
+  .fa-bloque { padding: 12px; }
+  .fa-chart { height: 240px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fa-pestana, .fa-pestana::after { transition: none; }
+}
+
+/* Montos largos en la fila de KpiTile: una sola línea («Bs 14.041.718» no se parte) */
+.fa-tiles { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.fa-tiles .tb-kpi__valor { white-space: nowrap; font-size: clamp(22px, 1.9vw, 28px); }
+@media (max-width: 640px) {
+  .fa-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .fa-tiles .tb-kpi__valor { font-size: 18px; white-space: normal; overflow-wrap: anywhere; }
+}

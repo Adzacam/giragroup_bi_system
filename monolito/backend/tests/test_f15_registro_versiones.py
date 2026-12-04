@@ -22,7 +22,7 @@ SQL = Path(BACKEND_DIR) / "scripts" / "migrations" / "030_f15_beto_modelo_versio
 
 
 def test_migracion_registrada_al_final():
-    assert MIGRACIONES_EN_ARRANQUE[-1] == "030_f15_beto_modelo_version.sql"
+    assert "030_f15_beto_modelo_version.sql" in MIGRACIONES_EN_ARRANQUE  # v1.1 añadió la 031 después
     assert SQL.exists()
 
 

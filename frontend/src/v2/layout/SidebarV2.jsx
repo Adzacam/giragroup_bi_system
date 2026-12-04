@@ -1,89 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
-  LayoutDashboard, ShieldCheck, FileUp, Wand2, CheckSquare,
-  GitMerge, GraduationCap, Star, BookOpen, TrendingUp, DollarSign,
-  PieChart, Target, LineChart, Users, Settings, ChevronDown, ChevronRight,
-  SlidersHorizontal, LogOut, FileSpreadsheet
+  ChevronDown, ChevronRight, LogOut
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import GiraAnimatedLogoButton from '../components/GiraAnimatedLogoButton';
-import { toV2Path, toV1Path } from '../utils/v2Routes';
+import { quitarPrefijoV2 } from '../utils/v2Routes';
+import {
+  ROLE_MENUS, ADMIN_OPERATIVE_CLUSTERS, AJUSTES_CLUSTER,
+  ITEM_DASHBOARD, ITEM_REPORTES, ITEM_AJUSTES,
+} from '../navigation/rutasMenu';
 
-const ROLE_MENUS = {
-  AUDITOR_CALIDAD: [
-    { id: 'ingesta', path: '/dataops/ingesta', label: '① Ingesta de Archivos', icon: FileUp },
-    { id: 'beto', path: '/dataops/beto', label: '② Lectura de BETO', icon: Wand2 },
-    { id: 'revision', path: '/dataops/revision', label: '③ Revisión Humana', icon: CheckSquare },
-    { id: 'datos-maestros', path: '/dataops/datos-maestros', label: 'Datos Maestros & Catálogo', icon: GitMerge },
-    { id: 'auditoria', path: '/admin/auditoria', label: 'Auditoría del Sistema', icon: ShieldCheck },
-  ],
-  DIRECTOR_ACADEMICO: [
-    { id: 'rendimiento', path: '/academico/rendimiento', label: 'Alertas Tempranas (IF/THEN)', icon: GraduationCap },
-    { id: 'docente', path: '/academico/docente', label: 'Desempeño Docente', icon: Star },
-    { id: 'catalogo', path: '/academico/catalogo', label: 'Catálogo Curricular y Actas', icon: BookOpen },
-    { id: 'proyeccion', path: '/academico/proyeccion', label: 'Proyección de Alumnos', icon: TrendingUp },
-  ],
-  ANALISTA_FINANCIERO: [
-    { id: 'recaudacion', path: '/financiero/recaudacion', label: 'Cobranzas y Recaudación', icon: DollarSign },
-    { id: 'cartera', path: '/financiero/cartera', label: 'Gestión de Cartera y Mora', icon: PieChart },
-    { id: 'alertas', path: '/alertas-tempranas', label: 'Alertas Tempranas (IF/THEN)', icon: GraduationCap },
-    { id: 'metas', path: '/financiero/metas', label: 'Metas vs. Ejecutado', icon: Target },
-    { id: 'proyeccion', path: '/financiero/proyeccion', label: 'Proyección Financiera', icon: LineChart },
-  ],
-  ANALISTA_MARKETING: [
-    { id: 'proyeccion', path: '/academico/proyeccion', label: 'Demanda y Viabilidad', icon: TrendingUp },
-    { id: 'catalogo', path: '/academico/programas', label: 'Catálogo de Oferta', icon: BookOpen },
-  ],
-};
-
-const ADMIN_OPERATIVE_CLUSTERS = [
-  {
-    id: 'dataops',
-    label: 'Flujo DataOps & BETO',
-    defaultOpen: true,
-    items: [
-      { path: '/dataops/ingesta', label: '① Ingesta de Archivos', icon: FileUp },
-      { path: '/dataops/beto', label: '② Lectura de BETO', icon: Wand2 },
-      { path: '/dataops/revision', label: '③ Revisión Humana', icon: CheckSquare },
-      { path: '/dataops/datos-maestros', label: 'Datos Maestros & Catálogo', icon: GitMerge },
-    ],
-  },
-  {
-    id: 'acad',
-    label: 'Área Académica',
-    defaultOpen: false,
-    items: [
-      { path: '/academico/rendimiento', label: 'Alertas Tempranas (IF/THEN)', icon: GraduationCap },
-      { path: '/academico/docente', label: 'Desempeño Docente', icon: Star },
-      { path: '/academico/catalogo', label: 'Catálogo Curricular', icon: BookOpen },
-      { path: '/academico/proyeccion', label: 'Proyección de Alumnos', icon: TrendingUp },
-    ],
-  },
-  {
-    id: 'fin',
-    label: 'Área Financiera',
-    defaultOpen: false,
-    items: [
-      { path: '/financiero/recaudacion', label: 'Recaudación', icon: DollarSign },
-      { path: '/financiero/cartera', label: 'Cartera y Mora', icon: PieChart },
-      { path: '/financiero/metas', label: 'Metas de Gestión', icon: Target },
-      { path: '/financiero/proyeccion', label: 'Proyección Financiera', icon: LineChart },
-    ],
-  },
-];
-
-const AJUSTES_CLUSTER = {
-  id: 'ajustes',
-  label: 'Ajustes',
-  defaultOpen: false,
-  items: [
-    { path: '/admin/usuarios', label: 'Gestión de Usuarios', icon: Users },
-    { path: '/admin/catalogos', label: 'Catálogos Maestros', icon: Settings },
-    { path: '/admin/auditoria', label: 'Auditoría del Sistema', icon: ShieldCheck },
-    { path: '/ajustes', label: 'Ajustes del Sistema', icon: SlidersHorizontal },
-  ],
-};
+const SELECTOR_ENFOCABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 function isRouteActive(itemPath, v1Pathname) {
   if (v1Pathname === itemPath || v1Pathname.startsWith(`${itemPath}/`)) return true;
@@ -94,13 +22,14 @@ function isRouteActive(itemPath, v1Pathname) {
 
 export default function SidebarV2({
   isOpen = false,
+  esMovil = false,
   onClose,
   navigateV2,
   prefetchOnIntent,
 }) {
   const { role, logout } = useAuth();
   const location = useLocation();
-  const v1Pathname = toV1Path(location.pathname);
+  const v1Pathname = quitarPrefijoV2(location.pathname);
 
   const [expanded, setExpanded] = useState(() => {
     const init = { ajustes: false };
@@ -121,8 +50,53 @@ export default function SidebarV2({
     }
   }, [v1Pathname]);
 
+  // En móvil el menú es un diálogo modal: foco inicial, Escape y foco atrapado (F1-NAV-03).
+  const asideRef = useRef(null);
+  const modal = Boolean(isOpen && esMovil);
+
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!isOpen || !esMovil) return;
+    const aside = asideRef.current;
+    const primero = aside?.querySelector('.v2-sidebar-scroll a[href]')
+      || aside?.querySelector(SELECTOR_ENFOCABLE);
+    primero?.focus({ preventScroll: true });
+  }, [isOpen, esMovil]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const aside = asideRef.current;
+    const enfocables = () => [...(aside?.querySelectorAll(SELECTOR_ENFOCABLE) || [])];
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (esMovil || aside?.contains(document.activeElement)) {
+          e.preventDefault();
+          onCloseRef.current?.();
+        }
+        return;
+      }
+      if (e.key !== 'Tab' || !esMovil) return;
+      const lista = enfocables();
+      if (lista.length === 0) return;
+      const primero = lista[0];
+      const ultimo = lista[lista.length - 1];
+      const dentro = aside?.contains(document.activeElement);
+      if (e.shiftKey && (document.activeElement === primero || !dentro)) {
+        e.preventDefault();
+        ultimo.focus();
+      } else if (!e.shiftKey && (document.activeElement === ultimo || !dentro)) {
+        e.preventDefault();
+        primero.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, esMovil]);
+
   const handleNav = (path) => {
-    navigateV2(toV2Path(path));
+    navigateV2(quitarPrefijoV2(path));
     if (typeof window !== 'undefined' && window.innerWidth <= 960 && onClose) {
       onClose();
     }
@@ -134,13 +108,13 @@ export default function SidebarV2({
     return (
       <a
         key={item.path}
-        href={toV2Path(item.path)}
+        href={quitarPrefijoV2(item.path)}
         onClick={(e) => {
           e.preventDefault();
           handleNav(item.path);
         }}
-        onMouseEnter={() => prefetchOnIntent?.(toV2Path(item.path))}
-        onFocus={() => prefetchOnIntent?.(toV2Path(item.path))}
+        onMouseEnter={() => prefetchOnIntent?.(quitarPrefijoV2(item.path))}
+        onFocus={() => prefetchOnIntent?.(quitarPrefijoV2(item.path))}
         className={`v2-sidebar-link ${active ? 'is-active' : ''}`}
       >
         <Icon size={15} style={{ flexShrink: 0 }} />
@@ -151,8 +125,11 @@ export default function SidebarV2({
 
   return (
     <aside
+      ref={asideRef}
       className={`v2-sidebar ${isOpen ? 'is-open' : ''}`}
-      aria-label="Menú lateral en pastilla V2"
+      aria-label="Menú principal"
+      role={modal ? 'dialog' : undefined}
+      aria-modal={modal ? 'true' : undefined}
       aria-hidden={!isOpen}
       inert={!isOpen ? '' : undefined}
     >
@@ -174,8 +151,8 @@ export default function SidebarV2({
       </div>
 
       <div className="v2-sidebar-scroll">
-        {renderLink({ path: '/dashboard', label: 'Cuadro de Mando Integral', icon: LayoutDashboard })}
-        {renderLink({ path: '/reportes', label: 'Centro de Reportes', icon: FileSpreadsheet })}
+        {renderLink(ITEM_DASHBOARD)}
+        {renderLink(ITEM_REPORTES)}
 
         {role === 'ADMIN'
           ? ADMIN_OPERATIVE_CLUSTERS.map((cluster) => {
@@ -211,7 +188,7 @@ export default function SidebarV2({
             {expanded.ajustes && AJUSTES_CLUSTER.items.map(renderLink)}
           </div>
         ) : (
-          renderLink({ path: '/ajustes', label: 'Ajustes del Sistema', icon: SlidersHorizontal })
+          renderLink(ITEM_AJUSTES)
         )}
 
         <button

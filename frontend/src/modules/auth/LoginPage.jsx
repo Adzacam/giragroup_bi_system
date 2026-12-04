@@ -7,8 +7,8 @@ import { useTheme } from '../../context/ThemeContext';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { sileoToast } from '../../services/sileoToast';
 import { notificationService } from '../../services/notificationService';
-import { useUiVersion } from '../../v2/context/UiVersionContext';
-import { V2_ROLE_REDIRECTS, toV1Path } from '../../v2/utils/v2Routes';
+import { useFuente } from '../../v2/context/FuenteContext';
+import { V2_ROLE_REDIRECTS, quitarPrefijoV2 } from '../../v2/utils/v2Routes';
 import GiraLogo from '../../components/common/GiraLogo';
 import DemoAccountsSelector from './components/DemoAccountsSelector';
 import OtpInputForm from './components/OtpInputForm';
@@ -25,10 +25,11 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberDevice, setRememberDevice] = useState(true);
+  const [rememberDevice, setRememberDevice] = useState(false);
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [tempToken, setTempToken] = useState('');
   const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
   
   const [error, setError] = useState('');
   const [isLocked, setIsLocked] = useState(false);
@@ -40,7 +41,7 @@ export default function LoginPage() {
   
   const { login } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { fontPreset } = useUiVersion();
+  const { fontPreset } = useFuente();
   const navigate = useNavigate();
   const location = useLocation();
   const otpRefs = useRef([]);
@@ -212,6 +213,15 @@ export default function LoginPage() {
   const handleStep1Submit = async (e) => {
     e.preventDefault();
     setError('');
+    const faltantes = {};
+    if (!email.trim()) faltantes.email = 'Escriba su correo institucional.';
+    else if (!/^\S+@\S+\.\S+$/.test(email.trim())) faltantes.email = 'El correo debe tener el formato usuario@dominio.';
+    if (!password) faltantes.password = 'Escriba su contraseña.';
+    setFieldErrors(faltantes);
+    if (Object.keys(faltantes).length > 0) {
+      document.getElementById(faltantes.email ? 'login-email' : 'login-password')?.focus();
+      return;
+    }
     setIsLoading(true);
 
     try {
@@ -317,7 +327,7 @@ export default function LoginPage() {
       sileoToast.icon({
         title: 'Identidad Verificada',
         description: 'Código 2FA validado mediante canal seguro.',
-        icon: <ShieldCheck size={16} color="#60a5fa" />
+        icon: <ShieldCheck size={16} color="var(--sileo-state-info, var(--color-slate-gray))" />
       });
       if (res.device_token) {
         const normalizedEmail = email.trim().toLowerCase();
@@ -392,11 +402,11 @@ export default function LoginPage() {
               gap: '12px',
             }}
           >
-            <GiraLogo size={44} showText={true} />
+            <span className="login-brand"><GiraLogo size={44} showText={true} /></span>
             <button
               type="button"
               onClick={toggleTheme}
-              className="btn-pill-ghost"
+              className="btn-pill-ghost login-toggle-tema"
               style={{
                 padding: '7px 14px',
                 display: 'inline-flex',
@@ -418,7 +428,7 @@ export default function LoginPage() {
             >
               {theme === 'dark' ? (
                 <>
-                  <Sun size={15} color="var(--color-sienna-brown, #F1B844)" />
+                  <Sun size={15} color="var(--color-sienna-brown)" />
                   <span>Claro</span>
                 </>
               ) : (
@@ -434,14 +444,13 @@ export default function LoginPage() {
           <div style={{ maxWidth: '440px', width: '100%', margin: '28px 0' }}>
             <span
               style={{
-                fontSize: '12px',
-                textTransform: 'uppercase',
-                letterSpacing: '1.2px',
+                fontSize: '12.5px',
+                letterSpacing: '0.3px',
                 color: 'var(--color-slate-gray)',
                 fontWeight: 600,
               }}
             >
-              Plataforma Institucional
+              Plataforma institucional
             </span>
 
             <h1
@@ -469,13 +478,14 @@ export default function LoginPage() {
 
             {error && (
               <div
+                role="alert"
                 style={{
                   marginBottom: '20px',
                   padding: '14px 18px',
                   borderRadius: 'var(--radius-inputs, 16px)',
                   backgroundColor: 'rgba(217, 56, 58, 0.12)',
                   border: '1px solid rgba(217, 56, 58, 0.28)',
-                  color: 'var(--color-alert-red, #d9383a)',
+                  color: 'var(--color-alert-red)',
                   fontSize: '13.5px',
                 }}
               >
@@ -494,7 +504,7 @@ export default function LoginPage() {
               data-auth-transition={authTransitionDir}
             >
               {step === 1 ? (
-                <form onSubmit={handleStep1Submit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                <form onSubmit={handleStep1Submit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
                 <div>
                   <label
                     htmlFor="login-email"
@@ -506,20 +516,23 @@ export default function LoginPage() {
                       color: 'var(--color-ink-black)',
                     }}
                   >
-                    Correo Institucional
+                    Correo institucional
                   </label>
                   <input
                     id="login-email"
                     type="email"
-                    required
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => { setEmail(e.target.value); if (fieldErrors.email) setFieldErrors((f) => ({ ...f, email: undefined })); }}
+                    autoFocus
+                    aria-invalid={fieldErrors.email ? 'true' : undefined}
+                    aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
                     placeholder="usuario@giragroup.bo"
                     className="form-input"
                     autoComplete="username"
                     disabled={isLocked || isLoading}
                     style={{ width: '100%' }}
                   />
+                  {fieldErrors.email && <p id="login-email-error" className="login-campo-error">{fieldErrors.email}</p>}
                 </div>
 
                 <div>
@@ -533,15 +546,16 @@ export default function LoginPage() {
                       color: 'var(--color-ink-black)',
                     }}
                   >
-                    Contraseña de Acceso
+                    Contraseña de acceso
                   </label>
                   <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                     <input
                       id="login-password"
                       type={showPassword ? 'text' : 'password'}
-                      required
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      onChange={(e) => { setPassword(e.target.value); if (fieldErrors.password) setFieldErrors((f) => ({ ...f, password: undefined })); }}
+                      aria-invalid={fieldErrors.password ? 'true' : undefined}
+                      aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
                       placeholder="••••••••••••••••"
                       className="form-input"
                       autoComplete="current-password"
@@ -582,16 +596,18 @@ export default function LoginPage() {
                       {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
                   </div>
+                  {fieldErrors.password && <p id="login-password-error" className="login-campo-error">{fieldErrors.password}</p>}
                 </div>
 
                 <div
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
-                    alignItems: 'center',
+                    alignItems: 'flex-start',
                     fontSize: '13px',
                   }}
                 >
+                  <div>
                   <label
                     style={{
                       display: 'flex',
@@ -606,14 +622,16 @@ export default function LoginPage() {
                       checked={rememberDevice}
                       onChange={(e) => setRememberDevice(e.target.checked)}
                       style={{
-                        accentColor: 'var(--color-gira-gold, #D99B26)',
-                        width: '16px',
-                        height: '16px',
+                        accentColor: 'var(--color-ink-black)',
+                        width: '24px',
+                        height: '24px',
                         cursor: 'pointer',
                       }} 
                     />
                     <span>Recordar este equipo</span>
                   </label>
+                  <p className="login-ayuda">No pedirá el código de verificación durante 30 días en este equipo.</p>
+                  </div>
 
                   <a 
                     href="#forgot" 
@@ -623,13 +641,19 @@ export default function LoginPage() {
                     }}
                     style={{
                       color: 'var(--color-slate-gray)',
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
+                      marginLeft: '12px',
+                      minHeight: '24px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
                       textDecoration: 'none',
                       fontSize: '13px',
                       fontWeight: 500,
                       cursor: 'pointer',
                       transition: 'color 0.2s',
                     }}
-                    onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--color-sienna-brown, #D99B26)'; }}
+                    onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--color-sienna-brown)'; }}
                     onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--color-slate-gray)'; }}
                   >
                     ¿Olvidó su clave?
@@ -638,7 +662,7 @@ export default function LoginPage() {
 
                 <button
                   type="submit"
-                  disabled={isLocked || isLoading || isEnteringSystem || !email || !password}
+                  disabled={isLocked || isLoading || isEnteringSystem}
                   className={`btn-pill-dark v2-login-submit-btn${isEnteringSystem ? ' is-entering' : ''}`}
                   style={{
                     display: 'flex',
@@ -649,8 +673,8 @@ export default function LoginPage() {
                     padding: '13px 24px',
                     marginTop: '6px',
                     fontSize: '15px',
-                    cursor: isLocked || isLoading || isEnteringSystem || !email || !password ? 'not-allowed' : 'pointer',
-                    opacity: isLocked || isLoading || !email || !password ? 0.6 : 1,
+                    cursor: isLocked || isLoading || isEnteringSystem ? 'not-allowed' : 'pointer',
+                    opacity: isLocked || isLoading ? 0.6 : 1,
                   }}
                 >
                   {isEnteringSystem ? (
@@ -708,11 +732,8 @@ export default function LoginPage() {
               }}
             >
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                <Lock size={12} color="var(--color-sienna-brown, #D99B26)" />
-                Conexión Segura TLS 1.3 · SHA-256
-              </span>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px' }}>
-                Versión v1.0.4 · Docker Cloud
+                <Lock size={12} color="var(--color-sienna-brown)" />
+                Conexión segura TLS 1.3 · SHA-256
               </span>
             </div>
 
@@ -722,24 +743,12 @@ export default function LoginPage() {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 fontSize: '11.5px',
-                color: 'var(--color-ash-gray)',
+                color: 'var(--color-slate-gray)',
                 paddingBottom: '10px',
                 borderBottom: '1px solid var(--color-border)',
               }}
             >
               <span>© 2026 GIRAGROUP S.A. Todos los derechos reservados.</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                <span
-                  style={{
-                    width: '7px',
-                    height: '7px',
-                    borderRadius: '50%',
-                    backgroundColor: 'var(--color-alert-green, #22c55e)',
-                    boxShadow: '0 0 6px rgba(34, 197, 94, 0.45)',
-                  }}
-                />
-                Servicios Operativos
-              </span>
             </div>
 
             {/* [▾] Rol de Acceso (Validado) Acordeón al Fondo Absoluto */}

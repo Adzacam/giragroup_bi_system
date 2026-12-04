@@ -34,7 +34,11 @@ from routers import (
     kpis,
     pipeline,
     reportes,
-    cmi
+    cmi,
+    glosario,
+    areas_financiera,
+    areas_academica,
+    areas_facetas,
 )
 from seed_users import seed_default_users
 
@@ -100,8 +104,8 @@ def on_startup():
                         ALTER TABLE fact_evaluacion_docente ADD COLUMN IF NOT EXISTS escala_max INTEGER;
                         ALTER TABLE fact_evaluacion_docente ADD COLUMN IF NOT EXISTS clave_respuesta VARCHAR(64);
                         CREATE UNIQUE INDEX IF NOT EXISTS uq_fact_eval_clave ON fact_evaluacion_docente (clave_respuesta);
-                        ALTER TABLE public.dataops_tarea DROP CONSTRAINT IF EXISTS dataops_tarea_tipo_check;
-                        ALTER TABLE public.dataops_tarea ADD CONSTRAINT dataops_tarea_tipo_check CHECK (tipo IN ('INGESTA', 'LECTURA_BETO', 'PREPARACION_REVISION', 'CONSOLIDACION', 'ENTRENAMIENTO_BETO'));
+                        ALTER TABLE IF EXISTS public.dataops_tarea DROP CONSTRAINT IF EXISTS dataops_tarea_tipo_check;
+                        ALTER TABLE IF EXISTS public.dataops_tarea ADD CONSTRAINT dataops_tarea_tipo_check CHECK (tipo IN ('INGESTA', 'LECTURA_BETO', 'PREPARACION_REVISION', 'CONSOLIDACION', 'ENTRENAMIENTO_BETO'));
                     """))
                     conn.commit()
 
@@ -183,6 +187,10 @@ app.add_middleware(
 app.include_router(dataops.router)
 app.include_router(kpis.router)
 app.include_router(cmi.router)
+app.include_router(glosario.router)
+app.include_router(areas_financiera.router)
+app.include_router(areas_academica.router)
+app.include_router(areas_facetas.router)
 app.include_router(forecast.router)
 app.include_router(riesgos.router)
 app.include_router(catalogs.router)

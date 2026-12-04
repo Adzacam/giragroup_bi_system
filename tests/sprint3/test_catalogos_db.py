@@ -138,11 +138,11 @@ class TestStagingTableContract:
             INSERT INTO stg_entidad_no_resuelta 
             (tipo_entidad, texto_original, mejor_match_cat, score_similitud, archivo_origen)
             VALUES (?, ?, ?, ?, ?)
-        """, ("docente", "Marcos Jimenez G.", "Paula Paz Julio Poma", 0.8125, "actas_2025.xlsx"))
+        """, ("docente", "Marcos Medrano G.", "Marco Alberto Medrano Gira", 0.8125, "actas_2025.xlsx"))
         conn.commit()
 
         # Consulta y verificación
-        cursor.execute("SELECT id_pendiente, tipo_entidad, estado, score_similitud FROM stg_entidad_no_resuelta WHERE texto_original = ?", ("Marcos Jimenez G.",))
+        cursor.execute("SELECT id_pendiente, tipo_entidad, estado, score_similitud FROM stg_entidad_no_resuelta WHERE texto_original = ?", ("Marcos Medrano G.",))
         fila = cursor.fetchone()
         assert fila is not None
         assert fila[0] == 1

@@ -1,272 +1,177 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import usePaginacion from '../../hooks/usePaginacion';
-import Paginacion from '../../components/shared/Paginacion';
+import { textoFuente } from './area/consultas';
+import React, { useMemo } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
-import { Search, RefreshCw, ExternalLink } from 'lucide-react';
-import PageHeader from '../../components/shared/PageHeader';
-import KpiCard from '../../components/shared/KpiCard';
-import ResponsiveTable from '../../components/shared/ResponsiveTable';
-import useKineticScroll from '../../hooks/useKineticScroll';
+import {
+  KpiTile, TablaDensa, BarraApilada100, TopNBarras, EstadoVacio, Esqueleto, formatearNumero,
+} from '../../components/tablero';
 import useRevealEstudiante from '../../hooks/useRevealEstudiante';
 import CampoCensurado, { BotonOcultarTodo } from '../../components/shared/CampoCensurado';
 import { maskCiCliente } from '../../utils/censura';
 import { academicApi } from '../../api/academicApi';
-import { kpiApi } from '../../api/kpiApi';
+import { colorEscuela } from '../../utils/colorEscuela';
+import EncabezadoVista from './area/EncabezadoVista';
+import { consultas } from './area/consultas';
+import { terminosCartera } from './cartera/glosarioCartera';
+import {
+  deudaEstado, pctMora, reconciliar, itemsEstado, itemsTramos, itemsEscuela, pctDelTotal, mascaraNombre,
+} from './cartera/utilCartera';
+import './area/area.css';
+import './cartera/cartera.css';
 
-export default function CarteraMora() {
-  useKineticScroll();
-  const navigate = useNavigate();
-  const [searchTerm, setSearchTerm] = useState('');
-  // Revelación auditada (F14-R1): endpoint riesgos estudiante revelar, roles ADMIN, ANALISTA_FINANCIERO y DIRECTOR_ACADEMICO.
+const MOTIVO_TRAMOS_DEFECTO = 'La fuente no trae días de mora suficientes.';
+
+function Alertas({ activa }) {
+  // Revelación auditada (F14-R1): roles ADMIN, ANALISTA_FINANCIERO y DIRECTOR_ACADEMICO.
   const revelador = useRevealEstudiante();
-
-  // Idempotente: una cédula que ya llega enmascarada del servidor (••••190) no se vuelve a cortar (F14B-S5).
-  const maskCi = maskCiCliente;
-
-  const {
-    data: carteraData,
-    isLoading,
-    isFetching,
-    refetch: cargarCartera,
-  } = useQuery({
-    queryKey: ['finance', 'cartera-mora'],
-    queryFn: async () => {
-      const [alertasRes, kpiFinRes] = await Promise.allSettled([
-        academicApi.getAlertasTempranas({ regla_filtro: 'FINANCIERO' }),
-        kpiApi.getKpisFinanciero(),
-      ]);
-
-      let alumnosMora = 0;
-      let pctMora = 0;
-      let moraBs = 0;
-      let estudiantes = [];
-
-      if (alertasRes.status === 'fulfilled' && alertasRes.value) {
-        const val = alertasRes.value;
-        const cardFin = val.tarjetas?.riesgo_financiero || {};
-        alumnosMora = cardFin.total_alumnos || 0;
-        pctMora = cardFin.porcentaje_matricula || 0;
-        moraBs = cardFin.monto_mora_bs || 0;
-        estudiantes = val.estudiantes || [];
-      }
-
-      let recaudadoBs = 0;
-      if (kpiFinRes.status === 'fulfilled' && kpiFinRes.value) {
-        const kf = kpiFinRes.value;
-        recaudadoBs = Number(kf.total_recaudado_bs ?? kf.recaudacion_total ?? 0);
-        if (!moraBs && kf.total_deuda_mora_bs) {
-          moraBs = Number(kf.total_deuda_mora_bs);
-        }
-      }
-
-      return {
-        registrosMora: estudiantes,
-        resumenFin: {
-          estudiantesEnMora: alumnosMora,
-          porcentajeMora: pctMora,
-          saldoVencidoBs: moraBs,
-          recaudadoTotalBs: recaudadoBs,
-        },
-      };
-    },
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['finance', 'cartera-alertas-financieras'],
+    queryFn: () => academicApi.getAlertasTempranas({ regla_filtro: 'FINANCIERO' }),
+    enabled: activa !== false,
     staleTime: 60_000,
-    gcTime: 300_000,
     placeholderData: keepPreviousData,
   });
+  const filas = useMemo(() => data?.estudiantes || [], [data]);
 
-  const registrosMora = carteraData?.registrosMora || [];
-  const resumenFin = carteraData?.resumenFin || {
-    estudiantesEnMora: 0,
-    porcentajeMora: 0,
-    saldoVencidoBs: 0,
-    recaudadoTotalBs: 0,
-  };
-
-  const filtered = useMemo(() => {
-    const q = searchTerm.toLowerCase();
-    return registrosMora.filter(
-      (m) =>
-        (m.nombre_completo || '').toLowerCase().includes(q) ||
-        (m.ci || '').toLowerCase().includes(q) ||
-        (m.programa || '').toLowerCase().includes(q)
-    );
-  }, [registrosMora, searchTerm]);
-  const pag = usePaginacion(filtered);
-  const { setPagina } = pag;
-  useEffect(() => { setPagina(1); }, [searchTerm, setPagina]);
-
+  const columnas = [
+    {
+      id: 'ci', titulo: 'Cédula', valor: () => '',
+      render: (f) => (
+        <CampoCensurado id={f.id_estudiante} campo="ci" origen="estudiante" etiqueta="cédula" mascara={maskCiCliente(f.ci)} revelador={revelador} hayDato={Boolean(f.ci) && f.ci !== 'S/C'} mono />
+      ),
+    },
+    {
+      id: 'nombre', titulo: 'Estudiante', valor: () => '',
+      render: (f) => (
+        <CampoCensurado id={f.id_estudiante} campo="nombre" origen="estudiante" etiqueta="nombre" mascara={f.nombre_enmascarado || mascaraNombre(f.nombre_completo)} revelador={revelador} />
+      ),
+    },
+    { id: 'programa', titulo: 'Programa', valor: (f) => [f.programa, f.modulo].filter(Boolean).join(' · ') },
+    { id: 'cuotas_mora', titulo: 'Cuotas impagas', tipo: 'numero', decimales: 0, valor: (f) => f.cuotas_mora },
+    { id: 'deuda_mora_bs', titulo: 'Saldo en mora', tipo: 'numero', unidad: 'moneda', decimales: 2, barra: true, valor: (f) => f.deuda_mora_bs },
+    { id: 'prioridad', titulo: 'Prioridad', valor: (f) => f.prioridad, render: (f) => <span className={`cm-prioridad${f.cantidad_reglas >= 2 ? ' cm-prioridad--alta' : ''}`}>{f.prioridad ?? '—'}</span> },
+  ];
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto', paddingBottom: '60px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '14px' }}>
-        <PageHeader
-          category="ANÁLISIS FINANCIERO · DATOS REALES DW"
-          title="Gestión de Cartera, Mora y"
-          italicWord="Riesgo"
-          subtitle="Control de las cuentas por cobrar vencidas, vinculado a las alertas tempranas."
-        />
-        <div style={{ display: 'flex', gap: '10px', marginTop: '18px' }}>
-          <button
-            type="button"
-            onClick={() => navigate('/alertas-tempranas')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '7px',
-              padding: '8px 14px',
-              borderRadius: '10px',
-              fontSize: '12.5px',
-              fontWeight: 700,
-              border: '1px solid rgba(217, 155, 38, 0.45)',
-              background: '#0C1E33',
-              color: '#FAF9F6',
-              cursor: 'pointer',
-            }}
-          >
-            <ExternalLink size={14} style={{ color: '#D99B26' }} />
-            Vista 3: Alertas Cruzadas (IF/THEN)
-          </button>
-          <button
-            type="button"
-            onClick={cargarCartera}
-            disabled={isLoading}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '7px',
-              padding: '8px 13px',
-              borderRadius: '10px',
-              fontSize: '12.5px',
-              fontWeight: 600,
-              border: '1px solid var(--color-border)',
-              background: 'var(--color-paper-white)',
-              color: 'var(--color-ink-black)',
-              cursor: 'pointer',
-            }}
-          >
-            <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
-            Actualizar
-          </button>
-        </div>
-      </div>
-
-      {/* ── KPIs Reales del Data Warehouse ───────────────────────── */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-          gap: '20px',
-          marginBottom: '32px',
-        }}
-      >
-        <KpiCard
-          label="Estudiantes en Mora (>= 2 Cuotas)"
-          number={String(resumenFin.estudiantesEnMora)}
-          numberSuffix=" alumnos"
-          sublabel={`${resumenFin.porcentajeMora}% de la matrícula auditada`}
-          badgeText="Regla Financiera"
-          badgeType={resumenFin.estudiantesEnMora > 0 ? 'danger' : 'success'}
-        />
-        <KpiCard
-          label="Saldo Exigible en Mora"
-          numberPrefix="Bs. "
-          number={Number(resumenFin.saldoVencidoBs || 0).toLocaleString()}
-          numberSuffix=""
-          sublabel="Deuda total consolidada"
-          badgeText="Cartera Vencida"
-          badgeType="warning"
-        />
-        <KpiCard
-          label="Recaudación Consolidada DW"
-          numberPrefix="Bs. "
-          number={Number(resumenFin.recaudadoTotalBs || 0).toLocaleString()}
-          numberSuffix=""
-          sublabel="Pagos verificados en el esquema constelación"
-          badgeText="Verificado"
-          badgeType="success"
-        />
-      </div>
-
-      {/* ── Buscador ─────────────────────────────────────────── */}
-      <div style={{ display: 'flex', gap: '16px', marginBottom: '20px', alignItems: 'center' }}>
-        <div style={{ position: 'relative', maxWidth: '380px', width: '100%' }}>
-          <Search size={16} style={{ position: 'absolute', left: '14px', top: '14px', color: 'var(--color-slate-gray)' }} />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Buscar por estudiante, CI o programa..."
-            className="form-input"
-            style={{ paddingLeft: '40px' }}
-          />
-        </div>
+    <section className="fa-bloque" aria-label="Alertas tempranas financieras">
+      <div className="fa-bloque__titulo cm-alertas-barra">
+        <h3>Alertas tempranas financieras</h3>
         <BotonOcultarTodo />
       </div>
-
-      {/* ── Tabla de Cartera y Mora (Sin Datos Demo) ──────────── */}
-      <ResponsiveTable>
-        <table className="steep-table">
-          <thead>
-            <tr>
-              <th>Cédula (CI)</th>
-              <th>Estudiante</th>
-              <th>Programa / Módulo</th>
-              <th>Cuotas Impagas</th>
-              <th>Saldo en Mora</th>
-              <th>Tag Reglas</th>
-              <th>Prioridad</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.length === 0 ? (
-              <tr>
-                <td colSpan="7" style={{ textAlign: 'center', padding: '36px', color: 'var(--color-slate-gray)' }}>
-                  No existen registros de mora (&gt;= 2 cuotas impagas) consolidados actualmente en fact_situacion_financiera.
-                </td>
-              </tr>
-            ) : (
-              pag.visibles.map((item) => (
-                <tr key={item.id_estudiante} className={item.cantidad_reglas >= 2 ? 'row-critical-alert' : ''}>
-                  <td style={{ fontWeight: 600, fontSize: '13px' }}>
-                    <CampoCensurado id={item.id_estudiante} campo="ci" origen="estudiante" etiqueta="cédula" mascara={maskCi(item.ci)} revelador={revelador} hayDato={Boolean(item.ci) && item.ci !== 'S/C'} mono />
-                  </td>
-                  <td style={{ fontWeight: 600 }}>
-                    <CampoCensurado id={item.id_estudiante} campo="nombre" origen="estudiante" etiqueta="nombre" mascara={item.nombre_enmascarado || item.nombre_completo} revelador={revelador} />
-                  </td>
-                  <td style={{ fontSize: '12.5px', color: 'var(--color-slate-gray)' }}>
-                    {item.programa} · {item.modulo}
-                  </td>
-                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '13px', fontWeight: 700, color: '#D99B26' }}>
-                    {item.cuotas_mora}
-                  </td>
-                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '13px', fontWeight: 600 }}>
-                    Bs. {Number(item.deuda_mora_bs || 0).toLocaleString()}
-                  </td>
-                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', fontWeight: 700 }}>
-                    {item.tag}
-                  </td>
-                  <td>
-                    <span
-                      style={{
-                        padding: '2px 8px',
-                        borderRadius: '9999px',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        backgroundColor: item.cantidad_reglas >= 2 ? 'rgba(217, 56, 58, 0.14)' : 'rgba(217, 155, 38, 0.16)',
-                        color: item.cantidad_reglas >= 2 ? '#D9383A' : '#D99B26',
-                      }}
-                    >
-                      {item.prioridad}
-                    </span>
-                  </td>
-                </tr>
-              ))
+      <p className="fa-nota">Estudiantes con dos o más cuotas impagas. Cédula y nombre se muestran censurados; el botón Ver los revela con registro de auditoría.</p>
+      {isLoading ? <Esqueleto nombre="alertas financieras" lineas={4} />
+        : isError ? <EstadoVacio titulo="No se pudieron cargar las alertas" motivo="El servicio de alertas tempranas no respondió." accion="Vuelva a intentarlo en unos minutos." />
+          : !filas.length ? <EstadoVacio titulo="Sin alertas financieras" motivo="No hay estudiantes con dos o más cuotas impagas en la fuente." />
+            : (
+              <div className="fa-tabla-wrap">
+                <TablaDensa nombre="alertas financieras" columnas={columnas} filas={filas} idFila={(f, i) => f.id_estudiante ?? i} nombreArchivo="alertas-financieras-censuradas" />
+              </div>
             )}
-          </tbody>
-        </table>
-        <Paginacion {...pag} onChange={pag.setPagina} />
-      </ResponsiveTable>
+    </section>
+  );
+}
+
+export default function CarteraMora({ filtros, params, setFiltros, activa }) {
+  const { data, isLoading, isError } = useQuery({ ...consultas.cartera(params), enabled: activa !== false, placeholderData: keepPreviousData });
+
+  const porEstado = data?.por_estado;
+  const total = data?.total;
+  const vigente = deudaEstado(porEstado, 'Vigente');
+  const mora = deudaEstado(porEstado, 'Mora');
+  const pct = pctMora(porEstado, total?.deuda);
+  const rec = useMemo(() => reconciliar(porEstado, total?.deuda), [porEstado, total]);
+  const tramos = useMemo(() => itemsTramos(data?.tramos), [data]);
+  const escuelas = useMemo(() => itemsEscuela(data?.por_escuela, colorEscuela), [data]);
+  const estados = (porEstado || []).map((e) => e.estado_cartera);
+  const glosario = { titulo: 'Glosario de cartera', terminos: terminosCartera(estados) };
+  const programas = data?.top_programas_deuda || [];
+
+  const columnasProg = [
+    {
+      id: 'programa', titulo: 'Programa', valor: (f) => f.programa,
+      render: (f) => (
+        <button type="button" className="cm-btn-programa cm-programa-nombre" title="Filtrar la vista por este programa" onClick={() => setFiltros?.({ programa: f.programa })}>{f.programa}</button>
+      ),
+    },
+    { id: 'n_estudiantes', titulo: 'Estudiantes', tipo: 'numero', decimales: 0 },
+    { id: 'deuda', titulo: 'Deuda', tipo: 'numero', unidad: 'moneda', decimales: 2, barra: true },
+    { id: 'cuotas_impagas', titulo: 'Cuotas impagas', tipo: 'numero', decimales: 0 },
+    { id: 'pct', titulo: '% del total', tipo: 'numero', unidad: 'porcentaje', decimales: 1, valor: (f) => pctDelTotal(f.deuda, total?.deuda) },
+  ];
+
+  return (
+    <div className="fa-vista">
+      <EncabezadoVista
+        pregunta="¿Qué cartera se está perdiendo?"
+        contexto="Deuda pendiente de cobro por estado de cartera, escuela y programa, tal como la reporta la fuente."
+        glosario={glosario}
+        noAplicables={data?.filtros_no_aplicables}
+      />
+
+      {isLoading && !data ? <Esqueleto nombre="cartera" forma="bloque" />
+        : isError && !data ? <EstadoVacio titulo="No se pudo cargar la cartera" motivo="El servicio de cartera no respondió." accion="Vuelva a intentarlo en unos minutos." />
+          : data && (
+            <>
+              <ul className="fa-tiles" aria-label="Indicadores de cartera">
+                <li><KpiTile nombre="Cartera total" valor={total?.deuda ?? null} unidad="moneda" decimales={0} indice={0} /></li>
+                <li><KpiTile nombre="Cartera vigente" valor={vigente} unidad="moneda" decimales={0} indice={1} /></li>
+                <li><KpiTile nombre="Cartera en mora" valor={mora} unidad="moneda" decimales={0} sentido="baja" indice={2} /></li>
+                <li><KpiTile nombre="% de cartera en mora" valor={pct} unidad="porcentaje" decimales={1} sentido="baja" indice={3} /></li>
+                <li><KpiTile nombre="Estudiantes con deuda" valor={total?.n_estudiantes ?? null} unidad="numero" decimales={0} indice={4} /></li>
+                <li><KpiTile nombre="Cuotas impagas" valor={total?.cuotas_impagas ?? null} unidad="numero" decimales={0} sentido="baja" indice={5} /></li>
+              </ul>
+
+              <div className="fa-rejilla">
+                <section className="fa-bloque" aria-label="Cartera por estado">
+                  <div className="fa-bloque__titulo"><h3>Cartera por estado</h3></div>
+                  {itemsEstado(porEstado).length
+                    ? <BarraApilada100 nombre="Reparto de la deuda por estado de cartera" items={itemsEstado(porEstado)} />
+                    : <EstadoVacio titulo="Sin cartera por estado" motivo="La fuente no devolvió estados de cartera." />}
+                  {!rec.ok && (
+                    <p className="fa-nota" role="alert">
+                      Los estados suman {formatearNumero(rec.suma, { unidad: 'moneda', decimales: 2 })} y la cartera total es {formatearNumero(rec.total, { unidad: 'moneda', decimales: 2 })}: no reconcilian.
+                    </p>
+                  )}
+                </section>
+
+                <section className="fa-bloque" aria-label="Antigüedad de la mora">
+                  <div className="fa-bloque__titulo"><h3>Antigüedad de la mora</h3></div>
+                  {tramos.length
+                    ? <BarraApilada100 nombre="Reparto de la mora por tramo de antigüedad" items={tramos} />
+                    : (
+                      <EstadoVacio
+                        titulo="Sin tramos de antigüedad"
+                        motivo={data.tramos_motivo || MOTIVO_TRAMOS_DEFECTO}
+                        accion="Se usa el estado de cartera de la fuente (decisión D-B1)"
+                      />
+                    )}
+                </section>
+              </div>
+
+              <section className="fa-bloque" aria-label="Cartera por escuela">
+                <div className="fa-bloque__titulo"><h3>Cartera por escuela</h3></div>
+                {escuelas.length
+                  ? <TopNBarras nombre="Deuda por escuela" items={escuelas} n={escuelas.length} unidad="moneda" decimales={2} />
+                  : <EstadoVacio titulo="Sin cartera por escuela" motivo="La fuente no devolvió escuelas." />}
+              </section>
+
+              <section className="fa-bloque" aria-label="Programas con más deuda">
+                <div className="fa-bloque__titulo"><h3>Programas con más deuda</h3></div>
+                {programas.length
+                  ? (
+                    <div className="fa-tabla-wrap">
+                      <TablaDensa nombre="programas con deuda" columnas={columnasProg} filas={programas} idFila={(f) => f.programa} ordenInicial={{ id: 'deuda', dir: 'desc' }} nombreArchivo="cartera-programas" />
+                    </div>
+                  )
+                  : <EstadoVacio titulo="Sin programas con deuda" motivo="La fuente no devolvió programas." />}
+                {data.deuda_sin_programa != null && (
+                  <p className="fa-nota">Deuda sin programa asignado: {formatearNumero(data.deuda_sin_programa, { unidad: 'moneda', decimales: 2 })}, no entra al top.</p>
+                )}
+                {data.fuente && <p className="fa-nota">Fuente: {textoFuente(data.fuente)}</p>}
+              </section>
+            </>
+          )}
+
+      <Alertas activa={activa} />
     </div>
   );
 }

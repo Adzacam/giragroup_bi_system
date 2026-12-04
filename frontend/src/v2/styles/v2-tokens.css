@@ -19,7 +19,7 @@
   --color-alabaster: #FAF9F6;
   --color-mist-gray: #F2F2F3;
   --color-ink-black: #17191C;
-  --color-slate-gray: #777B86;
+  --color-slate-gray: #666B76; /* V1.1-F (T1): era #777B86 (4,23:1 sobre blanco); ahora AA en blanco, fog y mist */
   --color-ash-gray: #979799;
   --color-smoke-gray: #A3A6AF;
   --color-border: #ECECEC;
@@ -42,6 +42,52 @@
   --dataops-border-subtle: #ECECEC;
   --dataops-badge-bg: #FBE1D1;
   --dataops-badge-text: #5D2A1A;
+
+  /* Tabla 4 (V1.1-A1/A2, D-A1 aprobada): Tablero y escalas de datos (Claro).
+     Derivados de navy (#0C1E33) y oro (#D99B26). Todos >= 3:1 sobre superficie y canvas;
+     texto >= 4,5:1. Validado por scripts/v11_contraste.mjs. Orden: 1 = valor bajo/primero. */
+  --v2-tab-surface: var(--color-paper-white);
+  --v2-tab-canvas: var(--color-fog-white);
+  --v2-tab-border: var(--color-border);
+  --v2-tab-text: var(--color-ink-black);
+  --v2-tab-text-muted: #5C6170;
+  --v2-tab-ok: var(--color-alert-green);
+  --v2-tab-warn: var(--color-alert-amber);
+  --v2-tab-bad: var(--color-alert-red);
+  --v2-tab-overlay: rgba(12, 30, 51, 0.45);   /* fondo de diálogos y paneles (V1.1) */
+  --v2-tab-resalte: var(--v2-chart-band);      /* término o fila resaltada */
+  --v2-chart-grid: rgba(0, 0, 0, 0.06);
+  --v2-chart-tooltip-bg: #0C1E33;
+  --v2-chart-tooltip-text: #FAF9F6;
+  --v2-chart-band: rgba(217, 155, 38, 0.14);
+  --v2-chart-meta-bar: rgba(12, 30, 51, 0.18);
+  /* Secuencial navy (5) */
+  --v2-seq-navy-1: #6683A6;
+  --v2-seq-navy-2: #506A89;
+  --v2-seq-navy-3: #39516D;
+  --v2-seq-navy-4: #233750;
+  --v2-seq-navy-5: #0C1E33;
+  /* Secuencial oro (5) */
+  --v2-seq-gold-1: #AE7C08;
+  --v2-seq-gold-2: #956A06;
+  --v2-seq-gold-3: #7C5704;
+  --v2-seq-gold-4: #634402;
+  --v2-seq-gold-5: #4A3200;
+  /* Divergente rojo-verde (7; 1 = negativo extremo, 4 = neutro, 7 = positivo extremo) */
+  --v2-div-1: #8E1B1E;
+  --v2-div-2: #B14244;
+  --v2-div-3: #D4686A;
+  --v2-div-4: #80858F;
+  --v2-div-5: #3F8F69;
+  --v2-div-6: #247A4E;
+  --v2-div-7: #0E5A37;
+  /* Categórica (6; 6 = neutro para «Sin asignar»/otras) */
+  --v2-cat-1: #16273B;
+  --v2-cat-2: #AE7C08;
+  --v2-cat-3: #3E876D;
+  --v2-cat-4: #7F2B03;
+  --v2-cat-5: #4836FF;
+  --v2-cat-6: #588FB6;
 
   /* Alias semánticos internos V2 */
   --v2-bg-canvas: var(--color-fog-white);
@@ -116,6 +162,47 @@
   --dataops-border-subtle: #29303C;
   --dataops-badge-bg: #2C1A14;
   --dataops-badge-text: #F1B844;
+
+  /* Tabla 4 (V1.1-A1/A2, D-A1 aprobada): Tablero y escalas de datos (Oscuro).
+     En oscuro el énfasis crece hacia el color más claro. */
+  --v2-tab-surface: var(--color-paper-white);
+  --v2-tab-canvas: var(--color-fog-white);
+  --v2-tab-border: var(--color-border);
+  --v2-tab-text: var(--color-ink-black);
+  --v2-tab-text-muted: #9CA3AF;
+  --v2-tab-ok: var(--color-alert-green);
+  --v2-tab-warn: var(--color-alert-amber);
+  --v2-tab-bad: var(--color-alert-red);
+  --v2-tab-overlay: rgba(0, 0, 0, 0.6);
+  --v2-tab-resalte: var(--v2-chart-band);
+  --v2-chart-grid: rgba(255, 255, 255, 0.08);
+  --v2-chart-tooltip-bg: #20252E;
+  --v2-chart-tooltip-text: #FAF9F6;
+  --v2-chart-band: rgba(241, 184, 68, 0.14);
+  --v2-chart-meta-bar: rgba(119, 123, 134, 0.35);
+  --v2-seq-navy-1: #4F6C92;
+  --v2-seq-navy-2: #728BAB;
+  --v2-seq-navy-3: #96AAC5;
+  --v2-seq-navy-4: #B9C9DE;
+  --v2-seq-navy-5: #DCE8F7;
+  --v2-seq-gold-1: #8C6C20;
+  --v2-seq-gold-2: #A88A42;
+  --v2-seq-gold-3: #C4A864;
+  --v2-seq-gold-4: #DFC586;
+  --v2-seq-gold-5: #FBE3A8;
+  --v2-div-1: #FCA5A5;
+  --v2-div-2: #DA7A7A;
+  --v2-div-3: #B84F4F;
+  --v2-div-4: #8B93A1;
+  --v2-div-5: #3E9E66;
+  --v2-div-6: #73C995;
+  --v2-div-7: #A7F3C4;
+  --v2-cat-1: #0796FF;
+  --v2-cat-2: #FEC565;
+  --v2-cat-3: #96D2B4;
+  --v2-cat-4: #CD6646;
+  --v2-cat-5: #F69AE6;
+  --v2-cat-6: #7B868B;
 }
 
 /* ─── Presets Tipográficos en Vivo ─── */
@@ -255,7 +342,6 @@
 [data-ui-version="v2"] :where(button, a[href], input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--color-gira-gold);
   outline-offset: 2px;
-}
 }
 
 [data-ui-version="v2"] [data-sileo-title],

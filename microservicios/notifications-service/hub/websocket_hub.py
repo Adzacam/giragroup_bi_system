@@ -6,6 +6,7 @@ Gestor de conexiones WebSocket concurrentes para notificaciones en tiempo real (
 
 from typing import List, Dict, Any
 from fastapi import WebSocket
+from starlette.websockets import WebSocketState
 import logging
 import json
 
@@ -18,7 +19,10 @@ class WebSocketHub:
         self.user_connections: Dict[str, List[WebSocket]] = {}
 
     async def connect(self, websocket: WebSocket, user_id: str = "anonymous"):
-        await websocket.accept()
+        # V1.1-A7: el endpoint ya acepta antes de autenticar; un segundo accept() lanzaba RuntimeError y el socket
+        # se cerraba con 1006 (el WebSocket nunca llegó a funcionar). Solo se acepta si sigue en el handshake.
+        if websocket.client_state == WebSocketState.CONNECTING:
+            await websocket.accept()
         self.active_connections.append(websocket)
         if user_id not in self.user_connections:
             self.user_connections[user_id] = []

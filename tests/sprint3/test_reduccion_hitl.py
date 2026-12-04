@@ -5,8 +5,8 @@ from services.dw_loader import _es_variante_de_nombre
 
 
 def test_variante_de_nombre_con_apellido_comun_y_placeholder():
-    assert _es_variante_de_nombre("MARIA JOSE LOPEZ", "Rivas Alberto Luna Choque")
-    assert _es_variante_de_nombre("Estudiante CI 4958857", "BARRIENTOS RODRIGO PATRICIA ELENA")
+    assert _es_variante_de_nombre("MARIA JOSE LOPEZ", "Maria Jose Lopez Martinez")
+    assert _es_variante_de_nombre("Estudiante CI 5327374", "LORENZA FLORA QUIROZ MORALES")
     assert not _es_variante_de_nombre("JUAN PEREZ SOTO", "CARLOS ROJAS VARGAS")
 
 
@@ -23,7 +23,7 @@ def test_grupos_por_motivo_y_valor_normalizado():
 
 
 def test_marcador_de_ci_en_cualquier_lado_es_variante_y_encabezados_genericos_no_son_registros():
-    assert _es_variante_de_nombre("ALVARO ROCHA CHOQUE EL ANDREA", "Estudiante CI 3673499")
+    assert _es_variante_de_nombre("WANDA LENA MARTINEZ EL HARO", "Estudiante CI 1049594")
     assert _motivo_no_aplicable(["(1 = Nada satisfecho/a): 5", "col_1: 3", "col_2: 4"]) == "ENCABEZADO_GENERICO"
     assert _motivo_no_aplicable(["True: False", "True: False"]) == "ENCABEZADO_GENERICO"
 

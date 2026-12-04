@@ -33,3 +33,6 @@ _archivo/
 
 # Material retirado en la limpieza v1.0 (Lean lo saca del equipo)
 archivo/
+
+# Copias de los lotes subidos (datos personales): fuera de las imágenes
+data/landing/

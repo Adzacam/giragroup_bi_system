@@ -2,9 +2,9 @@
 from pipeline.normalization.person_resolver import resolver_persona, resolver_persona_detalle, quitar_titulos
 
 DOC = [
-    {"id": 268, "nombre": "Manuel Rojas", "ci": None, "contextos": ["Gestion de Proyectos"]},
-    {"id": 460, "nombre": "Alvaro Chambi Rivera Colque", "ci": None, "contextos": ["Big Data"]},
-    {"id": 151, "nombre": "Patricia Helen Rivera Castro", "ci": None, "contextos": ["Big Data"]},
+    {"id": 268, "nombre": "Ramiro Rojas", "ci": None, "contextos": ["Gestion de Proyectos"]},
+    {"id": 460, "nombre": "Ramiro Gonzalo Rojas Parra", "ci": None, "contextos": ["Big Data"]},
+    {"id": 151, "nombre": "Juan Alfonso Rojas Vera", "ci": None, "contextos": ["Big Data"]},
 ]
 EST = [{"id": 1, "nombre": "Ana Maria Perez Lima", "ci": "4859201", "contextos": ["Diplomado X"]}]
 
@@ -23,15 +23,15 @@ def test_ci_exacta_prevalece():
 
 
 def test_fuzzy_con_apellido_y_titulo():
-    r = resolver_persona("Dr. Juan Rojas Noya", None, DOC)
+    r = resolver_persona("Dr. Juan Rojas Vera", None, DOC)
     assert r["id"] == 151 and r["fuente"] == "FUZZY"
 
 
 def test_bloqueo_escalonado_programa_sin_candidato_escala_a_dimension():
     # El programa del registro no contiene candidatos: se escala a la dimensión completa (umbral 0,92 + apellido)
-    r = resolver_persona_detalle("Juan Humerto Rojas", None, DOC, contexto=["Gestion de Proyectos"])
+    r = resolver_persona_detalle("Juan Alfonso Rojas", None, DOC, contexto=["Gestion de Proyectos"])
     assert r["resultado"]["id"] == 151 and r["nivel"] == "DIMENSION"
-    r = resolver_persona_detalle("Juan Humerto Rojas", None, DOC, contexto=["Big Data"])
+    r = resolver_persona_detalle("Juan Alfonso Rojas", None, DOC, contexto=["Big Data"])
     assert r["resultado"]["id"] == 151 and r["nivel"] == "PROGRAMA"
 
 
@@ -68,7 +68,7 @@ def test_comentario_libre_no_parece_nombre_de_persona():
 
 def test_nombre_partido_en_columnas_se_compone_y_likert_no_es_persona():
     from pipeline.normalization.person_resolver import componer_nombre_partido, es_etiqueta_likert
-    c = componer_nombre_partido(["N°: 5.0", "APELLIDO PATERNO: CACERES", "APELLIDO MATERNO: VARGAS", "NOMBRES: RENE ALVARO"])
-    assert c["nombre"] == "ARCE PAZ OLGA DIANA" and c["partes"] == ["ARCE PAZ", "OLGA", "DIANA"]
+    c = componer_nombre_partido(["N°: 5.0", "APELLIDO PATERNO: CORDERO", "APELLIDO MATERNO: VARGAS", "NOMBRES: RAUL ARTURO"])
+    assert c["nombre"] == "RAUL ARTURO CORDERO VARGAS" and c["partes"] == ["RAUL ARTURO", "CORDERO", "VARGAS"]
     assert componer_nombre_partido(["NOMBRE COMPLETO: Juan Perez"]) is None
     assert es_etiqueta_likert("5/Totalmente de acuerdo") and not es_etiqueta_likert("Maria Perez")

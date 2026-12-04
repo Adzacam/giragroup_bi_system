@@ -23,14 +23,14 @@ vi.mock('../../context/NotificationContext', () => ({
   }),
 }));
 
-vi.mock('../context/UiVersionContext', () => ({
+vi.mock('../context/FuenteContext', () => ({
   V2_FONT_PRESETS: [
     { id: 'augen', label: 'Augen Pro' },
     { id: 'jakarta', label: 'Jakarta' },
     { id: 'inter-tight', label: 'Inter Tight' },
     { id: 'gira-original', label: 'GIRA Original' },
   ],
-  useUiVersion: () => ({ fontPreset: 'augen', setFontPreset: vi.fn(), uiVersion: 'v2' }),
+  useFuente: () => ({ fontPreset: 'augen', setFontPreset: vi.fn() }),
 }));
 
 vi.mock('../../components/notifications/NotificationBell', () => ({
@@ -153,7 +153,8 @@ describe('Renderizado real de componentes V2 (L1-R2, L2-R2, L3-R2)', () => {
       </QueryClientProvider>
     );
     expect(loadedHtml).toContain('v2-card-folder');
-    expect(loadedHtml).toContain('FIN-01');
+    // Decisión D-M1: las tarjetas de consulta muestran el nombre del KPI, no su código.
+    expect(loadedHtml).not.toContain('FIN-01');
     expect(loadedHtml).toContain('Margen Operativo');
     expect(loadedHtml).toContain('v2-parent-child-subpanel');
     expect(loadedHtml).toContain('2026');

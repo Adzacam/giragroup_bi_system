@@ -1,302 +1,289 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
-  Filler
-} from 'chart.js';
-import { Line, Bar } from 'react-chartjs-2';
-import { RefreshCw, DollarSign, Target, TrendingUp, Calendar, AlertCircle } from 'lucide-react';
-import PageHeader from '../../components/shared/PageHeader';
+import { Line } from 'react-chartjs-2';
+import '../admin/cmi/perspectiva/chartRegistro';
+import { KpiTile, TablaDensa, EstadoVacio, Esqueleto, formatearNumero } from '../../components/tablero';
+import PrecisionTile from '../admin/cmi/prediccion/PrecisionTile';
 import { useTheme } from '../../context/ThemeContext';
 import forecastApi from '../../api/forecastApi';
-import { CHART_PLUGINS_V2, withChartAnimationsV2 } from '../../v2/motion/chartAnimationsV2';
-import AnimatedNumberV2 from '../../v2/motion/AnimatedNumberV2';
-import ChartRevealV2 from '../../v2/motion/ChartRevealV2';
+import { getChartTokens } from '../admin/cmi/chartTheme';
+import { conAlfa } from '../admin/cmi/drill/util';
+import EncabezadoVista from './area/EncabezadoVista';
+import { GLOSARIO_PROYECCION } from './proyeccion/glosarioProyeccion';
+import {
+  HORIZONTES, GRANULARIDADES, filtrosNoAplicables, seriesMensuales, filasProyeccion, seriesAnuales,
+  sumaProyectada, fraseCumplimiento,
+} from './proyeccion/utilProyeccion';
+import './proyeccion/proyeccion.css';
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, Filler);
+const fmtBs = (v) => formatearNumero(v, { unidad: 'moneda', decimales: 0 });
+const bsONada = (v) => (v === null || v === undefined ? '—' : fmtBs(v));
+const rango = (a, b) => (a === null || b === null ? '—' : `${fmtBs(a)} a ${fmtBs(b)}`);
+const MOTIVO_MAPE = 'La API no entrega MAPE para el pronóstico de ingresos; se muestra el RMSE que reporta el modelo.';
 
-export default function ProyeccionFinanciera() {
+function Grafica({ serie, isDark }) {
+  const { data, t } = useMemo(() => {
+    const tk = getChartTokens(isDark);
+    const linea = (label, d, color, extra = {}) => ({
+      label, data: d, borderColor: color, backgroundColor: color, borderWidth: 2.5, pointRadius: 2, tension: 0.15, spanGaps: false, ...extra,
+    });
+    const banda = (label, d, color, alfa, fill) => ({
+      label, data: d, borderColor: 'transparent', backgroundColor: conAlfa(color, alfa), pointRadius: 0, borderWidth: 0, fill, spanGaps: false,
+    });
+    const ds = [];
+    if (serie.hayIc95) {
+      ds.push(banda('Banda IC 95 %', serie.ic95Upper, tk.navy, 0.12, '+1'));
+      ds.push(banda('IC 95 % inferior', serie.ic95Lower, tk.navy, 0.12, false));
+    }
+    if (serie.hayIc80) {
+      ds.push(banda('Banda IC 80 %', serie.ic80Upper, tk.navy, 0.25, '+1'));
+      ds.push(banda('IC 80 % inferior', serie.ic80Lower, tk.navy, 0.25, false));
+    }
+    ds.push(linea('Ejecutado', serie.ejecutado, tk.navy, { borderWidth: 3, pointRadius: 3 }));
+    ds.push(linea('Meta de catálogo', serie.meta, tk.gold, { borderDash: [6, 4], pointRadius: 0, borderWidth: 2 }));
+    ds.push(linea('Proyección Holt-Winters', serie.proyectado, tk.navy, { borderDash: [6, 4], pointRadius: 3 }));
+    return { t: tk, data: { labels: serie.etiquetas, datasets: ds } };
+  }, [serie, isDark]);
+  const options = useMemo(() => ({
+    responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { position: 'top', labels: { color: t.muted, boxWidth: 18, font: { size: 11 }, filter: (i) => !/inferior/.test(i.text) } },
+      tooltip: {
+        backgroundColor: t.tooltipBg, titleColor: t.tooltipText, bodyColor: t.tooltipText, padding: 10,
+        callbacks: { label: (c) => `${c.dataset.label}: ${fmtBs(c.parsed.y)}` },
+      },
+    },
+    scales: {
+      x: { grid: { color: t.grid }, ticks: { color: t.muted, font: { size: 10 } } },
+      y: { beginAtZero: true, grid: { color: t.grid }, ticks: { color: t.muted, font: { size: 10 }, callback: (v) => formatearNumero(v, { unidad: 'numero', decimales: 0 }) } },
+    },
+  }), [t]);
+  return (
+    <div className="fa-chart pf-grafica" role="img" aria-label="Ejecutado, meta de catálogo y proyección Holt-Winters con bandas de confianza">
+      <Line data={data} options={options} />
+    </div>
+  );
+}
+
+function GraficaAnual({ serie, isDark }) {
+  const { data, t } = useMemo(() => {
+    const tk = getChartTokens(isDark);
+    return {
+      t: tk,
+      data: {
+        labels: serie.etiquetas,
+        datasets: [
+          { label: 'Ingreso anual ejecutado', data: serie.historico, borderColor: tk.navy, backgroundColor: tk.navy, borderWidth: 3, pointRadius: 4, spanGaps: false },
+          { label: 'Tendencia OLS (indicativa)', data: serie.ols, borderColor: tk.gold, backgroundColor: tk.gold, borderWidth: 2, borderDash: [6, 4], pointRadius: 4, spanGaps: false },
+        ],
+      },
+    };
+  }, [serie, isDark]);
+  const options = useMemo(() => ({
+    responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { position: 'top', labels: { color: t.muted, boxWidth: 18, font: { size: 11 } } },
+      tooltip: { backgroundColor: t.tooltipBg, titleColor: t.tooltipText, bodyColor: t.tooltipText, padding: 10, callbacks: { label: (c) => `${c.dataset.label}: ${fmtBs(c.parsed.y)}` } },
+    },
+    scales: {
+      x: { grid: { color: t.grid }, ticks: { color: t.muted, font: { size: 10 } } },
+      y: { beginAtZero: true, grid: { color: t.grid }, ticks: { color: t.muted, font: { size: 10 }, callback: (v) => formatearNumero(v, { unidad: 'numero', decimales: 0 }) } },
+    },
+  }), [t]);
+  return (
+    <div className="fa-chart pf-grafica" role="img" aria-label="Ingreso anual ejecutado y tendencia OLS indicativa">
+      <Line data={data} options={options} />
+    </div>
+  );
+}
+
+function Segmento({ etiqueta, opciones, valor, onCambio }) {
+  return (
+    <div className="pf-grupo" role="group" aria-label={etiqueta}>
+      <span>{etiqueta}</span>
+      <div className="pf-segmento">
+        {opciones.map((o) => (
+          <button key={o.id} type="button" aria-pressed={valor === o.id} onClick={() => onCambio(o.id)}>{o.texto}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function ProyeccionFinanciera({ filtros, activa }) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
-
   const [horizonte, setHorizonte] = useState(6);
   const [granularidad, setGranularidad] = useState('MENSUAL');
 
-  const {
-    data: queryData,
-    isLoading,
-    refetch: fetchData,
-  } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['finance', 'proyeccion-financiera', horizonte, granularidad],
     queryFn: async () => {
       const macro = await forecastApi.getAnaliticaPredictivaMacro(horizonte);
       const metas = granularidad === 'MENSUAL'
         ? macro?.caso3_metas_mensuales
         : await forecastApi.getForecastMetas(granularidad, horizonte);
-      return {
-        macroData: macro,
-        metasForecast: metas?.data || metas,
-      };
+      return { macroData: macro, metasForecast: metas?.data || metas };
     },
     staleTime: 60_000,
     gcTime: 300_000,
     placeholderData: keepPreviousData,
+    enabled: activa !== false,
   });
 
-  const macroData = queryData?.macroData || null;
-  const metasForecast = queryData?.metasForecast || null;
+  const macro = data?.macroData ?? null;
+  const c3 = macro?.caso3_metas_mensuales ?? null;
+  const c4 = macro?.caso4_metas_anuales ?? null;
+  const metasAnual = granularidad === 'ANUAL' ? data?.metasForecast : null;
+  const esAnual = granularidad === 'ANUAL';
 
-  const textColor = isDark ? '#FAF9F6' : '#17191C';
-  const mutedTextColor = isDark ? '#9CA3AF' : '#777B86';
-  const gridColor = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)';
+  const serie = useMemo(() => (c3 ? seriesMensuales(c3) : null), [c3]);
+  const filas = useMemo(() => filasProyeccion(c3?.proyecciones_hw), [c3]);
+  const serieAnual = useMemo(() => seriesAnuales(c4, metasAnual), [c4, metasAnual]);
+  const filasAnual = useMemo(() => {
+    const proy = (metasAnual?.proyecciones?.length ? metasAnual.proyecciones : c4?.proyecciones_ols) || [];
+    return proy.map((p) => ({
+      periodo: String(p.periodo), proyectado: p.monto_proyectado_bs ?? null,
+      min: p.ic_lower ?? null, max: p.ic_upper ?? null,
+    }));
+  }, [metasAnual, c4]);
 
-  // Gráfica Caso 3: Metas Mensuales vs Recaudación Ejecutada y Holt-Winters
-  const chartMensualData = useMemo(() => {
-    if (!macroData?.caso3_metas_mensuales) return null;
-    const c3 = macroData.caso3_metas_mensuales;
-    const etiquetas = c3.meses_etiquetas || [];
+  const noAplicables = useMemo(() => filtrosNoAplicables(filtros), [filtros]);
 
-    return {
-      labels: etiquetas,
-      datasets: [
-        {
-          type: 'bar',
-          label: 'Meta Presupuestaria de Catálogo (Bs)',
-          data: c3.meta_catalogo_bs,
-          backgroundColor: isDark ? 'rgba(119, 123, 134, 0.35)' : 'rgba(12, 30, 51, 0.18)',
-          borderColor: isDark ? '#9CA3AF' : '#0C1E33',
-          borderWidth: 1,
-          borderRadius: 6,
-        },
-        {
-          type: 'line',
-          label: 'Recaudación Ejecutada Real (Bs)',
-          data: c3.ejecutado_real_bs,
-          borderColor: isDark ? '#F1B844' : '#0C1E33',
-          backgroundColor: isDark ? '#F1B844' : '#0C1E33',
-          borderWidth: 2.5,
-          pointRadius: 3,
-          tension: 0.2,
-        }
-      ]
-    };
-  }, [macroData, isDark]);
+  const columnas = useMemo(() => [
+    { id: 'periodo', titulo: 'Periodo', tipo: 'texto', valor: (f) => f.etiqueta },
+    { id: 'proyectado', titulo: 'Proyectado (Bs)', tipo: 'numero', barra: true, valor: (f) => f.proyectado, render: (f) => bsONada(f.proyectado) },
+    { id: 'ic80', titulo: 'IC 80 % (Bs)', tipo: 'texto', valor: (f) => rango(f.ic80Lower, f.ic80Upper), render: (f) => rango(f.ic80Lower, f.ic80Upper) },
+    { id: 'ic95', titulo: 'IC 95 % (Bs)', tipo: 'texto', valor: (f) => rango(f.ic95Lower, f.ic95Upper), render: (f) => rango(f.ic95Lower, f.ic95Upper) },
+  ], []);
+  const columnasAnual = useMemo(() => [
+    { id: 'periodo', titulo: 'Año', tipo: 'texto', valor: (f) => f.periodo },
+    { id: 'proyectado', titulo: 'Tendencia OLS (Bs)', tipo: 'numero', barra: true, valor: (f) => f.proyectado, render: (f) => bsONada(f.proyectado) },
+    { id: 'banda', titulo: 'Banda indicativa (Bs)', tipo: 'texto', valor: (f) => rango(f.min, f.max), render: (f) => rango(f.min, f.max) },
+  ], []);
 
-  // Gráfica Caso 4: Tendencia Anual OLS vs Meta Institucional
-  const chartAnualData = useMemo(() => {
-    if (!macroData?.caso4_metas_anuales) return null;
-    const c4 = macroData.caso4_metas_anuales;
-    const hist = c4.valores_historicos_bs || [];
-    const proy = c4.proyecciones_ols || [];
-    if (hist.length === 0 && proy.length === 0) return null;
-    const labels = [...(c4.anios_historicos || []).map(String), ...proy.map(p => `${p.periodo} (Proy OLS)`)];
-    const histData = [...hist, ...Array(proy.length).fill(null)];
-    const proyData = hist.length
-      ? [...Array(hist.length - 1).fill(null), hist[hist.length - 1], ...proy.map(p => p.monto_proyectado_bs)]
-      : proy.map(p => p.monto_proyectado_bs);
+  const encabezado = (contexto) => (
+    <EncabezadoVista
+      pregunta="¿Cuánto vamos a recaudar en los próximos meses?"
+      contexto={contexto}
+      glosario={GLOSARIO_PROYECCION}
+      noAplicables={noAplicables}
+      acciones={(
+        <div className="pf-controles">
+          <Segmento etiqueta="Horizonte (meses)" opciones={HORIZONTES.map((h) => ({ id: h, texto: String(h) }))} valor={horizonte} onCambio={setHorizonte} />
+          <Segmento etiqueta="Granularidad" opciones={GRANULARIDADES} valor={granularidad} onCambio={setGranularidad} />
+        </div>
+      )}
+    />
+  );
+  const CONTEXTO = 'Holt-Winters amortiguado sobre los ingresos mensuales; el modelo no se modifica en esta vista.';
 
-    return {
-      labels,
-      datasets: [
-        {
-          label: 'Recaudación Histórica Ejecutada (Bs)',
-          data: histData,
-          borderColor: isDark ? '#FAF9F6' : '#0C1E33',
-          backgroundColor: isDark ? '#FAF9F6' : '#0C1E33',
-          borderWidth: 2.6,
-          pointRadius: 5,
-        },
-        {
-          label: 'Tendencia Interanual OLS (Bs)',
-          data: proyData,
-          borderColor: '#D99B26',
-          backgroundColor: '#D99B26',
-          borderWidth: 2.6,
-          borderDash: [5, 4],
-          pointRadius: 5,
-        }
-      ]
-    };
-  }, [macroData, isDark]);
+  if (isLoading) {
+    return (
+      <div className="fa-vista">
+        {encabezado('Cargando la proyección.')}
+        <Esqueleto nombre="proyección financiera" forma="bloque" alto={200} />
+      </div>
+    );
+  }
+  if (isError) {
+    return (
+      <div className="fa-vista">
+        {encabezado(null)}
+        <EstadoVacio titulo="No se pudo cargar la proyección" motivo="La consulta al servidor falló." accion="Vuelva a intentarlo en unos segundos." />
+      </div>
+    );
+  }
 
-  const defaultChartOptions = withChartAnimationsV2({
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        position: 'top',
-        labels: { color: mutedTextColor, font: { family: 'var(--font-sohne)', size: 11 } }
-      },
-      tooltip: {
-        backgroundColor: isDark ? '#20252E' : '#0C1E33',
-        titleColor: '#FAF9F6',
-        bodyColor: '#FAF9F6',
-        padding: 10,
-        borderRadius: 8,
-      }
-    },
-    scales: {
-      x: { grid: { color: gridColor }, ticks: { color: mutedTextColor, font: { family: 'var(--font-sohne)', size: 10 } } },
-      y: { grid: { color: gridColor }, ticks: { color: mutedTextColor, font: { family: 'var(--font-sohne)', size: 10 } } }
-    }
-  });
+  if (esAnual) {
+    const nota = metasAnual?.nota_metodologica ?? c4?.nota_metodologica ?? null;
+    const banda = c4?.banda_ols_indicativa;
+    return (
+      <div className="fa-vista">
+        {encabezado('Tendencia lineal OLS sobre los ingresos anuales; es solo descriptiva.')}
+        <section className="fa-bloque" aria-label="Tendencia anual">
+          <div className="fa-bloque__titulo">
+            <h3>Tendencia anual</h3>
+            <span className="pf-marca">indicativa — solo descriptiva (N = 3)</span>
+          </div>
+          {nota && <p className="pf-nota-metodo">{nota}</p>}
+          {serieAnual
+            ? <GraficaAnual serie={serieAnual} isDark={isDark} />
+            : <EstadoVacio titulo="Sin serie anual para mostrar" motivo={macro?.sin_datos?.caso4 || nota || 'La fuente no devolvió ingresos anuales.'} />}
+          {banda && (
+            <p className="fa-nota">Banda indicativa de ±{formatearNumero(banda.porcentaje_tolerancia, { unidad: 'numero', decimales: 0 })} %: {rango(banda.min_bs ?? null, banda.max_bs ?? null)}. No es un intervalo de confianza.</p>
+          )}
+        </section>
+        {filasAnual.length > 0 && (
+          <section className="fa-bloque" aria-label="Detalle anual">
+            <div className="fa-bloque__titulo"><h3>Proyección anual</h3></div>
+            <div className="fa-tabla-wrap">
+              <TablaDensa nombre="Proyección anual OLS" columnas={columnasAnual} filas={filasAnual} idFila={(f) => f.periodo} tamPagina={10} nombreArchivo="proyeccion_anual" />
+            </div>
+          </section>
+        )}
+      </div>
+    );
+  }
 
-  const mesAct = macroData?.caso3_metas_mensuales?.mes_actual;
-  const anualAct = macroData?.caso4_metas_anuales;
-  // Sin dato del backend se muestra "—": nunca una cifra de relleno
-  const sinDato = (v) => v === null || v === undefined || Number.isNaN(Number(v));
-  const bs = (v) => (sinDato(v) ? '—' : Math.round(Number(v)).toLocaleString('es-BO'));
-  const pct = (v) => (sinDato(v) ? '—' : `${v}%`);
+  if (!c3 || !serie) {
+    return (
+      <div className="fa-vista">
+        {encabezado(CONTEXTO)}
+        <EstadoVacio titulo="Sin proyección para mostrar" motivo={macro?.sin_datos?.caso3 || 'La fuente no devolvió ingresos mensuales para proyectar.'} accion="Revise la carga de la fuente." />
+      </div>
+    );
+  }
+
+  const mes = c3.mes_actual;
+  const frase = fraseCumplimiento(mes);
+  const total = sumaProyectada(c3.proyecciones_hw);
+  const nMeses = c3.proyecciones_hw?.length ?? 0;
 
   return (
-    <div style={{ maxWidth: '1280px', margin: '0 auto', paddingBottom: '70px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
-        <PageHeader
-          category="ÁREA FINANCIERA · MODELOS PREDICTIVOS MACRO"
-          title="Proyección Financiera y Metas"
-          italicWord="Institucionales"
-          subtitle="Proyección econométrica de recaudación y flujos de caja mediante Holt-Winters amortiguado (m=12) y ajuste lineal plurianual OLS."
-        />
-        <button
-          onClick={fetchData}
-          disabled={isLoading}
-          className="btn-academic"
-          style={{
-            marginTop: '24px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '9px 16px',
-            fontSize: '13px',
-            fontWeight: 600,
-            cursor: 'pointer',
-            borderRadius: '9999px',
-            border: '1px solid var(--color-border)',
-            background: 'var(--color-paper-white)',
-            color: 'var(--color-ink-black)',
-          }}
-        >
-          <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
-          Actualizar Modelos
-        </button>
-      </div>
+    <div className="fa-vista">
+      {encabezado(CONTEXTO)}
 
-      {/* ── KPIs Principales de Proyección ─────────────────────────────────── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
-        <div style={{ padding: '18px', borderRadius: '20px', background: 'var(--color-paper-white)', border: '1px solid var(--color-border)' }}>
-          <div style={{ fontSize: '11px', color: 'var(--color-slate-gray)', textTransform: 'uppercase', fontWeight: 600 }}>Meta Mes Actual</div>
-          <div style={{ fontSize: '22px', fontWeight: 700, marginTop: '4px' }}><AnimatedNumberV2 value={`Bs. ${bs(mesAct?.meta_mes_bs)}`} /></div>
-          <div style={{ fontSize: '12px', color: 'var(--color-slate-gray)', marginTop: '2px' }}>Catálogo Oficial de Programas</div>
-        </div>
+      <ul className="pf-tiles" aria-label="Indicadores de la proyección">
+        <li><PrecisionTile mape={null} rmse={c3.rmse} unidadRmse="Bs" motivo={MOTIVO_MAPE} /></li>
+        <li>
+          <KpiTile nombre={`Total proyectado (suma de los ${nMeses} meses proyectados)`} valor={total} unidad="moneda" decimales={0} indice={1} />
+        </li>
+      </ul>
 
-        <div style={{ padding: '18px', borderRadius: '20px', background: 'var(--color-paper-white)', border: '1px solid var(--color-border)' }}>
-          <div style={{ fontSize: '11px', color: 'var(--color-slate-gray)', textTransform: 'uppercase', fontWeight: 600 }}>Cierre Proyectado HW</div>
-          <div style={{ fontSize: '22px', fontWeight: 700, marginTop: '4px', color: 'var(--color-gira-gold)' }}>
-            <AnimatedNumberV2 value={`Bs. ${bs(mesAct?.cierre_proyectado_hw_bs)}`} />
+      <section className="fa-bloque" aria-label="Proyección frente a la meta del mes">
+        <div className="fa-bloque__titulo"><h3>Proyección frente a la meta del mes</h3></div>
+        {mes ? (
+          <>
+            {frase && <p className={`pf-frase pf-frase--${frase.tono}`}>{frase.texto}</p>}
+            <dl className="pf-datos">
+              <div><dt>Meta del mes</dt><dd>{bsONada(mes.meta_mes_bs ?? null)}</dd></div>
+              <div><dt>Cierre proyectado</dt><dd>{bsONada(mes.cierre_proyectado_hw_bs ?? null)}</dd></div>
+              <div><dt>IC 95 % del cierre</dt><dd>{rango(mes.ic_lower_95 ?? null, mes.ic_upper_95 ?? null)}</dd></div>
+              <div><dt>Cumplimiento proyectado</dt><dd>{mes.cumplimiento_proyectado_pct == null ? '—' : formatearNumero(mes.cumplimiento_proyectado_pct, { unidad: 'porcentaje', decimales: 1 })}</dd></div>
+            </dl>
+          </>
+        ) : (
+          <EstadoVacio titulo="Sin comparación con la meta del mes" motivo={c3.mensaje_pronostico || 'La fuente no devolvió el mes de referencia.'} />
+        )}
+      </section>
+
+      <section className="fa-bloque" aria-label="Ejecutado, meta y proyección">
+        <div className="fa-bloque__titulo"><h3>Ejecutado, meta y proyección mensual</h3></div>
+        <p className="fa-nota">La banda más marcada es el IC 80 %; la tenue, el IC 95 %. Los meses sin ejecutado no se dibujan.</p>
+        <Grafica serie={serie} isDark={isDark} />
+      </section>
+
+      <section className="fa-bloque" aria-label="Tabla de proyección">
+        <div className="fa-bloque__titulo"><h3>Proyección por mes</h3></div>
+        {filas.length > 0 ? (
+          <div className="fa-tabla-wrap">
+            <TablaDensa nombre="Proyección mensual" columnas={columnas} filas={filas} idFila={(f) => f.periodo} tamPagina={12} nombreArchivo="proyeccion_mensual" />
           </div>
-          <div style={{ fontSize: '12px', color: 'var(--color-alert-green)', marginTop: '2px', fontWeight: 600 }}>
-            <AnimatedNumberV2 value={pct(mesAct?.cumplimiento_proyectado_pct)} /> de cumplimiento estimado
-          </div>
-        </div>
-
-        <div style={{ padding: '18px', borderRadius: '20px', background: 'var(--color-paper-white)', border: '1px solid var(--color-border)' }}>
-          <div style={{ fontSize: '11px', color: 'var(--color-slate-gray)', textTransform: 'uppercase', fontWeight: 600 }}>Meta Anual Institucional</div>
-          <div style={{ fontSize: '22px', fontWeight: 700, marginTop: '4px' }}><AnimatedNumberV2 value={`Bs. ${bs(anualAct?.meta_anual_institucional_bs)}`} /></div>
-          <div style={{ fontSize: '12px', color: 'var(--color-gira-gold)', marginTop: '2px', fontWeight: 600 }}>
-            <AnimatedNumberV2 value={pct(anualAct?.porcentaje_avance_meta)} /> ejecutado a la fecha
-          </div>
-        </div>
-
-        <div style={{ padding: '18px', borderRadius: '20px', background: 'var(--color-paper-white)', border: '1px solid var(--color-border)' }}>
-          <div style={{ fontSize: '11px', color: 'var(--color-slate-gray)', textTransform: 'uppercase', fontWeight: 600 }}>Ritmo de Crecimiento OLS</div>
-          <div style={{ fontSize: '22px', fontWeight: 700, marginTop: '4px', color: 'var(--color-alert-green)' }}>
-            <AnimatedNumberV2 value={`Bs. ${sinDato(anualAct?.pendiente_anual_bs) ? '—' : Math.round(anualAct.pendiente_anual_bs / 1000)}k`} /> / año
-          </div>
-          <div style={{ fontSize: '12px', color: 'var(--color-slate-gray)', marginTop: '2px' }}>
-            CAGR Interanual: <AnimatedNumberV2 value={pct(anualAct?.cagr_historico_pct)} />
-          </div>
-        </div>
-      </div>
-
-      {/* ── Casos 3 y 4: Gráficas de Metas Mensuales y Anuales ───────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-        
-        {/* Caso 3 */}
-        <div className="card-mist kinetic-card p-6 rounded-[24px]">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
-            <div>
-              <span style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--color-slate-gray)', fontWeight: 600 }}>
-                Caso 3 · Horizonte Mensual
-              </span>
-              <h3 style={{ fontSize: '17px', fontWeight: 700, margin: '2px 0 0 0', color: 'var(--color-ink-black)' }}>
-                Recaudación Mensual vs Metas Presupuestarias
-              </h3>
-            </div>
-          </div>
-
-          <div style={{ height: '300px' }}>
-            {chartMensualData ? (
-              <ChartRevealV2>
-                <Bar data={chartMensualData} options={defaultChartOptions} plugins={CHART_PLUGINS_V2} />
-              </ChartRevealV2>
-            ) : (
-              <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'var(--color-slate-gray)' }}>
-                {isLoading ? 'Cargando datos presupuestarios mensuales...' : (macroData?.sin_datos?.caso3 || 'Sin metas ni ejecución financiera en el Data Warehouse.')}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Caso 4 */}
-        <div className="card-mist kinetic-card p-6 rounded-[24px]">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
-            <div>
-              <span style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--color-slate-gray)', fontWeight: 600 }}>
-                Caso 4 · Meta Institucional Anual
-              </span>
-              <h3 style={{ fontSize: '17px', fontWeight: 700, margin: '2px 0 0 0', color: 'var(--color-ink-black)' }}>
-                Trayectoria Anual Plurianual (OLS)
-              </h3>
-            </div>
-          </div>
-
-          {/* Medidor de Avance Bullet */}
-          {anualAct && (
-            <div style={{ marginBottom: '16px', padding: '12px 14px', borderRadius: '14px', background: 'var(--color-paper-white)', border: '1px solid var(--color-border)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', fontWeight: 600, marginBottom: '6px' }}>
-                <span>Meta {anualAct.gestion_actual}: Bs. {bs(anualAct.meta_anual_institucional_bs)}</span>
-                <span style={{ color: 'var(--color-gira-gold)', fontWeight: 700 }}>
-                  {pct(anualAct.porcentaje_avance_meta)} acumulado (Bs. {bs(anualAct.recaudado_acumulado_bs)})
-                </span>
-              </div>
-              <div style={{ height: '10px', width: '100%', background: 'var(--color-mist-gray)', borderRadius: '9999px', overflow: 'hidden' }}>
-                <div style={{ height: '100%', width: `${Math.min(100, anualAct.porcentaje_avance_meta ?? 0)}%`, background: 'linear-gradient(90deg, var(--color-gira-navy), var(--color-gira-gold))', borderRadius: '9999px' }} />
-              </div>
-            </div>
-          )}
-
-          <div style={{ height: '230px' }}>
-            {chartAnualData ? (
-              <ChartRevealV2>
-                <Line data={chartAnualData} options={defaultChartOptions} plugins={CHART_PLUGINS_V2} />
-              </ChartRevealV2>
-            ) : (
-              <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'var(--color-slate-gray)' }}>
-                {isLoading ? 'Cargando serie anual OLS...' : (macroData?.sin_datos?.caso4 || anualAct?.nota_metodologica || 'Sin recaudación anual en el Data Warehouse.')}
-              </div>
-            )}
-          </div>
-        </div>
-
-      </div>
+        ) : (
+          <EstadoVacio titulo="Sin meses proyectados" motivo={c3.mensaje_pronostico || 'El modelo no devolvió proyecciones.'} />
+        )}
+      </section>
     </div>
   );
 }

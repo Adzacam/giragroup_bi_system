@@ -1,0 +1,54 @@
+{
+ "status": "success",
+ "data": {
+  "caso_uso": "META_ANUAL",
+  "granularidad": "ANUAL",
+  "metodo": "OLS",
+  "metodo_intervalo": null,
+  "tipo_estimacion": "Proyección indicativa de tendencia lineal anual",
+  "horizonte_meses": null,
+  "pendiente_anual_bs": 2360251.66,
+  "cagr_historico_pct": 22.85,
+  "banda_operativa_pct": 5,
+  "banda_min_bs": 15353954.89,
+  "banda_max_bs": 16970160.67,
+  "nota_metodologica": "Estimación de tendencia lineal indicativa sobre N=3 puntos. No se calculan intervalos de confianza al 95% debido a la reducida muestra longitudinal histórica (dof=1). Ver Cap. 4 del informe técnico.",
+  "rmse": null,
+  "aic": null,
+  "sin_datos": false,
+  "mensaje": null,
+  "n_observaciones": null,
+  "proyecciones": [
+   {
+    "periodo": "2026",
+    "monto_proyectado_bs": 16162057.78,
+    "ic_lower": 15353954.89,
+    "ic_upper": 16970160.67,
+    "ic80_lower": null,
+    "ic80_upper": null,
+    "ic95_lower": null,
+    "ic95_upper": null
+   },
+   {
+    "periodo": "2027",
+    "monto_proyectado_bs": 18522309.44,
+    "ic_lower": 17596193.97,
+    "ic_upper": 19448424.91,
+    "ic80_lower": null,
+    "ic80_upper": null,
+    "ic95_lower": null,
+    "ic95_upper": null
+   },
+   {
+    "periodo": "2028",
+    "monto_proyectado_bs": 20882561.1,
+    "ic_lower": 19838433.05,
+    "ic_upper": 21926689.16,
+    "ic80_lower": null,
+    "ic80_upper": null,
+    "ic95_lower": null,
+    "ic95_upper": null
+   }
+  ]
+ }
+}

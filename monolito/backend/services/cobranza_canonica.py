@@ -193,6 +193,10 @@ def leer_fila(campos: Dict[str, str]) -> Optional[FilaCobranza]:
         fila.cuotas_impagas = 0   # fila de cartera sin dato de cuotas: no está en mora
 
     dias = _numero(valor("dias_mora"))
+    if dias is None:
+        rango_mora = str(campos.get("RANGO MORA") or "").strip()
+        if re.fullmatch(r"\d+", rango_mora):
+            dias = float(rango_mora)
     if dias is not None:
         if dias < 0:
             fila.avisos.append(Aviso(_motivo("dias_mora_negativos", "DIAS_MORA_NEGATIVOS"), "dias_mora", str(dias)))

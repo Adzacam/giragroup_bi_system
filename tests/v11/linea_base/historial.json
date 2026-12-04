@@ -1,0 +1,629 @@
+{
+ "KPI-01": {
+  "codigo": "KPI-01",
+  "nombre": "Ticket promedio por estudiante",
+  "descripcion": "Recaudación total dividida entre estudiantes pagantes únicos en la gestión (denominador único 2023–2026).",
+  "unidad": "BS",
+  "sentido": "MAX",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 2277.4,
+    "meta": null,
+    "semaforo": "SIN_UMBRAL"
+   },
+   {
+    "gestion": 2025,
+    "valor": 2569.74,
+    "meta": null,
+    "semaforo": "SIN_UMBRAL"
+   },
+   {
+    "gestion": 2026,
+    "valor": 2325.29,
+    "meta": null,
+    "semaforo": "SIN_UMBRAL"
+   }
+  ]
+ },
+ "KPI-02": {
+  "codigo": "KPI-02",
+  "nombre": "Cumplimiento de meta del último mes",
+  "descripcion": "Ingreso ejecutado del último mes cerrado frente a la meta MENSUAL de ese mes. Sin dato si la fuente solo trae meta anual o ninguna (DA4); el mes de corte de la fuente es parcial y no cuenta.",
+  "unidad": "PCT",
+  "sentido": "MAX",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": null,
+    "meta": 100.0,
+    "semaforo": "SIN_UMBRAL"
+   },
+   {
+    "gestion": 2025,
+    "valor": 157.48,
+    "meta": 100.0,
+    "semaforo": "VERDE"
+   },
+   {
+    "gestion": 2026,
+    "valor": 100.99,
+    "meta": 100.0,
+    "semaforo": "VERDE"
+   }
+  ]
+ },
+ "KPI-03": {
+  "codigo": "KPI-03",
+  "nombre": "Cumplimiento de meta a la fecha",
+  "descripcion": "Ingreso ejecutado de los meses cerrados frente a la meta de esos meses; con meta anual, frente a la meta anual completa (DA4).",
+  "unidad": "PCT",
+  "sentido": "MAX",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 102.26,
+    "meta": 100.0,
+    "semaforo": "VERDE"
+   },
+   {
+    "gestion": 2025,
+    "valor": 110.54,
+    "meta": 100.0,
+    "semaforo": "VERDE"
+   },
+   {
+    "gestion": 2026,
+    "valor": 109.07,
+    "meta": 100.0,
+    "semaforo": "VERDE"
+   }
+  ]
+ },
+ "KPI-04": {
+  "codigo": "KPI-04",
+  "nombre": "Estudiantes con riesgo financiero",
+  "descripcion": "Número de estudiantes con dos o más cuotas impagas (DA3).",
+  "unidad": "CANT",
+  "sentido": "MIN",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 360.0,
+    "meta": null,
+    "semaforo": "SIN_UMBRAL"
+   },
+   {
+    "gestion": 2025,
+    "valor": 808.0,
+    "meta": null,
+    "semaforo": "SIN_UMBRAL"
+   },
+   {
+    "gestion": 2026,
+    "valor": 641.0,
+    "meta": null,
+    "semaforo": "SIN_UMBRAL"
+   }
+  ]
+ },
+ "KPI-05": {
+  "codigo": "KPI-05",
+  "nombre": "Estudiantes en mora",
+  "descripcion": "Estudiantes con dos o más cuotas impagas sobre los estudiantes con cartera (DA3).",
+  "unidad": "PCT",
+  "sentido": "MIN",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 10.57,
+    "meta": 10.0,
+    "semaforo": "AMBAR"
+   },
+   {
+    "gestion": 2025,
+    "valor": 18.47,
+    "meta": 10.0,
+    "semaforo": "AMBAR"
+   },
+   {
+    "gestion": 2026,
+    "valor": 37.77,
+    "meta": 10.0,
+    "semaforo": "ROJO"
+   }
+  ]
+ },
+ "KPI-06": {
+  "codigo": "KPI-06",
+  "nombre": "Conversión de admisiones",
+  "descripcion": "Inscritos sobre interesados informados en la misma fuente de captación. Sin dato cuando no hay cifras comprobables.",
+  "unidad": "PCT",
+  "sentido": "MAX",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": null,
+    "meta": 10.0,
+    "semaforo": "SIN_UMBRAL"
+   },
+   {
+    "gestion": 2025,
+    "valor": 3.85,
+    "meta": 10.0,
+    "semaforo": "ROJO"
+   },
+   {
+    "gestion": 2026,
+    "valor": 2.94,
+    "meta": 10.0,
+    "semaforo": "ROJO"
+   }
+  ]
+ },
+ "KPI-07": {
+  "codigo": "KPI-07",
+  "nombre": "Promedio de calificaciones",
+  "descripcion": "Promedio de notas numéricas de 0 a 100; no cuentan inasistencia, eximidos ni módulos sin nota (DA-FU2).",
+  "unidad": "PTS",
+  "sentido": "MAX",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 83.18,
+    "meta": 75.0,
+    "semaforo": "VERDE"
+   },
+   {
+    "gestion": 2025,
+    "valor": 81.8,
+    "meta": 75.0,
+    "semaforo": "VERDE"
+   },
+   {
+    "gestion": 2026,
+    "valor": null,
+    "meta": 75.0,
+    "semaforo": "SIN_UMBRAL"
+   }
+  ]
+ },
+ "KPI-08": {
+  "codigo": "KPI-08",
+  "nombre": "Tasa de aprobación",
+  "descripcion": "Módulos aprobados sobre aprobados, reprobados e inasistencias; eximidos y sin nota quedan fuera (DA-FU2).",
+  "unidad": "PCT",
+  "sentido": "MAX",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 87.44,
+    "meta": 85.0,
+    "semaforo": "VERDE"
+   },
+   {
+    "gestion": 2025,
+    "valor": 85.66,
+    "meta": 85.0,
+    "semaforo": "VERDE"
+   },
+   {
+    "gestion": 2026,
+    "valor": null,
+    "meta": 85.0,
+    "semaforo": "SIN_UMBRAL"
+   }
+  ]
+ },
+ "KPI-09": {
+  "codigo": "KPI-09",
+  "nombre": "Estudiantes en riesgo académico",
+  "descripcion": "Estudiantes con promedio ≤ 70.",
+  "unidad": "CANT",
+  "sentido": "MIN",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 570.0,
+    "meta": null,
+    "semaforo": "SIN_UMBRAL"
+   },
+   {
+    "gestion": 2025,
+    "valor": 441.0,
+    "meta": null,
+    "semaforo": "SIN_UMBRAL"
+   },
+   {
+    "gestion": 2026,
+    "valor": null,
+    "meta": null,
+    "semaforo": "SIN_UMBRAL"
+   }
+  ]
+ },
+ "KPI-10": {
+  "codigo": "KPI-10",
+  "nombre": "Confianza media de extracción",
+  "descripcion": "Confianza promedio de la extracción automática de calificaciones (reglas por encabezado y modelo BETO).",
+  "unidad": "PCT",
+  "sentido": "MAX",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 99.98,
+    "meta": 85.0,
+    "semaforo": "VERDE"
+   },
+   {
+    "gestion": 2025,
+    "valor": 99.99,
+    "meta": 85.0,
+    "semaforo": "VERDE"
+   },
+   {
+    "gestion": 2026,
+    "valor": null,
+    "meta": 85.0,
+    "semaforo": "SIN_UMBRAL"
+   }
+  ]
+ },
+ "KPI-11": {
+  "codigo": "KPI-11",
+  "nombre": "Automatización directa",
+  "descripcion": "Registros consolidados sin revisión humana (confianza ≥ 85 %).",
+  "unidad": "PCT",
+  "sentido": "MAX",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 100.0,
+    "meta": 85.0,
+    "semaforo": "VERDE"
+   },
+   {
+    "gestion": 2025,
+    "valor": 100.0,
+    "meta": 85.0,
+    "semaforo": "VERDE"
+   },
+   {
+    "gestion": 2026,
+    "valor": null,
+    "meta": 85.0,
+    "semaforo": "SIN_UMBRAL"
+   }
+  ]
+ },
+ "KPI-12": {
+  "codigo": "KPI-12",
+  "nombre": "Variación interanual de ingresos",
+  "descripcion": "Ingreso de los meses cerrados de la gestión frente a los mismos meses de la gestión anterior; el mes de corte parcial no se compara.",
+  "unidad": "PCT",
+  "sentido": "MAX",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 17.6,
+    "meta": 10.0,
+    "semaforo": "VERDE"
+   },
+   {
+    "gestion": 2025,
+    "valor": 28.1,
+    "meta": 10.0,
+    "semaforo": "VERDE"
+   },
+   {
+    "gestion": 2026,
+    "valor": 20.61,
+    "meta": 10.0,
+    "semaforo": "VERDE"
+   }
+  ]
+ },
+ "KPI-13": {
+  "codigo": "KPI-13",
+  "nombre": "Avance sobre la meta anual",
+  "descripcion": "Ingreso ejecutado frente a la meta de los doce meses de la gestión (informativo durante la gestión).",
+  "unidad": "PCT",
+  "sentido": "MAX",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 102.26,
+    "meta": 100.0,
+    "semaforo": "SIN_UMBRAL"
+   },
+   {
+    "gestion": 2025,
+    "valor": 110.54,
+    "meta": 100.0,
+    "semaforo": "SIN_UMBRAL"
+   },
+   {
+    "gestion": 2026,
+    "valor": 31.69,
+    "meta": 100.0,
+    "semaforo": "SIN_UMBRAL"
+   }
+  ]
+ },
+ "KPI-14": {
+  "codigo": "KPI-14",
+  "nombre": "Brecha a la meta anual",
+  "descripcion": "Monto que falta recaudar para alcanzar la meta anual.",
+  "unidad": "BS",
+  "sentido": "MIN",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 0.0,
+    "meta": 0.0,
+    "semaforo": "SIN_UMBRAL"
+   },
+   {
+    "gestion": 2025,
+    "valor": 0.0,
+    "meta": 0.0,
+    "semaforo": "SIN_UMBRAL"
+   },
+   {
+    "gestion": 2026,
+    "valor": 12278356.22,
+    "meta": 0.0,
+    "semaforo": "SIN_UMBRAL"
+   }
+  ]
+ },
+ "KPI-15": {
+  "codigo": "KPI-15",
+  "nombre": "Cartera vencida",
+  "descripcion": "Deuda de los estudiantes con dos o más cuotas impagas sobre la deuda total (DA3).",
+  "unidad": "PCT",
+  "sentido": "MIN",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 69.5,
+    "meta": 10.0,
+    "semaforo": "ROJO"
+   },
+   {
+    "gestion": 2025,
+    "valor": 78.06,
+    "meta": 10.0,
+    "semaforo": "ROJO"
+   },
+   {
+    "gestion": 2026,
+    "valor": 23.07,
+    "meta": 10.0,
+    "semaforo": "ROJO"
+   }
+  ]
+ },
+ "KPI-16": {
+  "codigo": "KPI-16",
+  "nombre": "Tasa de deserción",
+  "descripcion": "Estudiantes con estado Deserción o Abandono sobre la matrícula de la gestión; sin dato si ninguna fuente trae el estado (DA2-bis).",
+  "unidad": "PCT",
+  "sentido": "MIN",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 3.19,
+    "meta": 5.0,
+    "semaforo": "VERDE"
+   },
+   {
+    "gestion": 2025,
+    "valor": 6.42,
+    "meta": 5.0,
+    "semaforo": "AMBAR"
+   },
+   {
+    "gestion": 2026,
+    "valor": null,
+    "meta": 5.0,
+    "semaforo": "SIN_UMBRAL"
+   }
+  ]
+ },
+ "KPI-17": {
+  "codigo": "KPI-17",
+  "nombre": "Estudiantes en prioridad crítica",
+  "descripcion": "Estudiantes que cumplen dos o más reglas de riesgo (académico, deserción, financiero).",
+  "unidad": "CANT",
+  "sentido": "MIN",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 58.0,
+    "meta": null,
+    "semaforo": "SIN_UMBRAL"
+   },
+   {
+    "gestion": 2025,
+    "valor": 116.0,
+    "meta": null,
+    "semaforo": "SIN_UMBRAL"
+   },
+   {
+    "gestion": 2026,
+    "valor": null,
+    "meta": null,
+    "semaforo": "SIN_UMBRAL"
+   }
+  ]
+ },
+ "KPI-18": {
+  "codigo": "KPI-18",
+  "nombre": "Pendientes de revisión humana",
+  "descripcion": "Entidades pendientes de revisión humana en staging agrupadas por gestión del dato (sin depender de fecha de carga).",
+  "unidad": "CANT",
+  "sentido": "MIN",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 538.0,
+    "meta": 0.0,
+    "semaforo": "ROJO"
+   },
+   {
+    "gestion": 2025,
+    "valor": 973.0,
+    "meta": 0.0,
+    "semaforo": "ROJO"
+   },
+   {
+    "gestion": 2026,
+    "valor": 84.0,
+    "meta": 0.0,
+    "semaforo": "ROJO"
+   }
+  ]
+ },
+ "KPI-19": {
+  "codigo": "KPI-19",
+  "nombre": "Satisfacción con los docentes",
+  "descripcion": "Satisfacción docente: promedio de las respuestas con puntuación en [1, escala_max] (DA1); el 0 y «Sin Información» no cuentan.",
+  "unidad": "PCT",
+  "sentido": "MAX",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 81.1,
+    "meta": 85.0,
+    "semaforo": "AMBAR",
+    "n_respuestas": 8345
+   },
+   {
+    "gestion": 2025,
+    "valor": 82.0,
+    "meta": 85.0,
+    "semaforo": "AMBAR",
+    "n_respuestas": 208471
+   },
+   {
+    "gestion": 2026,
+    "valor": 84.0,
+    "meta": 85.0,
+    "semaforo": "AMBAR",
+    "n_respuestas": 78860
+   }
+  ]
+ },
+ "KPI-20": {
+  "codigo": "KPI-20",
+  "nombre": "Satisfacción institucional",
+  "descripcion": "Satisfacción institucional: promedio de las respuestas con puntuación en [1, escala_max] (DA1); el 0 y «Sin Información» no cuentan.",
+  "unidad": "PCT",
+  "sentido": "MAX",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 79.72,
+    "meta": 85.0,
+    "semaforo": "AMBAR",
+    "n_respuestas": 571
+   },
+   {
+    "gestion": 2025,
+    "valor": 77.75,
+    "meta": 85.0,
+    "semaforo": "AMBAR",
+    "n_respuestas": 14446
+   },
+   {
+    "gestion": 2026,
+    "valor": 80.19,
+    "meta": 85.0,
+    "semaforo": "AMBAR",
+    "n_respuestas": 10309
+   }
+  ]
+ },
+ "KPI-21": {
+  "codigo": "KPI-21",
+  "nombre": "Matrícula efectiva",
+  "descripcion": "Estudiantes distintos con calificaciones en la gestión.",
+  "unidad": "CANT",
+  "sentido": "MAX",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 3481.0,
+    "meta": null,
+    "semaforo": "SIN_UMBRAL"
+   },
+   {
+    "gestion": 2025,
+    "valor": 3505.0,
+    "meta": null,
+    "semaforo": "SIN_UMBRAL"
+   },
+   {
+    "gestion": 2026,
+    "valor": null,
+    "meta": null,
+    "semaforo": "SIN_UMBRAL"
+   }
+  ]
+ },
+ "KPI-22": {
+  "codigo": "KPI-22",
+  "nombre": "Inscritos por convenio",
+  "descripcion": "Estudiantes inscritos mediante convenios institucionales.",
+  "unidad": "CANT",
+  "sentido": "MAX",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 1617.0,
+    "meta": null,
+    "semaforo": "SIN_UMBRAL"
+   },
+   {
+    "gestion": 2025,
+    "valor": 2585.0,
+    "meta": null,
+    "semaforo": "SIN_UMBRAL"
+   },
+   {
+    "gestion": 2026,
+    "valor": null,
+    "meta": null,
+    "semaforo": "SIN_UMBRAL"
+   }
+  ]
+ },
+ "KPI-23": {
+  "codigo": "KPI-23",
+  "nombre": "Cumplimiento de inicios planificados",
+  "descripcion": "Porcentaje de programas planificados con estado conocido que iniciaron, agrupados por POS y mes.",
+  "unidad": "PCT",
+  "sentido": "MAX",
+  "serie": [
+   {
+    "gestion": 2024,
+    "valor": 100.0,
+    "meta": 85.0,
+    "semaforo": "VERDE"
+   },
+   {
+    "gestion": 2025,
+    "valor": 99.77,
+    "meta": 85.0,
+    "semaforo": "VERDE"
+   },
+   {
+    "gestion": 2026,
+    "valor": 46.62,
+    "meta": 85.0,
+    "semaforo": "ROJO"
+   }
+  ]
+ }
+}

@@ -8,11 +8,14 @@ import BetoMetricasModal from './components/BetoMetricasModal';
 import BetoCascadaResumen from './components/BetoCascadaResumen';
 import ConsolaBeto from './components/ConsolaBeto';
 import './PanelAnalisis.css';
-import RegistroBetoRow, { ORIGEN_INFO } from './components/RegistroBetoRow';
+import RegistroBetoRow, { ORIGEN_INFO, filaSinModulo } from './components/RegistroBetoRow';
 import ProgresoTarea from './components/ProgresoTarea';
 import TextoPreparadoTab from './components/TextoPreparadoTab';
 import Button from '../../components/shared/Button';
 import Paginacion from '../../components/shared/Paginacion';
+import { BarraFiltros, EstadoVacio } from '../../components/tablero';
+import { TerminoGlosario } from '../../components/tablero/glosario';
+import { TERMINOS_DATAOPS, TITULO_GLOSARIO_DATAOPS } from './constants/glosarioDataops';
 import { useDraftState, useLoteFlow } from './context/LoteFlowContext';
 import useLecturaBeto from './hooks/useLecturaBeto';
 import { dataopsApi } from '../../api/dataopsApi';
@@ -64,15 +67,15 @@ export function resolverFasePaso2({ batchId, error, data, starting = false, cons
 }
 
 /** Estado de cada paso para el stepper, derivado de la fase (la vista solo informa; no inicia nada). */
-export function estadosPasosDesdeFase(fase) {
+export function estadosPasosDesdeFase(fase, existeLote = true) {
   return {
-    1: 'listo',
+    1: existeLote ? 'listo' : 'pendiente',
     2: (fase === 'analizando' || fase === 'preparando') ? 'en_curso' : (fase === 'terminado' || fase === 'consolidando' || fase === 'consolidado') ? 'listo' : 'pendiente',
     3: fase === 'consolidando' ? 'en_curso' : 'pendiente',
   };
 }
 
-export function PanelAnalisis({ fase, contexto, readOnly = false, tarea = null, consTask = null, prepTask = null, starting = false, consolidating = false, cancelingTask = false, onStart, onCancel, onConsolidate, onVerRevision }) {
+export function PanelAnalisis({ fase, contexto, readOnly = false, tarea = null, consTask = null, prepTask = null, starting = false, consolidating = false, cancelingTask = false, errorLectura = null, onRetry, onVolver, onStart, onCancel, onConsolidate, onVerRevision }) {
   const archivos = contexto?.archivos?.length || 0;
   const registros = contexto?.total_registros;
   const resumenLote = archivos
@@ -89,7 +92,17 @@ export function PanelAnalisis({ fase, contexto, readOnly = false, tarea = null, 
       </div>
     );
   } else if (fase === 'error') {
-    cuerpo = <div role="alert"><h2 className="serif-heading" style={{ fontSize: 18, marginBottom: 8 }}>No se pudo consultar el análisis</h2><p style={{ color: 'var(--color-slate-gray)', fontSize: 13 }}>Pulsa Actualizar para reintentarlo.</p></div>;
+    // Un solo aviso en línea con su acción; no se duplica con un toast (F1-BETO-01).
+    cuerpo = (
+      <div role="alert">
+        <h2 className="serif-heading" style={{ fontSize: 18, marginBottom: 8 }}>No se pudo consultar la lectura de este lote</h2>
+        <p style={{ color: 'var(--color-slate-gray)', fontSize: 13 }}>{mensajeError(errorLectura, 'El servidor no respondió.')} Vuelve a intentarlo o regresa a Ingesta.</p>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
+          {onRetry && <Button variant="ghost" className="btn-pill-gold" onClick={onRetry}>Reintentar</Button>}
+          {onVolver && <Button variant="ghost" onClick={onVolver}>Volver a Ingesta</Button>}
+        </div>
+      </div>
+    );
   } else if (fase === 'listo_para_analizar' || fase === 'interrumpido') {
     const reintento = fase === 'interrumpido';
     cuerpo = (
@@ -133,26 +146,26 @@ export function PanelAnalisis({ fase, contexto, readOnly = false, tarea = null, 
       <>
         <h2 className="serif-heading" style={{ fontSize: 20, display: 'flex', alignItems: 'center', gap: 8 }}><CheckCircle2 size={19} aria-hidden="true" color="var(--dataops-success-text)" /> Análisis terminado</h2>
         <p style={{ color: 'var(--color-slate-gray)', fontSize: 13, marginTop: 6, lineHeight: 1.5 }}>
-          Revisa los resultados de abajo. Al consolidar, los registros aceptados pasan al Data Warehouse y los dudosos quedan listos para revisión.
-          {consTask?.estado === 'ERROR' ? ' La consolidación anterior se interrumpió: puedes consolidar de nuevo.' : ''}
+          Revisa los resultados de abajo. Al preparar la revisión, los registros aceptados pasan al Data Warehouse y los dudosos quedan listos para que los decidas en el paso ③. El lote se cierra allí con «Consolidar lote».
+          {consTask?.estado === 'ERROR' ? ' La preparación anterior se interrumpió: puedes prepararla de nuevo.' : ''}
         </p>
         <div style={{ marginTop: 18 }}>
-          <Button variant="ghost" className="btn-pill-gold" style={ESTILO_PRINCIPAL} onClick={onConsolidate} isLoading={consolidating} loadingText="Consolidando…">Consolidar</Button>
+          <Button variant="ghost" className="btn-pill-gold" style={ESTILO_PRINCIPAL} onClick={onConsolidate} isLoading={consolidating} loadingText="Guardando…">Guardar aceptados y preparar revisión</Button>
         </div>
       </>
     );
   } else if (fase === 'consolidando') {
     cuerpo = (
       <>
-        <h2 className="serif-heading" style={{ fontSize: 20, marginBottom: 12 }}>Consolidando</h2>
-        <ProgresoTarea titulo="Consolidando lote al DW…" tarea={consTask} nota="Insertando hechos y preparando la bandeja de revisión." />
+        <h2 className="serif-heading" style={{ fontSize: 20, marginBottom: 12 }}>Preparando la revisión</h2>
+        <ProgresoTarea titulo="Guardando los registros aceptados en el Data Warehouse…" tarea={consTask} nota="Insertando hechos y preparando la bandeja de revisión." />
       </>
     );
   } else if (fase === 'consolidado') {
     cuerpo = (
       <>
-        <h2 className="serif-heading" style={{ fontSize: 20, display: 'flex', alignItems: 'center', gap: 8 }}><CheckCircle2 size={19} aria-hidden="true" color="var(--dataops-success-text)" /> Lote consolidado</h2>
-        <p style={{ color: 'var(--color-slate-gray)', fontSize: 13, marginTop: 6, lineHeight: 1.5 }}>Los registros ya están en el Data Warehouse. Revisa los casos que necesitan tu decisión.</p>
+        <h2 className="serif-heading" style={{ fontSize: 20, display: 'flex', alignItems: 'center', gap: 8 }}><CheckCircle2 size={19} aria-hidden="true" color="var(--dataops-success-text)" /> {readOnly ? 'Lote consolidado' : 'Revisión preparada'}</h2>
+        <p style={{ color: 'var(--color-slate-gray)', fontSize: 13, marginTop: 6, lineHeight: 1.5 }}>Los registros aceptados ya están en el Data Warehouse. Revisa los casos que necesitan tu decisión.</p>
         <div style={{ marginTop: 18 }}>
           <Button variant="ghost" className="btn-pill-gold" style={ESTILO_PRINCIPAL} onClick={onVerRevision}>Ver revisión <ArrowRight size={17} aria-hidden="true" /></Button>
         </div>
@@ -207,7 +220,7 @@ function LecturaBeto({ batchId }) {
   useEffect(() => {
     if (consPrevRef.current === 'EN_CURSO' && consTask?.estado === 'COMPLETADA') {
       queryClient.invalidateQueries({ queryKey: DATAOPS_QUERY_KEY });
-      sileoToast.success({ title: `Lote #${batchId} consolidado`, description: 'Ya puedes revisar los casos pendientes.' });
+      sileoToast.success({ title: `Revisión del lote #${batchId} preparada`, description: 'Ya puedes revisar los casos pendientes.' });
     }
     consPrevRef.current = consTask?.estado;
   }, [consTask?.estado, batchId]);
@@ -227,7 +240,7 @@ function LecturaBeto({ batchId }) {
   const summary = data?.resumen_ejecutivo;
   const pagination = data?.pagination;
   const fase = resolverFasePaso2({ batchId, error, data, starting, consEstado: consTask?.estado, prepEstado: prepTask?.estado, readOnly });
-  usePublicarEstadoPasos(2, estadosPasosDesdeFase(fase));
+  usePublicarEstadoPasos(2, estadosPasosDesdeFase(fase, Boolean(contexto && !error)));
   const setFilter = (key, value) => setFilters(prev => ({ ...prev, [key]: value, page: 1 }));
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -235,7 +248,6 @@ function LecturaBeto({ batchId }) {
     }, 300);
     return () => clearTimeout(timer);
   }, [input, filters.search, setFilters]);
-  useEffect(() => { if (error) sileoToast.error({ title: 'No se pudo consultar la lectura', description: mensajeError(error, 'Pulsa Actualizar para reintentarlo.') }); }, [error]);
   useEffect(() => {
     if (ready && pagination && filters.page > pagination.total_pages) setFilters(prev => ({ ...prev, page: pagination.total_pages }));
   }, [ready, pagination, filters.page, setFilters]);
@@ -278,15 +290,15 @@ function LecturaBeto({ batchId }) {
     try {
       await dataopsApi.confirmDwInsert({ id_lote: Number(batchId), solo_revision: false, en_segundo_plano: true });
       avisarTareaIniciada();
-      sileoToast.info({ title: 'Consolidación iniciada', description: 'Insertando registros al DW y preparando casos pendientes.' });
+      sileoToast.info({ title: 'Preparación de la revisión iniciada', description: 'Insertando registros al DW y preparando casos pendientes.' });
       await queryClient.invalidateQueries({ queryKey: DATAOPS_QUERY_KEY });
     } catch (err) {
       if (err.response?.status === 409) {
         // El servidor aún prepara la revisión o ya consolida: se actualiza el estado y se pide esperar.
-        sileoToast.warning({ title: 'Aún se prepara la revisión', description: 'Espera unos segundos y vuelve a pulsar Consolidar.' });
+        sileoToast.warning({ title: 'Aún se prepara la revisión', description: 'Espera unos segundos y vuelve a pulsar Guardar aceptados y preparar revisión.' });
         queryClient.invalidateQueries({ queryKey: DATAOPS_QUERY_KEY });
       } else {
-        sileoToast.error({ title: 'No se pudo iniciar la consolidación', description: mensajeError(err) });
+        sileoToast.error({ title: 'No se pudo preparar la revisión', description: mensajeError(err) });
       }
     } finally { setConsolidating(false); }
   };
@@ -298,9 +310,11 @@ function LecturaBeto({ batchId }) {
       <PanelAnalisis
         fase={fase} contexto={contexto} readOnly={readOnly} tarea={data?.tarea || tareaInicial} consTask={consTask} prepTask={prepTask}
         starting={starting} consolidating={consolidating} cancelingTask={cancelingTask}
+        errorLectura={error} onRetry={() => refetch()} onVolver={() => navigate(toDataopsPath('/ingesta', location.pathname))}
         onStart={start} onCancel={cancelReading} onConsolidate={consolidarDesdePaso2} onVerRevision={irARevision}
       />
 
+      {fase !== 'error' && <>
       {/* Punto de montaje de la consola de BETO. Datos disponibles aquí: batchId, fase (resolverFasePaso2) y data?.tarea (tarea LECTURA_BETO). */}
       <div data-slot="f14-consola-beto">
         <ConsolaBeto tarea={data?.tarea || tareaInicial} />
@@ -321,24 +335,24 @@ function LecturaBeto({ batchId }) {
 
       {!!batchId && (
         <div className="floating-artifact" style={{ padding: 24, marginBottom: 20 }}>
-          <div role="tablist" aria-label="Vistas de lectura" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div role="group" aria-label="Vistas de lectura" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {[['resultados', 'Resultados'], ['texto', 'Texto preparado']].map(([tabId, label]) => (
-              <Button key={tabId} variant="ghost" type="button" role="tab" aria-selected={activeTab === tabId} onClick={() => setActiveTab(tabId)} style={{ borderColor: activeTab === tabId ? 'var(--color-gira-gold)' : 'var(--color-border)', background: activeTab === tabId ? 'var(--dataops-info-bg)' : undefined, color: activeTab === tabId ? 'var(--dataops-info-text)' : undefined }}>
+              <Button key={tabId} variant="ghost" type="button" aria-pressed={activeTab === tabId} onClick={() => setActiveTab(tabId)} style={{ borderColor: activeTab === tabId ? 'var(--color-gira-gold)' : 'var(--color-border)', background: activeTab === tabId ? 'var(--dataops-info-bg)' : undefined, color: activeTab === tabId ? 'var(--dataops-info-text)' : undefined }}>
                 {label}
               </Button>
             ))}
           </div>
           {activeTab === 'resultados' && (
             <>
-              <p style={{ marginTop: 12, fontSize: 12, color: 'var(--color-slate-gray)' }}>85 % o más: directo · 60 % a menos de 85 %: marcado para revisión · Menos de 60 %: bandeja.</p>
+              <p style={{ marginTop: 12, fontSize: 12.5, color: 'var(--color-slate-gray)' }}><TerminoGlosario termino="Umbral del 85 %" titulo={TITULO_GLOSARIO_DATAOPS} terminos={TERMINOS_DATAOPS}>Umbral del 85 %</TerminoGlosario>: 85 % o más: directo · 60 % a menos de 85 %: marcado para revisión · Menos de 60 %: bandeja.</p>
               <details style={{ marginTop: 16 }}><summary style={{ cursor: 'pointer', color: 'var(--dataops-info-text)' }}>Cómo se decide el destino de un registro</summary>
                 <ul style={{ paddingLeft: 20, marginTop: 10, lineHeight: 1.7 }}>
                   <li><strong>85 % o más:</strong> aceptación directa cuando cumple las reglas de validación.</li>
                   <li><strong>Desde 60 % y menos de 85 %:</strong> se incorpora marcado para revisión al consolidar.</li>
                   <li><strong>Menos de 60 %:</strong> queda en la bandeja para revisión.</li>
-                </ul><p style={{ fontSize: 12, marginTop: 8, color: 'var(--color-slate-gray)' }}>Si falta un dato obligatorio o hay una inconsistencia, se requiere revisión aunque el índice alcance el 85 %. La consolidación se inicia con el botón Consolidar.</p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 10, fontSize: 11.5 }}>
-                  <span style={{ color: 'var(--color-slate-gray)', fontWeight: 600 }}>Cascada de resolución:</span>
+                </ul><p style={{ fontSize: 12, marginTop: 8, color: 'var(--color-slate-gray)' }}>Si falta un dato obligatorio o hay una inconsistencia, se requiere revisión aunque el índice alcance el 85 %. El botón Guardar aceptados y preparar revisión guarda en el Data Warehouse lo aceptado y deja listos los casos dudosos; el lote se cierra en el paso ③.</p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 10, fontSize: 12 }}>
+                  <span style={{ color: 'var(--color-slate-gray)', fontWeight: 600 }}><TerminoGlosario termino="Cascada de resolución" titulo={TITULO_GLOSARIO_DATAOPS} terminos={TERMINOS_DATAOPS}>Cascada de resolución</TerminoGlosario>:</span>
                   {['CI_EXACTA', 'REGLA_ENCABEZADO', 'FUZZY', 'REGEX', 'BETO'].map((k, i) => (
                     <React.Fragment key={k}>
                       {i > 0 && <span aria-hidden="true" style={{ color: 'var(--color-slate-gray)' }}>→</span>}
@@ -360,22 +374,44 @@ function LecturaBeto({ batchId }) {
             {[['Analizados', summary?.total_procesados], ['Aceptación directa', summary?.aceptados_automaticamente], ['En revisión', summary?.por_revisar, 'Banda 60–85 % de lectura; el paso ③ agrupa también casos por identidad o catálogo.'], ['Con incidencias', summary?.con_incidencias]].map(([label, value, nota]) => <div className="floating-artifact" key={label} style={{ padding: 18 }}><p style={{ fontSize: 12, color: 'var(--color-slate-gray)' }}>{label}</p><p style={{ fontSize: 25, marginTop: 6 }}>{isFetching ? 'Consultando…' : <AnimatedNumberV2 value={fmt(value)} animateOnceKey={`beto-${batchId}-${label}`} />}</p>{nota && <p style={{ fontSize: 11, color: 'var(--color-slate-gray)', marginTop: 6, lineHeight: 1.4 }}>{nota}</p>}</div>)}
           </div>
           <BetoCascadaResumen cascada={data?.resumen_cascada} />
-          <div className="floating-artifact" style={{ padding: 20, marginBottom: 20, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-            <label style={{ fontSize: 12 }}>Área<select className="dataops-select" value={filters.area} onChange={e => setFilter('area', e.target.value)} aria-label="Área"><option value="TODAS">Todas</option>{Object.entries(AREAS).map(([value, text]) => <option value={value} key={value}>{text}</option>)}</select></label>
-            <label style={{ fontSize: 12 }}>Condición<select className="dataops-select" value={filters.condition} onChange={e => setFilter('condition', e.target.value)} aria-label="Condición">{[['ALL','Todas'],['BAJA_CONFIANZA','Confianza menor al 85 %'],['CONFLICTOS','En revisión o con incidencias'],['CATALOGO','Sin coincidencia en catálogo'],['ABANDONO','Alerta de abandono']].map(([value,text]) => <option value={value} key={value}>{text}</option>)}</select></label>
-            <label style={{ fontSize: 12 }}>Dato identificado<select className="dataops-select" value={filters.entity} onChange={e => setFilter('entity', e.target.value)} aria-label="Dato identificado">{[['TODOS','Todos'],['ESTUDIANTE','Estudiante o cédula'],['MODULO','Módulo'],['DOCENTE','Docente'],['CALIFICACION','Nota'],['MONTO','Monto o concepto'],['ASISTENCIA','Asistencia']].map(([value,text]) => <option value={value} key={value}>{text}</option>)}</select></label>
-            <label style={{ fontSize: 12, flex: '1 1 220px' }}>Buscar<input className="dataops-select" aria-label="Buscar en la lectura" placeholder="Módulo, archivo o dato del registro" value={input} onChange={e => setInput(e.target.value)} maxLength={200} /></label>
-            <Button variant="ghost" onClick={() => { setFilters(INITIAL); setInput(''); }}>Limpiar filtros</Button>
+          <div className="floating-artifact" style={{ padding: 20, marginBottom: 20 }}>
+            <BarraFiltros
+              nombre="Filtros de la lectura"
+              etiquetaBusqueda="Buscar en la lectura"
+              filtros={[
+                { id: 'area', etiqueta: 'Área', placeholder: 'Todas', opciones: Object.entries(AREAS).map(([valor, etiqueta]) => ({ valor, etiqueta })) },
+                { id: 'condition', etiqueta: 'Condición', placeholder: 'Todas', opciones: [['BAJA_CONFIANZA', 'Confianza menor al 85 %'], ['CONFLICTOS', 'En revisión o con incidencias'], ['CATALOGO', 'Sin coincidencia en catálogo'], ['ABANDONO', 'Alerta de abandono']].map(([valor, etiqueta]) => ({ valor, etiqueta })) },
+                { id: 'entity', etiqueta: 'Dato identificado', placeholder: 'Todos', opciones: [['ESTUDIANTE', 'Estudiante o cédula'], ['MODULO', 'Módulo'], ['DOCENTE', 'Docente'], ['CALIFICACION', 'Nota'], ['MONTO', 'Monto o concepto'], ['ASISTENCIA', 'Asistencia']].map(([valor, etiqueta]) => ({ valor, etiqueta })) },
+              ]}
+              value={{ busqueda: input, filtros: {
+                ...(filters.area !== 'TODAS' ? { area: filters.area } : {}),
+                ...(filters.condition !== 'ALL' ? { condition: filters.condition } : {}),
+                ...(filters.entity !== 'TODOS' ? { entity: filters.entity } : {}),
+              } }}
+              onChange={(v) => {
+                setInput(v.busqueda ?? '');
+                const area = v.filtros?.area || 'TODAS';
+                const condition = v.filtros?.condition || 'ALL';
+                const entity = v.filtros?.entity || 'TODOS';
+                if (area !== filters.area || condition !== filters.condition || entity !== filters.entity) setFilters(prev => ({ ...prev, area, condition, entity, page: 1 }));
+              }}
+            />
           </div>
           <div className="floating-artifact" style={{ padding: 20 }} aria-busy={isFetching}>
-            {isFetching ? <BetoSkeleton /> : <div style={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label="Resultados de lectura BETO"><table className="dataops-table" style={{ width: '100%', tableLayout: 'fixed', textAlign: 'left' }}><thead><tr><th>Fila y documento</th><th>Módulo o concepto</th><th style={{ width: 100 }}>Índice</th><th>Resultado</th></tr></thead><tbody>{(data.registros || []).map(record => <RegistroBetoRow key={record.id} record={record} />)}</tbody></table>{!data.registros?.length && <p role="status" style={{ padding: 20 }}>No se encontraron registros para estos filtros.</p>}</div>}
+            {!isFetching && (data.registros || []).filter(filaSinModulo).length > 0 && (
+              <p style={{ fontSize: 12.5, color: 'var(--color-slate-gray)', margin: '0 0 10px' }} role="note">
+                En esta página, {(data.registros || []).filter(filaSinModulo).length.toLocaleString('es-BO')} de {(data.registros || []).length.toLocaleString('es-BO')} filas no traen módulo ni concepto identificado; se marcan como «Sin módulo».
+              </p>
+            )}
+            {isFetching ? <BetoSkeleton /> : <div style={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label="Resultados de lectura BETO"><table className="dataops-table" style={{ width: '100%', tableLayout: 'fixed', textAlign: 'left' }}><thead><tr><th>Fila y documento</th><th>Módulo o concepto</th><th style={{ width: 100 }}>Índice</th><th>Resultado</th></tr></thead><tbody>{(data.registros || []).map(record => <RegistroBetoRow key={record.id} record={record} />)}</tbody></table>{!data.registros?.length && <EstadoVacio titulo="No hay registros para estos filtros" motivo="Ningún registro de la lectura coincide con el área, la condición, el dato o la búsqueda elegidos." accion="Cambia o limpia los filtros." />}</div>}
             <Paginacion pagina={filters.page} totalPaginas={pagination?.total_pages || 1} total={pagination?.total_items || 0} filasPorPagina={FILAS_BETO} disabled={isFetching} onChange={value => setFilters(prev => ({ ...prev, page: value }))} />
           </div>
         </> : null}
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginTop: 20 }}>
+      </>}
+      {fase !== 'error' && <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginTop: 20 }}>
         <Button variant="ghost" onClick={() => navigate(toDataopsPath('/ingesta', location.pathname))}>Volver a carga de archivos</Button>
         {!!batchId && fase !== 'consolidado' && <Button variant="ghost" onClick={irARevision}>Ver revisión <ArrowRight size={15} /></Button>}
-      </div>
+      </div>}
       <BetoMetricasModal isOpen={metricasOpen} onClose={() => setMetricasOpen(false)} />
     </BatchFlowLayout>
   );

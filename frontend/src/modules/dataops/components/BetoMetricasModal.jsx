@@ -76,7 +76,7 @@ export default function BetoMetricasModal({ isOpen, onClose }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 18 }}>
           <div>
             <h2 className="serif-heading" style={{ fontSize: 20, display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
-              <Cpu size={20} color="var(--color-gira-gold, #D99B26)" /> Métricas del Modelo BETO
+              <Cpu size={20} color="var(--color-gira-gold)" /> Métricas del Modelo BETO
             </h2>
             <p style={{ fontSize: 12.5, color: 'var(--color-slate-gray)', marginTop: 4 }}>
               Cifras medidas; cada una indica sobre qué base se obtuvo.

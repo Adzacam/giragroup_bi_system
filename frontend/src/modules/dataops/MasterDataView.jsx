@@ -5,6 +5,7 @@ import { BookOpen, Building2, Filter, Sparkles, Trash2 } from 'lucide-react';
 import PageHeader from '../../components/shared/PageHeader';
 import Button from '../../components/shared/Button';
 import Paginacion from '../../components/shared/Paginacion';
+import { EstadoVacio } from '../../components/tablero';
 import DataOpsTabs from './components/DataOpsTabs';
 import { catalogApi } from '../../api/catalogApi';
 import { dataopsApi } from '../../api/dataopsApi';
@@ -23,7 +24,7 @@ const tabs = [
   { id: 'instituciones', label: 'Instituciones', icon: Building2 },
 ];
 
-export default function MasterDataView() {
+export default function MasterDataView({ embebido = false } = {}) {
   const { refreshNotifications } = useNotifications();
   const { role } = useAuth();
   const isAdmin = String(role || '').toUpperCase() === 'ADMIN';
@@ -87,10 +88,6 @@ export default function MasterDataView() {
     retry: 1,
     placeholderData: previous => previous,
   });
-
-  useEffect(() => {
-    if (error) sileoToast.error({ title: 'No se pudo consultar el catálogo', description: mensajeError(error) });
-  }, [error]);
 
   useEffect(() => {
     if (!isFetching && data?.pagination && page > data.pagination.total_pages) {
@@ -190,6 +187,11 @@ export default function MasterDataView() {
   const totalSinUso = data?.resumen?.total_sin_uso ?? 0;
   const pageSize = data?.pagination?.page_size || 20;
   const gruposInst = data?.grupos || { propia: 0, convenio: 0 };
+  // Columnas que solo aportan ruido cuando casi todas las filas están vacías o no hay nada que hacer (F1-MAE-02, F1-MAE-03).
+  const filasPagina = data?.data || [];
+  const vaciosPrograma = filasPagina.filter(r => !r.programa).length;
+  const mostrarPrograma = filasPagina.length === 0 || vaciosPrograma / filasPagina.length <= 0.9;
+  const hayEliminables = filasPagina.some(r => Number(r.en_uso) === 0);
 
   const field = (key, label, required = false, maxLength = 200, autoFocus = false) => (
     <label style={{ display: 'grid', gap: 6, fontSize: 13 }}>
@@ -206,31 +208,41 @@ export default function MasterDataView() {
     </label>
   );
 
+  const acciones = (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+      <Button variant="ghost" isLoading={isFetching} loadingText="Consultando…" disabled={busy} onClick={refresh}>
+        Actualizar
+      </Button>
+      {tipo === 'modulos' && isAdmin && totalSinUso > 0 && (
+        <Button variant="ghost" disabled={busy} onClick={openCleanupPreview}>
+          <Trash2 size={15} aria-hidden="true" style={{ marginRight: 6 }} />
+          Limpiar módulos sin uso{totalSinUso > 0 ? ` (${totalSinUso})` : ''}
+        </Button>
+      )}
+      {tipo === 'modulos' && (
+        <Button disabled={busy} onClick={() => { setForm(EMPTY); setModal(true); }}>
+          Nuevo módulo
+        </Button>
+      )}
+    </div>
+  );
+
   return (
     <div style={{ maxWidth: 1400, margin: '0 auto', paddingBottom: 40 }}>
-      <PageHeader
-        category="DATOS MAESTROS"
-        title="Catálogo de referencia"
-        subtitle="Consulta los módulos e instituciones que utiliza el sistema. Las tablas muestran veinte registros por página."
-        action={
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-            <Button variant="ghost" isLoading={isFetching} loadingText="Consultando…" disabled={busy} onClick={refresh}>
-              Actualizar
-            </Button>
-            {tipo === 'modulos' && isAdmin && totalSinUso > 0 && (
-              <Button variant="ghost" disabled={busy} onClick={openCleanupPreview}>
-                <Trash2 size={15} aria-hidden="true" style={{ marginRight: 6 }} />
-                Limpiar módulos sin uso{totalSinUso > 0 ? ` (${totalSinUso})` : ''}
-              </Button>
-            )}
-            {tipo === 'modulos' && (
-              <Button disabled={busy} onClick={() => { setForm(EMPTY); setModal(true); }}>
-                Nuevo módulo
-              </Button>
-            )}
-          </div>
-        }
-      />
+      {/* V1.1-F (F1-MAE-01): dentro de Catálogos maestros la página ya tiene su h1; aquí va un h2. */}
+      {embebido ? (
+        <div className="mdv-encabezado-embebido" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '8px 0 16px' }}>
+          <h2 style={{ margin: 0, fontSize: 18 }}>Catálogo de referencia</h2>
+          {acciones}
+        </div>
+      ) : (
+        <PageHeader
+          category="Datos maestros"
+          title="Catálogo de referencia"
+          subtitle="Consulta los módulos e instituciones que utiliza el sistema. Las tablas muestran veinte registros por página."
+          action={acciones}
+        />
+      )}
 
       <DataOpsTabs
         tabs={tabs}
@@ -377,10 +389,10 @@ export default function MasterDataView() {
                     <th>Registro</th>
                     <th>Nombre</th>
                     <th>Código</th>
-                    <th>Programa</th>
+                    {mostrarPrograma && <th>Programa</th>}
                     <th>Institución</th>
                     <th>En uso</th>
-                    <th>Acción</th>
+                    {hayEliminables && <th>Acción</th>}
                   </tr>
                 ) : (
                   <tr>
@@ -400,25 +412,31 @@ export default function MasterDataView() {
                       <td data-label="Registro">{row.id}</td>
                       <td data-label="Nombre">{row.nombre || 'Sin dato'}</td>
                       <td data-label="Código">{row.codigo || 'Sin dato'}</td>
-                      <td data-label="Programa">{row.programa || 'Sin dato'}</td>
+                      {mostrarPrograma && <td data-label="Programa">{row.programa || 'Sin dato'}</td>}
                       <td data-label="Institución">{row.institucion || 'Sin dato'}</td>
                       <td data-label="En uso">
                         <span className={`cat-badge ${Number(row.en_uso) > 0 ? 'cat-badge--en-uso' : 'cat-badge--sin-uso'}`}>
                           {Number(row.en_uso) > 0 ? `${row.en_uso} ${plural(row.en_uso, 'hecho', 'hechos')}` : 'Sin uso'}
                         </span>
                       </td>
-                      <td data-label="Acción">
-                        <Button
-                          variant="ghost"
-                          disabled={busy || Number(row.en_uso) > 0}
-                          title={Number(row.en_uso) > 0 ? 'Tiene hechos vinculados; no se puede eliminar' : 'Eliminar módulo sin referencias'}
-                          isLoading={deleting === row.id}
-                          loadingText="Procesando…"
-                          onClick={() => remove(row)}
-                        >
-                          Eliminar
-                        </Button>
-                      </td>
+                      {hayEliminables && (
+                        <td data-label="Acción">
+                          {Number(row.en_uso) === 0 && (
+                            <Button
+                              variant="ghost"
+                              disabled={busy}
+                              title="Eliminar módulo sin referencias"
+                              aria-label={`Eliminar el módulo ${row.nombre || row.id}, sin uso`}
+                              isLoading={deleting === row.id}
+                              loadingText="Procesando…"
+                              onClick={() => remove(row)}
+                              style={{ minHeight: 32 }}
+                            >
+                              Eliminar
+                            </Button>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   ) : (
                     <tr key={row.id} className="cat-row-enter" style={{ animationDelay: `${Math.min(idx, 10) * 18}ms` }}>
@@ -443,7 +461,13 @@ export default function MasterDataView() {
                 )}
               </tbody>
             </table>
-            {!data.data.length && <p role="status" style={{ padding: 20 }}>No hay registros para esta búsqueda.</p>}
+            {!data.data.length && (
+              <EstadoVacio
+                titulo="No hay registros para esta búsqueda"
+                motivo="Ningún registro del catálogo coincide con el texto buscado o con los filtros elegidos."
+                accion="Cambia el texto, quita los filtros o pulsa Limpiar."
+              />
+            )}
           </div>
         )}
         {!isFetching && !error && (
@@ -503,7 +527,7 @@ export default function MasterDataView() {
               Esta acción eliminará únicamente los módulos sin uso.
             </p>
             {cleanupPreview.muestra?.length > 0 && (
-              <div style={{ maxHeight: 220, overflow: 'auto', border: '1px solid var(--color-border, #e2e8f0)', borderRadius: 8, padding: 8 }}>
+              <div style={{ maxHeight: 220, overflow: 'auto', border: '1px solid var(--color-border)', borderRadius: 8, padding: 8 }}>
                 <table className="dataops-table" style={{ width: '100%', fontSize: 12 }}>
                   <thead>
                     <tr>

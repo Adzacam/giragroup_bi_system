@@ -1,0 +1,19 @@
+/* V1.1-D3: vista de recaudación. Solo tokens del tablero (--v2-tab-*, --v2-seq-*, --v2-cat-*). */
+.rc-sin-fuente {
+  display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; min-width: 0;
+  background: var(--v2-tab-surface); border: 1px dashed var(--v2-tab-border); border-left: 3px solid var(--v2-tab-warn);
+  border-radius: 12px; list-style: none;
+}
+.rc-sin-fuente h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--v2-tab-text); }
+.rc-sin-fuente p { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--v2-tab-text-muted); }
+
+.rc-busqueda { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rc-busqueda label { font-size: 13px; font-weight: 600; color: var(--v2-tab-text); }
+.rc-busqueda input {
+  flex: 1 1 260px; min-width: 0; padding: 8px 10px; font-size: 14px; color: var(--v2-tab-text);
+  background: var(--v2-tab-surface); border: 1px solid var(--v2-tab-border); border-radius: 8px;
+}
+.rc-busqueda input:focus-visible { outline: 2px solid var(--v2-tab-text); outline-offset: 1px; }
+.rc-busqueda__ayuda { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--v2-tab-text-muted); }
+.rc-fuente { margin: 0; font-size: 12px; color: var(--v2-tab-text-muted); }
+.rc-prog { display: inline-block; max-width: 44ch; white-space: normal; overflow-wrap: anywhere; }

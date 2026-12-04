@@ -5,15 +5,15 @@
   La tipografía monoespaciada solo vive en el área de líneas.
 */
 .cbeto {
-  --cb-fondo: color-mix(in srgb, var(--color-gira-navy, #0C1E33) 92%, #000);
-  --cb-fondo-cab: var(--color-gira-navy, #0C1E33);
+  --cb-fondo: color-mix(in srgb, var(--color-gira-navy) 92%, #000);
+  --cb-fondo-cab: var(--color-gira-navy);
   --cb-linea: rgba(255, 255, 255, 0.10);
   --cb-texto: #E9ECF1;
   --cb-tenue: #98A2B3;
   --cb-alta: #4ADE80;
-  --cb-media: var(--color-gira-gold-light, #F1B844);
+  --cb-media: var(--color-gira-gold-light);
   --cb-baja: #FCA5A5;
-  --cb-foco: var(--color-gira-gold-light, #F1B844);
+  --cb-foco: var(--color-gira-gold-light);
 
   margin-bottom: 20px;
   border-radius: 14px;

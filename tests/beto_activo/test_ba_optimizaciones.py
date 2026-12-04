@@ -278,16 +278,16 @@ def test_ci_exacta_no_es_sobrescrita_por_indice_beto_bajo(entorno, monkeypatch, 
     lote = Lote(institucion="Prueba", periodo="2024")
     entorno.add(lote)
     entorno.flush()
-    entorno.add(DimEstudiante(nombre_completo="CARDENAS MAMANI GOMEZ", ci="8645347", ci_numero="8645347", fk_estado="A"))
+    entorno.add(DimEstudiante(nombre_completo="JHOVANNA DANIELA ROBLES", ci="8645913", ci_numero="8645913", fk_estado="A"))
     entorno.add(DimModulo(nombre_modulo="POS-5381 · Módulo 1", pos_code="POS-5381-M01", programa="DIPLOMADO"))
     entorno.commit()
     buf = io.BytesIO()
     pd.DataFrame([{
         "POS - ACTAS": 5381,
-        "CÉDULA DE IDENTIDAD": "8645347",
+        "CÉDULA DE IDENTIDAD": "8645913",
         "MES INICO": 12,
         "AÑO INCIO": 2024,
-        "NOMBRE COMPLETO": "CARDENAS MAMANI GOMEZ",
+        "NOMBRE COMPLETO": "JHOVANNA DANIELA ROBLES",
         "MÓDULO 1": 91,
     }]).to_excel(buf, index=False)
     p = tmp_path / "arca.xlsx"

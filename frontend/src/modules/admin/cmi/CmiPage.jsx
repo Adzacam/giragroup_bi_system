@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import CmiScorecard from './scorecard/CmiScorecard';
 import CmiConfiguracion from './CmiConfiguracion';
-import GlosarioCmi from './GlosarioCmi';
+import { GlosarioContextual } from '../../../components/tablero/glosario';
+import { TERMINOS_LOCALES } from './glosarioTextos';
 import CmiHeader from './CmiHeader';
 import CmiModeSwitch from './CmiModeSwitch';
 import PrediccionPage from './prediccion/PrediccionPage';
@@ -72,9 +73,40 @@ export default function CmiPage() {
       />
 
       <div className="v2-parent-child-panel">
-        {activeMode === 'A' && <GlosarioCmi tema="scorecard" />}
-        {activeMode === 'B' && <GlosarioCmi tema="prediccion" />}
-        {activeMode === 'C' && puedeConfigurar && <GlosarioCmi tema="configuracion" />}
+        {activeMode === 'A' && (
+          <div className="cmi-glosario-fila">
+            <GlosarioContextual
+              seccion="general"
+              titulo="Vista general"
+              etiqueta="Cómo leer el Cuadro de Mando"
+              terminos={TERMINOS_LOCALES.general}
+            />
+            <span className="cmi-eyebrow">Cómo leer el Cuadro de Mando</span>
+          </div>
+        )}
+        {activeMode === 'B' && (
+          <div className="cmi-glosario-fila">
+            <GlosarioContextual
+              seccion="proyecciones"
+              titulo="Proyecciones"
+              etiqueta="Cómo leer las proyecciones"
+              terminos={TERMINOS_LOCALES.proyecciones}
+            />
+            <span className="cmi-eyebrow">Cómo leer las proyecciones</span>
+          </div>
+        )}
+        {activeMode === 'C' && puedeConfigurar && (
+          <div className="cmi-glosario-fila">
+            <GlosarioContextual
+              seccion="configuracion"
+              titulo="Configuración"
+              etiqueta="Cómo configurar los indicadores"
+              terminos={TERMINOS_LOCALES.configuracion}
+              mostrarIdentificador
+            />
+            <span className="cmi-eyebrow">Cómo configurar los indicadores</span>
+          </div>
+        )}
         {activeMode === 'A' && <CmiScorecard />}
         {activeMode === 'C' && puedeConfigurar && <CmiConfiguracion />}
       </div>

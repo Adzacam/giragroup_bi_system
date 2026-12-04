@@ -54,7 +54,7 @@ export default function DemoAccountsSelector({ currentEmail, onSelectAccount, de
         aria-expanded={isOpen}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Shield size={14} color="var(--color-sienna-brown, #D99B26)" />
+          <Shield size={14} color="var(--color-sienna-brown)" />
           <span style={{ letterSpacing: '0.3px' }}>
             Rol de Acceso (Validado)
           </span>
@@ -63,7 +63,7 @@ export default function DemoAccountsSelector({ currentEmail, onSelectAccount, de
               style={{
                 fontSize: '10px',
                 fontWeight: 700,
-                color: 'var(--color-sienna-brown, #D99B26)',
+                color: 'var(--color-sienna-brown)',
                 backgroundColor: 'rgba(217, 155, 38, 0.12)',
                 padding: '2px 8px',
                 borderRadius: '9999px',
@@ -121,7 +121,7 @@ export default function DemoAccountsSelector({ currentEmail, onSelectAccount, de
                     padding: '9px 11px',
                     borderRadius: '10px',
                     border: isSelected
-                      ? '1.5px solid var(--color-gira-gold, #D99B26)'
+                      ? '1.5px solid var(--color-gira-gold)'
                       : '1px solid var(--color-border)',
                     backgroundColor: isSelected
                       ? 'var(--color-mist-gray)'
@@ -134,7 +134,7 @@ export default function DemoAccountsSelector({ currentEmail, onSelectAccount, de
                   onMouseEnter={(e) => {
                     if (!isSelected) {
                       e.currentTarget.style.backgroundColor = 'var(--color-mist-gray)';
-                      e.currentTarget.style.borderColor = 'var(--color-sienna-brown, #D99B26)';
+                      e.currentTarget.style.borderColor = 'var(--color-sienna-brown)';
                     }
                   }}
                   onMouseLeave={(e) => {
@@ -168,7 +168,7 @@ export default function DemoAccountsSelector({ currentEmail, onSelectAccount, de
                         fontFamily: 'var(--font-mono)',
                         fontSize: '11px',
                         color: isSelected
-                          ? 'var(--color-gira-gold, #D99B26)'
+                          ? 'var(--color-gira-gold)'
                           : 'var(--color-ash-gray)',
                       }}
                     >

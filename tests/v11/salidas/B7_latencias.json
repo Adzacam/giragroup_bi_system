@@ -1,0 +1,1164 @@
+{
+  "medicion": "en proceso (FastAPI TestClient, usuario ADMIN) contra la copia; sin gateway ni red",
+  "n_peticiones": 50,
+  "umbral_p95_ms": 800.0,
+  "criterio": "B7.1 se evalua sobre p95 en frio",
+  "todos_cumplen": true,
+  "resultados": [
+    {
+      "endpoint": "cmi/kpis/KPI-01/desglose dim=programa_origen g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-01/desglose",
+      "params": {
+        "dim": "programa_origen",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 416.9,
+        "p95_ms": 439.9,
+        "max_ms": 456.8
+      },
+      "cache": {
+        "p50_ms": 5.8,
+        "p95_ms": 6.5,
+        "max_ms": 6.9
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-02/desglose dim=categoria g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-02/desglose",
+      "params": {
+        "dim": "categoria",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 387.6,
+        "p95_ms": 398.2,
+        "max_ms": 422.2
+      },
+      "cache": {
+        "p50_ms": 3.6,
+        "p95_ms": 4.2,
+        "max_ms": 4.4
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-03/desglose dim=mes g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-03/desglose",
+      "params": {
+        "dim": "mes",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 385.5,
+        "p95_ms": 402.9,
+        "max_ms": 431.4
+      },
+      "cache": {
+        "p50_ms": 3.4,
+        "p95_ms": 4.0,
+        "max_ms": 4.4
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-04/desglose dim=programa_origen g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-04/desglose",
+      "params": {
+        "dim": "programa_origen",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 418.5,
+        "p95_ms": 429.7,
+        "max_ms": 434.1
+      },
+      "cache": {
+        "p50_ms": 5.4,
+        "p95_ms": 6.0,
+        "max_ms": 6.1
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-05/desglose dim=programa_origen g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-05/desglose",
+      "params": {
+        "dim": "programa_origen",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 415.2,
+        "p95_ms": 423.8,
+        "max_ms": 426.7
+      },
+      "cache": {
+        "p50_ms": 5.3,
+        "p95_ms": 5.9,
+        "max_ms": 6.1
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-06/desglose dim=mes g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-06/desglose",
+      "params": {
+        "dim": "mes",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 387.8,
+        "p95_ms": 396.6,
+        "max_ms": 405.4
+      },
+      "cache": {
+        "p50_ms": 3.5,
+        "p95_ms": 4.0,
+        "max_ms": 4.2
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-07/desglose dim=mes g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-07/desglose",
+      "params": {
+        "dim": "mes",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 394.5,
+        "p95_ms": 415.5,
+        "max_ms": 425.2
+      },
+      "cache": {
+        "p50_ms": 3.6,
+        "p95_ms": 4.3,
+        "max_ms": 4.7
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-08/desglose dim=mes g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-08/desglose",
+      "params": {
+        "dim": "mes",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 391.9,
+        "p95_ms": 401.2,
+        "max_ms": 412.5
+      },
+      "cache": {
+        "p50_ms": 3.8,
+        "p95_ms": 4.8,
+        "max_ms": 5.3
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-09/desglose dim=programa g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-09/desglose",
+      "params": {
+        "dim": "programa",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 417.7,
+        "p95_ms": 423.6,
+        "max_ms": 434.3
+      },
+      "cache": {
+        "p50_ms": 5.3,
+        "p95_ms": 6.0,
+        "max_ms": 6.2
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-10/desglose dim=mes g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-10/desglose",
+      "params": {
+        "dim": "mes",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 397.5,
+        "p95_ms": 423.9,
+        "max_ms": 463.9
+      },
+      "cache": {
+        "p50_ms": 3.5,
+        "p95_ms": 4.0,
+        "max_ms": 4.2
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-11/desglose dim=mes g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-11/desglose",
+      "params": {
+        "dim": "mes",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 402.8,
+        "p95_ms": 450.9,
+        "max_ms": 498.5
+      },
+      "cache": {
+        "p50_ms": 3.6,
+        "p95_ms": 4.5,
+        "max_ms": 4.9
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-12/desglose dim=mes g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-12/desglose",
+      "params": {
+        "dim": "mes",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 393.4,
+        "p95_ms": 407.2,
+        "max_ms": 420.7
+      },
+      "cache": {
+        "p50_ms": 3.7,
+        "p95_ms": 4.4,
+        "max_ms": 5.7
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-13/desglose dim=mes g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-13/desglose",
+      "params": {
+        "dim": "mes",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 395.1,
+        "p95_ms": 405.3,
+        "max_ms": 423.3
+      },
+      "cache": {
+        "p50_ms": 3.9,
+        "p95_ms": 4.4,
+        "max_ms": 4.9
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-14/desglose dim=mes g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-14/desglose",
+      "params": {
+        "dim": "mes",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 393.8,
+        "p95_ms": 406.1,
+        "max_ms": 420.1
+      },
+      "cache": {
+        "p50_ms": 3.9,
+        "p95_ms": 4.6,
+        "max_ms": 5.0
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-15/desglose dim=programa_origen g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-15/desglose",
+      "params": {
+        "dim": "programa_origen",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 425.9,
+        "p95_ms": 443.3,
+        "max_ms": 507.4
+      },
+      "cache": {
+        "p50_ms": 4.3,
+        "p95_ms": 5.1,
+        "max_ms": 5.6
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-16/desglose dim=programa_origen g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-16/desglose",
+      "params": {
+        "dim": "programa_origen",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 415.5,
+        "p95_ms": 427.9,
+        "max_ms": 434.4
+      },
+      "cache": {
+        "p50_ms": 5.6,
+        "p95_ms": 6.5,
+        "max_ms": 6.8
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-17/desglose dim=programa g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-17/desglose",
+      "params": {
+        "dim": "programa",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 427.0,
+        "p95_ms": 459.6,
+        "max_ms": 462.9
+      },
+      "cache": {
+        "p50_ms": 5.5,
+        "p95_ms": 8.8,
+        "max_ms": 9.6
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-19/desglose dim=mes g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-19/desglose",
+      "params": {
+        "dim": "mes",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 598.8,
+        "p95_ms": 619.5,
+        "max_ms": 626.2
+      },
+      "cache": {
+        "p50_ms": 3.7,
+        "p95_ms": 7.1,
+        "max_ms": 10.6
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-20/desglose dim=mes g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-20/desglose",
+      "params": {
+        "dim": "mes",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 576.8,
+        "p95_ms": 593.1,
+        "max_ms": 600.5
+      },
+      "cache": {
+        "p50_ms": 3.7,
+        "p95_ms": 5.9,
+        "max_ms": 7.4
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-21/desglose dim=programa_origen g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-21/desglose",
+      "params": {
+        "dim": "programa_origen",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 410.7,
+        "p95_ms": 473.4,
+        "max_ms": 504.6
+      },
+      "cache": {
+        "p50_ms": 5.8,
+        "p95_ms": 6.7,
+        "max_ms": 7.4
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-22/desglose dim=institucion g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-22/desglose",
+      "params": {
+        "dim": "institucion",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 397.5,
+        "p95_ms": 415.9,
+        "max_ms": 422.5
+      },
+      "cache": {
+        "p50_ms": 3.7,
+        "p95_ms": 4.1,
+        "max_ms": 4.3
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "cmi/kpis/KPI-23/desglose dim=escuela g=2025",
+      "url": "/api/v1/cmi/kpis/KPI-23/desglose",
+      "params": {
+        "dim": "escuela",
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 391.7,
+        "p95_ms": 429.2,
+        "max_ms": 466.0
+      },
+      "cache": {
+        "p50_ms": 4.0,
+        "p95_ms": 5.1,
+        "max_ms": 5.9
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "glosario seccion=None",
+      "url": "/api/v1/glosario",
+      "params": {},
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 3.3,
+        "p95_ms": 4.6,
+        "max_ms": 5.6
+      },
+      "cache": {
+        "p50_ms": 3.1,
+        "p95_ms": 4.1,
+        "max_ms": 6.0
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "glosario seccion=kpis",
+      "url": "/api/v1/glosario",
+      "params": {
+        "seccion": "kpis"
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 4.3,
+        "p95_ms": 5.7,
+        "max_ms": 6.0
+      },
+      "cache": {
+        "p50_ms": 3.5,
+        "p95_ms": 4.4,
+        "max_ms": 4.6
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "glosario seccion=general",
+      "url": "/api/v1/glosario",
+      "params": {
+        "seccion": "general"
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 4.2,
+        "p95_ms": 4.9,
+        "max_ms": 5.7
+      },
+      "cache": {
+        "p50_ms": 3.4,
+        "p95_ms": 4.5,
+        "max_ms": 5.2
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/financiera/resumen sin filtros",
+      "url": "/api/v1/areas/financiera/resumen",
+      "params": {},
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 209.2,
+        "p95_ms": 225.2,
+        "max_ms": 240.9
+      },
+      "cache": {
+        "p50_ms": 4.0,
+        "p95_ms": 5.3,
+        "max_ms": 6.3
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/financiera/resumen g=2025",
+      "url": "/api/v1/areas/financiera/resumen",
+      "params": {
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 5.4,
+        "p95_ms": 6.2,
+        "max_ms": 6.7
+      },
+      "cache": {
+        "p50_ms": 4.3,
+        "p95_ms": 6.8,
+        "max_ms": 9.0
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/financiera/resumen g=2025 mes=6 escuela",
+      "url": "/api/v1/areas/financiera/resumen",
+      "params": {
+        "gestion": 2025,
+        "mes": 6,
+        "escuela": "Negocios"
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 5.1,
+        "p95_ms": 6.3,
+        "max_ms": 7.5
+      },
+      "cache": {
+        "p50_ms": 3.9,
+        "p95_ms": 4.9,
+        "max_ms": 6.4
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/financiera/cobranza sin filtros",
+      "url": "/api/v1/areas/financiera/cobranza",
+      "params": {},
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 52.7,
+        "p95_ms": 57.3,
+        "max_ms": 66.9
+      },
+      "cache": {
+        "p50_ms": 3.7,
+        "p95_ms": 4.7,
+        "max_ms": 4.9
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/financiera/cobranza g=2025",
+      "url": "/api/v1/areas/financiera/cobranza",
+      "params": {
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 32.8,
+        "p95_ms": 35.8,
+        "max_ms": 39.4
+      },
+      "cache": {
+        "p50_ms": 3.9,
+        "p95_ms": 4.8,
+        "max_ms": 5.2
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/financiera/cobranza g=2025 mes=6 escuela",
+      "url": "/api/v1/areas/financiera/cobranza",
+      "params": {
+        "gestion": 2025,
+        "mes": 6,
+        "escuela": "Negocios"
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 31.4,
+        "p95_ms": 35.4,
+        "max_ms": 41.9
+      },
+      "cache": {
+        "p50_ms": 3.8,
+        "p95_ms": 4.7,
+        "max_ms": 6.1
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/financiera/cartera sin filtros",
+      "url": "/api/v1/areas/financiera/cartera",
+      "params": {},
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 42.6,
+        "p95_ms": 47.7,
+        "max_ms": 49.9
+      },
+      "cache": {
+        "p50_ms": 3.4,
+        "p95_ms": 4.0,
+        "max_ms": 5.5
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/financiera/cartera g=2025",
+      "url": "/api/v1/areas/financiera/cartera",
+      "params": {
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 29.6,
+        "p95_ms": 32.8,
+        "max_ms": 36.4
+      },
+      "cache": {
+        "p50_ms": 3.4,
+        "p95_ms": 3.9,
+        "max_ms": 4.4
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/financiera/cartera g=2025 mes=6 escuela",
+      "url": "/api/v1/areas/financiera/cartera",
+      "params": {
+        "gestion": 2025,
+        "mes": 6,
+        "escuela": "Negocios"
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 22.2,
+        "p95_ms": 25.4,
+        "max_ms": 27.6
+      },
+      "cache": {
+        "p50_ms": 3.1,
+        "p95_ms": 3.8,
+        "max_ms": 5.3
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/financiera/rentabilidad sin filtros",
+      "url": "/api/v1/areas/financiera/rentabilidad",
+      "params": {},
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 10.6,
+        "p95_ms": 11.7,
+        "max_ms": 91.2
+      },
+      "cache": {
+        "p50_ms": 6.6,
+        "p95_ms": 7.6,
+        "max_ms": 7.7
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/financiera/rentabilidad g=2025",
+      "url": "/api/v1/areas/financiera/rentabilidad",
+      "params": {
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 11.1,
+        "p95_ms": 17.1,
+        "max_ms": 18.3
+      },
+      "cache": {
+        "p50_ms": 6.8,
+        "p95_ms": 7.2,
+        "max_ms": 7.4
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/financiera/rentabilidad g=2025 mes=6 escuela",
+      "url": "/api/v1/areas/financiera/rentabilidad",
+      "params": {
+        "gestion": 2025,
+        "mes": 6,
+        "escuela": "Negocios"
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 8.3,
+        "p95_ms": 10.1,
+        "max_ms": 12.5
+      },
+      "cache": {
+        "p50_ms": 3.7,
+        "p95_ms": 4.2,
+        "max_ms": 4.5
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/financiera/techos sin filtros",
+      "url": "/api/v1/areas/financiera/techos",
+      "params": {},
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 4.8,
+        "p95_ms": 5.5,
+        "max_ms": 6.1
+      },
+      "cache": {
+        "p50_ms": 3.2,
+        "p95_ms": 3.7,
+        "max_ms": 5.0
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/financiera/techos g=2025",
+      "url": "/api/v1/areas/financiera/techos",
+      "params": {
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 4.7,
+        "p95_ms": 6.4,
+        "max_ms": 7.8
+      },
+      "cache": {
+        "p50_ms": 3.0,
+        "p95_ms": 3.6,
+        "max_ms": 3.8
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/financiera/techos g=2025 mes=6 escuela",
+      "url": "/api/v1/areas/financiera/techos",
+      "params": {
+        "gestion": 2025,
+        "mes": 6,
+        "escuela": "Negocios"
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 5.9,
+        "p95_ms": 6.6,
+        "max_ms": 6.9
+      },
+      "cache": {
+        "p50_ms": 3.1,
+        "p95_ms": 3.5,
+        "max_ms": 3.8
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/academica/inscritos sin filtros",
+      "url": "/api/v1/areas/academica/inscritos",
+      "params": {},
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 123.6,
+        "p95_ms": 131.4,
+        "max_ms": 154.2
+      },
+      "cache": {
+        "p50_ms": 5.1,
+        "p95_ms": 6.0,
+        "max_ms": 6.5
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/academica/inscritos g=2025",
+      "url": "/api/v1/areas/academica/inscritos",
+      "params": {
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 67.8,
+        "p95_ms": 75.0,
+        "max_ms": 80.8
+      },
+      "cache": {
+        "p50_ms": 5.3,
+        "p95_ms": 6.6,
+        "max_ms": 7.8
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/academica/inscritos g=2025 programa",
+      "url": "/api/v1/areas/academica/inscritos",
+      "params": {
+        "gestion": 2025,
+        "programa": "PROGRAMA EXPERTO EN MICROSOFT EXCEL"
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 135.7,
+        "p95_ms": 145.0,
+        "max_ms": 160.4
+      },
+      "cache": {
+        "p50_ms": 4.9,
+        "p95_ms": 7.0,
+        "max_ms": 9.7
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/academica/perfil sin filtros",
+      "url": "/api/v1/areas/academica/perfil",
+      "params": {},
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 29.0,
+        "p95_ms": 30.8,
+        "max_ms": 33.0
+      },
+      "cache": {
+        "p50_ms": 4.5,
+        "p95_ms": 6.1,
+        "max_ms": 8.7
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/academica/perfil g=2025",
+      "url": "/api/v1/areas/academica/perfil",
+      "params": {
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 22.1,
+        "p95_ms": 24.8,
+        "max_ms": 26.1
+      },
+      "cache": {
+        "p50_ms": 4.4,
+        "p95_ms": 4.8,
+        "max_ms": 5.3
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/academica/perfil g=2025 programa",
+      "url": "/api/v1/areas/academica/perfil",
+      "params": {
+        "gestion": 2025,
+        "programa": "PROGRAMA EXPERTO EN MICROSOFT EXCEL"
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 75.9,
+        "p95_ms": 78.3,
+        "max_ms": 168.0
+      },
+      "cache": {
+        "p50_ms": 4.5,
+        "p95_ms": 5.2,
+        "max_ms": 5.5
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/academica/docentes sin filtros",
+      "url": "/api/v1/areas/academica/docentes",
+      "params": {},
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 205.2,
+        "p95_ms": 212.7,
+        "max_ms": 219.6
+      },
+      "cache": {
+        "p50_ms": 6.8,
+        "p95_ms": 8.2,
+        "max_ms": 9.4
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/academica/docentes g=2025",
+      "url": "/api/v1/areas/academica/docentes",
+      "params": {
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 226.6,
+        "p95_ms": 234.0,
+        "max_ms": 236.6
+      },
+      "cache": {
+        "p50_ms": 6.6,
+        "p95_ms": 8.5,
+        "max_ms": 10.1
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/academica/docentes g=2025 programa",
+      "url": "/api/v1/areas/academica/docentes",
+      "params": {
+        "gestion": 2025,
+        "programa": "PROGRAMA EXPERTO EN MICROSOFT EXCEL"
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 229.6,
+        "p95_ms": 238.3,
+        "max_ms": 241.1
+      },
+      "cache": {
+        "p50_ms": 5.0,
+        "p95_ms": 6.4,
+        "max_ms": 7.5
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/academica/docentes/comentarios sin filtros",
+      "url": "/api/v1/areas/academica/docentes/comentarios",
+      "params": {},
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 9.3,
+        "p95_ms": 12.1,
+        "max_ms": 20.5
+      },
+      "cache": {
+        "p50_ms": 4.9,
+        "p95_ms": 5.6,
+        "max_ms": 6.1
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/academica/docentes/comentarios g=2025",
+      "url": "/api/v1/areas/academica/docentes/comentarios",
+      "params": {
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 10.6,
+        "p95_ms": 13.0,
+        "max_ms": 14.5
+      },
+      "cache": {
+        "p50_ms": 4.8,
+        "p95_ms": 5.9,
+        "max_ms": 6.2
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/academica/docentes/comentarios g=2025 programa",
+      "url": "/api/v1/areas/academica/docentes/comentarios",
+      "params": {
+        "gestion": 2025,
+        "programa": "PROGRAMA EXPERTO EN MICROSOFT EXCEL"
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 41.4,
+        "p95_ms": 44.7,
+        "max_ms": 53.1
+      },
+      "cache": {
+        "p50_ms": 4.5,
+        "p95_ms": 5.0,
+        "max_ms": 5.5
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/academica/programas sin filtros",
+      "url": "/api/v1/areas/academica/programas",
+      "params": {},
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 32.2,
+        "p95_ms": 33.9,
+        "max_ms": 113.7
+      },
+      "cache": {
+        "p50_ms": 4.6,
+        "p95_ms": 5.4,
+        "max_ms": 5.6
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/academica/programas g=2025",
+      "url": "/api/v1/areas/academica/programas",
+      "params": {
+        "gestion": 2025
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 20.6,
+        "p95_ms": 23.9,
+        "max_ms": 27.9
+      },
+      "cache": {
+        "p50_ms": 5.5,
+        "p95_ms": 7.0,
+        "max_ms": 8.2
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/academica/programas g=2025 programa",
+      "url": "/api/v1/areas/academica/programas",
+      "params": {
+        "gestion": 2025,
+        "programa": "PROGRAMA EXPERTO EN MICROSOFT EXCEL"
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 22.2,
+        "p95_ms": 28.3,
+        "max_ms": 34.1
+      },
+      "cache": {
+        "p50_ms": 4.7,
+        "p95_ms": 5.1,
+        "max_ms": 5.7
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/facetas ambito=financiera",
+      "url": "/api/v1/areas/facetas",
+      "params": {
+        "ambito": "financiera"
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 48.0,
+        "p95_ms": 51.8,
+        "max_ms": 52.8
+      },
+      "cache": {
+        "p50_ms": 3.5,
+        "p95_ms": 4.0,
+        "max_ms": 4.8
+      },
+      "cumple_b7_1": true
+    },
+    {
+      "endpoint": "areas/facetas ambito=academica",
+      "url": "/api/v1/areas/facetas",
+      "params": {
+        "ambito": "academica"
+      },
+      "http": 200,
+      "n": 50,
+      "frio": {
+        "p50_ms": 37.2,
+        "p95_ms": 40.0,
+        "max_ms": 40.5
+      },
+      "cache": {
+        "p50_ms": 3.7,
+        "p95_ms": 4.3,
+        "max_ms": 4.6
+      },
+      "cumple_b7_1": true
+    }
+  ]
+}

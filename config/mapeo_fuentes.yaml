@@ -111,6 +111,7 @@ tipos_fuente:
           - {texto: "dias de mora", prioridad: 1}
           - {texto: "dias en mora", prioridad: 2}
           - {texto: "dias de atraso", prioridad: 2}
+          - {texto: "dias de pago pendiente", prioridad: 3}
       monto_pago_mes:
         sinonimos:
           - {patron: '^monto (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre) \d{4}$', prioridad: 1, excluir: 'preliminar'}

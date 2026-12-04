@@ -116,7 +116,7 @@ describe('F14-F2: Paso 2 con botón «Comenzar análisis» y 0 arranque automát
     expect(dataopsApi.startBatchReading).not.toHaveBeenCalled();
   });
 
-  it('lectura terminada: aparece «Consolidar» y no «Comenzar análisis»', () => {
+  it('lectura terminada: aparece «Guardar aceptados y preparar revisión» (no «Consolidar») y no «Comenzar análisis»', () => {
     estado.lectura = {
       data: { status: 'success', tarea: { id: 7, estado: 'COMPLETADA' }, registros: [], resumen_ejecutivo: { total_procesados: 150 }, pagination: { total_pages: 1, total_items: 0 } },
       error: null, isFetching: false, refetch: () => {},
@@ -124,7 +124,8 @@ describe('F14-F2: Paso 2 con botón «Comenzar análisis» y 0 arranque automát
     const html = renderVista();
     expect(html).toContain('data-fase="terminado"');
     expect(html).toContain('Análisis terminado');
-    expect(html).toContain('>Consolidar<');
+    expect(html).toContain('>Guardar aceptados y preparar revisión<');
+    expect(html).not.toContain('>Consolidar<'); // «Consolidar lote» es solo del paso ③ (F1-BETO-07)
     expect(html).not.toContain('Comenzar análisis');
     expect(dataopsApi.startBatchReading).not.toHaveBeenCalled();
     expect(dataopsApi.confirmDwInsert).not.toHaveBeenCalled();
@@ -167,7 +168,7 @@ describe('F14-F2: Paso 2 con botón «Comenzar análisis» y 0 arranque automát
 
   it('consolidando retoma el avance y consolidado ofrece «Ver revisión» con un solo botón dorado', () => {
     const enCurso = renderToStaticMarkup(<PanelAnalisis fase="consolidando" contexto={contexto} consTask={{ id: 9, estado: 'EN_CURSO', procesados: 10, total: 40 }} />);
-    expect(enCurso).toContain('Consolidando lote al DW…');
+    expect(enCurso).toContain('Guardando los registros aceptados en el Data Warehouse…');
     expect(enCurso).toContain('25.0 %');
     expect(enCurso).not.toContain('btn-pill-gold');
     const fin = renderToStaticMarkup(<PanelAnalisis fase="consolidado" contexto={contexto} onVerRevision={() => {}} />);

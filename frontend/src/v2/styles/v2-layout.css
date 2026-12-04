@@ -182,8 +182,7 @@
 .v2-sidebar-brand-sub {
   font-size: 9.5px;
   color: var(--color-slate-gray);
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.05em;
   font-weight: 600;
 }
 
@@ -206,10 +205,9 @@
   border: none;
   background: transparent;
   color: var(--color-slate-gray);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.01em;
   cursor: pointer;
   border-radius: 9999px;
 }
@@ -880,6 +878,31 @@
   display: none;
 }
 
+/* Enlace «Saltar al contenido» (F1-NAV-02): visible solo con foco de teclado. */
+.v2-skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 3000;
+  padding: 10px 16px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  background-color: var(--color-ink-black);
+  color: var(--color-paper-white);
+  border: 1.8px solid var(--color-gira-gold);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.v2-skip-link:focus,
+.v2-skip-link:focus-visible {
+  transform: translateY(0);
+}
+
 @media (max-width: 960px) {
   .v2-card-folder {
     margin-top: 16px;
@@ -973,10 +996,34 @@
     display: none;
   }
 
+  .v2-sidebar-link,
+  .v2-sidebar-group-btn {
+    min-height: 44px;
+  }
+
+  /* F5: las tablas de TablaDensa ya desplazan en horizontal dentro de su contenedor
+     (.tb-tabla-scroll); en móvil se fija la primera columna para no perder el referente. */
+  .v2-main-content .tb-tabla th:first-child,
+  .v2-main-content .tb-tabla td:first-child:not([colspan]) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--v2-tab-surface);
+    box-shadow: 1px 0 0 var(--v2-tab-border);
+  }
+
+  .v2-main-content .tb-tabla tbody tr:hover td:first-child:not([colspan]) {
+    background: var(--v2-tab-canvas);
+  }
+
   .v2-mobile-pill-item {
     display: inline-flex;
     align-items: center;
     gap: 5px;
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+    font-family: inherit;
     padding: 7px 10px;
     border-radius: 9999px;
     border: none;
@@ -1045,9 +1092,9 @@
     flex-direction: column;
     justify-content: center;
     gap: 2px;
-    padding: 6px 4px;
-    font-size: 10px;
-    line-height: 1.1;
+    padding: 4px 2px;
+    font-size: 11px;
+    line-height: 1.15;
   }
 
   .v2-mobile-pill-item span {

@@ -1,0 +1,15 @@
+/* V1.1-E1: vista de estudiantes inscritos. Solo tokens del tablero. */
+.ei-tabla { width: 100%; border-collapse: collapse; font-size: 0.875rem; margin-top: 8px; }
+/* V1.1-F5: a 375 px la última columna quedaba recortada por el body; la tabla desplaza en su propia caja. */
+@media (max-width: 640px) { .ei-tabla { display: block; max-width: 100%; overflow-x: auto; } }
+.ei-tabla th, .ei-tabla td { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--v2-tab-border); color: var(--v2-tab-text); }
+.ei-tabla th { font-weight: 600; color: var(--v2-tab-text-muted); }
+.ei-tabla .ei-num { text-align: right; font-variant-numeric: tabular-nums; }
+.ei-btn-programa {
+  background: none; border: 0; padding: 0; font: inherit; color: var(--v2-tab-text); text-align: left; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--v2-tab-border); text-underline-offset: 3px;
+  white-space: normal; overflow-wrap: break-word; display: inline-block; min-width: 16ch;
+}
+.ei-btn-programa:hover { text-decoration-color: var(--v2-tab-text); }
+.ei-btn-programa:focus-visible { outline: 2px solid var(--v2-tab-text); outline-offset: 2px; border-radius: 4px; }
+.ei-base { color: var(--v2-tab-text-muted); font-size: 0.8125rem; }

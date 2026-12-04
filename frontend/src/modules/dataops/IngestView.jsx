@@ -12,7 +12,6 @@ import IngestQueueTable from './components/IngestQueueTable';
 import IngestWorkbookPreview from './components/IngestWorkbookPreview';
 import IngestBatchFilesTable from './components/IngestBatchFilesTable';
 import Button from '../../components/shared/Button';
-import usePaginacion from '../../hooks/usePaginacion';
 import { queryClient, DATAOPS_QUERY_KEY } from '../../api/queryClient';
 import { clearLoteFlowSession } from './context/LoteFlowContext';
 import useTextoPreparado from './hooks/useTextoPreparado';
@@ -305,8 +304,6 @@ export default function IngestView() {
     origen: getTipoFuenteLabel(a.tipo_fuente) || a.tipo_fuente || 'Sin dato',
     filas: a.total_registros ?? 'Sin dato', fechas: activeBatchData?.rango_fechas || 'Sin dato', estado: 'Texto listo',
   }));
-  const queuePagination = usePaginacion(queuedFiles);
-  const inspectedPagination = usePaginacion(inspectedFiles);
   const { data: prepResumen } = useTextoPreparado(activeBatchId, null, 1, !!activeBatchId && inspectedFiles.length > 0);
   const prepKpis = useResumenPreparacion(prepResumen);
   const previewItem = queuedFiles.find((it) => it.uid === expandedDetailKey);
@@ -331,9 +328,9 @@ export default function IngestView() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
           <div>
             <h3 className="serif-heading" style={{ fontSize: '17px', margin: 0, color: 'var(--color-ink-black)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Eye size={18} color="var(--color-gira-gold)" /> {queuedFiles.length > 0 ? 'Cola de archivos' : 'Archivos del lote'}
+              <Eye size={18} color="var(--color-ink-black)" aria-hidden="true" /> {queuedFiles.length > 0 ? 'Cola de archivos' : 'Archivos del lote'}
             </h3>
-            <p style={{ fontSize: '12px', color: 'var(--color-slate-gray)', margin: '4px 0 0 0' }}>
+            <p style={{ fontSize: '12.5px', color: 'var(--color-slate-gray)', margin: '4px 0 0 0' }}>
               {queuedFiles.length > 0 ? 'Selecciona los archivos a procesar, verifica su tipo documental y revisa su detalle en cada fila.' : 'Detalle de los archivos del lote inspeccionado.'}
             </p>
           </div>
@@ -373,7 +370,7 @@ export default function IngestView() {
         ) : queuedFiles.length > 0 ? (
           <>
             <IngestQueueTable
-              queuedFiles={queuedFiles} queuePagination={queuePagination} selectedQueueUids={selectedQueueUids}
+              queuedFiles={queuedFiles} selectedQueueUids={selectedQueueUids}
               setSelectedQueueUids={setSelectedQueueUids} allQueueSelected={allQueueSelected} expandedDetailKey={expandedDetailKey}
               isProcessing={isProcessing} isCheckingFiles={isCheckingFiles} onChangeFileSourceType={handleChangeFileSourceType}
               onChangeFileScale={(uid, val) => setQueuedFiles(prev => prev.map(f => f.uid === uid ? { ...f, tipoEscala: val } : f))}
@@ -386,7 +383,7 @@ export default function IngestView() {
             />
           </>
         ) : inspectedFiles.length > 0 ? (
-          <IngestBatchFilesTable prepKpis={prepKpis} inspectedPagination={inspectedPagination} expandedDetailKey={expandedDetailKey} onToggleExpand={setExpandedDetailKey} />
+          <IngestBatchFilesTable prepKpis={prepKpis} inspectedFiles={inspectedFiles} />
         ) : (
           <div style={{ padding: '36px', textAlign: 'center', backgroundColor: 'var(--color-mist-gray)', borderRadius: '10px', color: 'var(--color-slate-gray)', fontSize: '13px' }}>
             No hay archivos en la cola. Arrastra archivos en la zona de carga o selecciona un lote del historial para inspeccionar.

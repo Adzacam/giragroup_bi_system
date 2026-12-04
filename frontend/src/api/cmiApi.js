@@ -8,6 +8,11 @@ const cmiApi = {
   getDetallePerspectiva: (codigo, gestion) =>
     client.get(`/api/v1/cmi/perspectivas/${codigo}/detalle`, { params: gestion ? { gestion } : {} }).then((r) => r.data),
   getHistorialKpi: (codigo) => client.get(`/api/v1/cmi/kpis/${codigo}/historial`).then((r) => r.data),
+  // V1.1-C4: desglose de un KPI por dimensión (dim omitida = la dimensión por defecto del backend).
+  getDesgloseKpi: (codigo, { dim, gestion } = {}) =>
+    client.get(`/api/v1/cmi/kpis/${codigo}/desglose`, {
+      params: { ...(dim ? { dim } : {}), ...(gestion ? { gestion } : {}) },
+    }).then((r) => r.data),
   getConfig: () => client.get('/api/v1/cmi/config').then((r) => r.data),
   updatePerspectiva: (codigo, body) =>
     client.put(`/api/v1/cmi/config/perspectivas/${codigo}`, body).then((r) => r.data),

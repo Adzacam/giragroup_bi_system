@@ -1,0 +1,14 @@
+/* V1.1-D2: vista de cartera. Solo tokens del tablero. */
+.cm-vacio-tramos { display: flex; flex-direction: column; gap: 8px; }
+.cm-programa-nombre { white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.cm-fila-clic { cursor: pointer; }
+.cm-btn-programa {
+  background: none; border: 0; padding: 0; font: inherit; color: var(--v2-tab-text); text-align: left;
+  cursor: pointer; text-decoration: underline; text-decoration-color: var(--v2-tab-border); text-underline-offset: 3px;
+}
+.cm-btn-programa:hover { text-decoration-color: var(--v2-tab-text); }
+.cm-btn-programa:focus-visible { outline: 2px solid var(--v2-tab-text); outline-offset: 2px; border-radius: 4px; }
+.cm-alertas-barra { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between; }
+.cm-prioridad { font-weight: 600; color: var(--v2-tab-text); }
+.cm-prioridad--alta { color: var(--v2-tab-bad); }
+.cm-mono { font-variant-numeric: tabular-nums; }

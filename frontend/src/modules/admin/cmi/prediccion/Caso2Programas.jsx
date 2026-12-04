@@ -1,6 +1,9 @@
 import React from 'react';
 import { Search } from 'lucide-react';
 import Paginacion from '../../../../components/shared/Paginacion';
+import { GlosarioContextual } from '../../../../components/tablero/glosario';
+import PrecisionTile from './PrecisionTile';
+import './prediccion-v11.css';
 
 export default function Caso2Programas({
   searchProg,
@@ -15,9 +18,14 @@ export default function Caso2Programas({
       <div className="cmi-pred-card-head">
         <div>
           <span className="cmi-eyebrow">Caso 2 · Foco Comercial / Marketing</span>
-          <h3 className="cmi-pred-title">Matriz de Viabilidad Estratégica de Cursos</h3>
+          <div className="pv11-titulo-fila">
+            <h3 className="cmi-pred-title">Matriz de Viabilidad Estratégica de Cursos</h3>
+            <GlosarioContextual seccion="proyecciones_caso2" titulo="los programas" />
+          </div>
         </div>
       </div>
+
+      <PrecisionTile motivo="Este caso es una matriz de decisión por programa: no se mide error de pronóstico (sin MAPE ni RMSE)." />
 
       <div className="cmi-pred-filters">
         <div className="cmi-search-wrap">
@@ -65,6 +73,13 @@ export default function Caso2Programas({
                   data: p,
                 })}
                 className="cmi-pred-row"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onOpenDetail({ titulo: `Detalle Analítico: ${p.programa}`, tipo: 'caso2_prog', data: p });
+                  }
+                }}
                 title="Haga clic para ver el desglose analítico completo"
               >
                 <td className="cmi-pred-prog-cell" title={p.programa}>{p.programa}</td>

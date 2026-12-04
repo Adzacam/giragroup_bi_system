@@ -13,7 +13,6 @@ export default function KpisPersonalizadosSection({ items }) {
         {items.map((k) => (
           <article key={k.codigo} className="cmi-card cmi-kpi" style={{ cursor: 'default' }}>
             <div className="cmi-kpi-top">
-              <span className="cmi-kpi-code">{k.codigo}</span>
               <span className="cmi-chip cmi-chip-muted">Personalizado</span>
             </div>
             <div className="cmi-kpi-name">{k.nombre}</div>

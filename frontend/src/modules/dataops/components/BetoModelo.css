@@ -4,13 +4,13 @@
 .bmv__fila { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .bmv__texto { font-size: 13px; line-height: 1.45; margin: 0; }
 .bmv__nota { font-size: 12px; color: var(--color-slate-gray); margin: 6px 0 0; line-height: 1.45; }
-.bmv__error { font-size: 12.5px; color: var(--color-error, #c0392b); margin: 8px 0 0; }
+.bmv__error { font-size: 12.5px; color: var(--color-error); margin: 8px 0 0; }
 .bmv__etiqueta {
   display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
-  background: var(--dataops-gold-bg); border: 1px solid var(--dataops-gold-border); color: var(--dataops-gold-text);
+  background: var(--dataops-gold-bg); border: 1px solid var(--dataops-gold-border); color: var(--color-ink-black);
 }
 .bmv__barra { height: 8px; border-radius: 999px; background: var(--dataops-gold-bg); overflow: hidden; margin: 10px 0 6px; }
-.bmv__barra > span { display: block; height: 100%; background: var(--color-gira-gold, #D99B26); transition: width .4s ease; }
+.bmv__barra > span { display: block; height: 100%; background: var(--color-gira-gold); transition: width .4s ease; }
 .bmv__epocas { list-style: none; margin: 8px 0 0; padding: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .bmv__epocas li { padding: 2px 0; }
 .bmv__tabla { width: 100%; text-align: left; font-size: 12px; }

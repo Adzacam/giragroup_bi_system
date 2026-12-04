@@ -1,0 +1,241 @@
+{
+ "status": "success",
+ "motor_reglas": "DETERMINISTICO_IF_THEN_ESTRICTO",
+ "total_matricula_activa": 9995,
+ "tarjetas": {
+  "riesgo_academico": {
+   "codigo": "ACADEMICO",
+   "titulo": "RIESGO ACADÉM.",
+   "regla_texto": "Regla: Promedio <= 70",
+   "severidad": "ROJO",
+   "total_alumnos": 982,
+   "porcentaje_matricula": 9.8,
+   "monto_mora_bs": null,
+   "subtitulo_secundario": "9.8% de matrícula"
+  },
+  "riesgo_desercion": {
+   "codigo": "DESERCION",
+   "titulo": "RIESGO DESERC.",
+   "regla_texto": "Regla: Incumpl. > 30% o Deserción/Abandono",
+   "severidad": "ROJO",
+   "total_alumnos": 333,
+   "porcentaje_matricula": 3.3,
+   "monto_mora_bs": null,
+   "subtitulo_secundario": "3.3% de matrícula"
+  },
+  "riesgo_financiero": {
+   "codigo": "FINANCIERO",
+   "titulo": "RIESGO FINANC.",
+   "regla_texto": "Regla: Mora >= 2 Cuot.",
+   "severidad": "AMBAR",
+   "total_alumnos": 1783,
+   "porcentaje_matricula": 17.8,
+   "monto_mora_bs": 681711.29,
+   "subtitulo_secundario": "681,711 Bs en mora"
+  },
+  "alerta_critica": {
+   "codigo": "CRITICA",
+   "titulo": "ALERTA CRÍTICA",
+   "regla_texto": "(2 o + Reglas)",
+   "severidad": "CRITICO",
+   "total_alumnos": 280,
+   "porcentaje_matricula": 2.8,
+   "monto_mora_bs": null,
+   "subtitulo_secundario": "Prioridad Alta"
+  }
+ },
+ "matriz_interseccion": [
+  {
+   "codigo": "A+D",
+   "etiqueta": "Académico + Deserción (A+D)",
+   "total_alumnos": 48
+  },
+  {
+   "codigo": "D+F",
+   "etiqueta": "Deserción + Financiero (D+F)",
+   "total_alumnos": 94
+  },
+  {
+   "codigo": "A+F",
+   "etiqueta": "Académico + Financiero (A+F)",
+   "total_alumnos": 190
+  },
+  {
+   "codigo": "A+D+F",
+   "etiqueta": "Triple Alerta (A+D+F)",
+   "total_alumnos": 26
+  }
+ ],
+ "top_programas": [
+  {
+   "programa": "DIPLOMADO EN MEDICINA ESTÉTICA",
+   "codigo_programa": "POS-5311-M01",
+   "total_afectados": 148
+  },
+  {
+   "programa": "DIPLOMADO INTERNACIONAL DE ALTO NIVEL EN MEDICINA ESTÉTICA, LÁSER Y ANTIENVEJECIMIENTO",
+   "codigo_programa": "POS-5357-M01",
+   "total_afectados": 144
+  },
+  {
+   "programa": "CURSO INTELIGENCIA ARTIFICIAL APLICADA AL DERECHO",
+   "codigo_programa": "POS-5310-M01",
+   "total_afectados": 94
+  },
+  {
+   "programa": "DIPLOMADO EN EDUCACIÓN SUPERIOR POR COMPETENCIAS E INNOVACIÓN TECNOLÓGICA",
+   "codigo_programa": "POS-5295-M01",
+   "total_afectados": 86
+  },
+  {
+   "programa": "DIPLOMADO EN ECOGRAFÍA ABDOMINAL Y GINECO-OBSTÉTRICA",
+   "codigo_programa": "POS-5295-M01",
+   "total_afectados": 74
+  }
+ ],
+ "filtros_disponibles": {
+  "periodos": [
+   "2024–2026 (Auto)",
+   "2024–2025 (Auto)"
+  ],
+  "programas": [
+   "DIPLOMADO EN MEDICINA ESTÉTICA",
+   "DIPLOMADO INTERNACIONAL DE ALTO NIVEL EN MEDICINA ESTÉTICA, LÁSER Y ANTIENVEJECIMIENTO",
+   "DIPLOMADO EN EDUCACIÓN SUPERIOR POR COMPETENCIAS E INNOVACIÓN TECNOLÓGICA",
+   "CURSO INTELIGENCIA ARTIFICIAL APLICADA AL DERECHO",
+   "DIPLOMADO EN ECOGRAFÍA ABDOMINAL Y GINECO-OBSTÉTRICA"
+  ],
+  "modulos": [
+   "DIPLOMADO EN MEDICINA ESTÉTICA",
+   "CURSO INTELIGENCIA ARTIFICIAL APLICADA A",
+   "Introducción a la medicina estética, med",
+   "Aparatología.",
+   "DIPLOMADO INTERNACIONAL DE ALTO NIVEL EN"
+  ],
+  "docentes": [
+   "Docente Ficticio A",
+   "Docente Ficticio B",
+   "Docente Ficticio C",
+   "Docente Ficticio D",
+   "Docente Ficticio E"
+  ]
+ },
+ "filtros_totales": {
+  "programas": 308,
+  "modulos": 973,
+  "docentes": 361
+ },
+ "total_estudiantes_filtrados": 2792,
+ "estudiantes": [
+  {
+   "id_estudiante": 9001,
+   "ci": "9000001",
+   "codigo_estudiante": "ZZ-1",
+   "nombre_completo": "Nombre Ficticio Uno",
+   "nombre_enmascarado": "N•••• F•••• U••••",
+   "programa": "DIPLOMADO INTERNACIONAL DE ALTO NIVEL EN MEDICINA ESTÉTICA, LÁSER Y ANTIENVEJECIMIENTO",
+   "modulo": "Introducción a la Medicina Estética, Med",
+   "docente": "Docente Ficticio A",
+   "periodo": "2024–2025 (Auto)",
+   "promedio_notas": 35,
+   "incumplimiento_pct": 0,
+   "asistencia_pct": null,
+   "cuotas_mora": 15,
+   "deuda_mora_bs": 0,
+   "regla_academico": true,
+   "regla_desercion": true,
+   "regla_financiero": true,
+   "tag": "A+D+F",
+   "cantidad_reglas": 3,
+   "prioridad": "CRITICA"
+  },
+  {
+   "id_estudiante": 9002,
+   "ci": "9000002",
+   "codigo_estudiante": "ZZ-2",
+   "nombre_completo": "Nombre Ficticio Dos",
+   "nombre_enmascarado": "N•••• F•••• D••••",
+   "programa": "PROGRAMA EXPERTO EN MICROSOFT EXCEL",
+   "modulo": "Programa Experto En Microsoft Excel",
+   "docente": "Docente Ficticio B",
+   "periodo": "2024–2025 (Auto)",
+   "promedio_notas": 0,
+   "incumplimiento_pct": 0,
+   "asistencia_pct": null,
+   "cuotas_mora": 14,
+   "deuda_mora_bs": 4350,
+   "regla_academico": true,
+   "regla_desercion": true,
+   "regla_financiero": true,
+   "tag": "A+D+F",
+   "cantidad_reglas": 3,
+   "prioridad": "CRITICA"
+  },
+  {
+   "id_estudiante": 9003,
+   "ci": "9000003",
+   "codigo_estudiante": "ZZ-3",
+   "nombre_completo": "Nombre Ficticio Tres",
+   "nombre_enmascarado": "N•••• F•••• T••••",
+   "programa": "DIPLOMADO INTERNACIONAL DE ALTO NIVEL EN MEDICINA ESTÉTICA, LÁSER Y ANTIENVEJECIMIENTO",
+   "modulo": "Introducción a la Medicina Estética, Med",
+   "docente": "Docente Ficticio C",
+   "periodo": "2024–2025 (Auto)",
+   "promedio_notas": 37.9,
+   "incumplimiento_pct": 0,
+   "asistencia_pct": null,
+   "cuotas_mora": 7,
+   "deuda_mora_bs": 0,
+   "regla_academico": true,
+   "regla_desercion": true,
+   "regla_financiero": true,
+   "tag": "A+D+F",
+   "cantidad_reglas": 3,
+   "prioridad": "CRITICA"
+  },
+  {
+   "id_estudiante": 9004,
+   "ci": "9000004",
+   "codigo_estudiante": "ZZ-4",
+   "nombre_completo": "Nombre Ficticio Cuatro",
+   "nombre_enmascarado": "N•••• F•••• C••••",
+   "programa": "DIPLOMADO INTERNACIONAL DE ALTO NIVEL EN MEDICINA ESTÉTICA, LÁSER Y ANTIENVEJECIMIENTO",
+   "modulo": "Introducción a la Medicina Estética, Med",
+   "docente": "Docente Ficticio D",
+   "periodo": "2024–2025 (Auto)",
+   "promedio_notas": 10,
+   "incumplimiento_pct": 0,
+   "asistencia_pct": null,
+   "cuotas_mora": 6,
+   "deuda_mora_bs": 0,
+   "regla_academico": true,
+   "regla_desercion": true,
+   "regla_financiero": true,
+   "tag": "A+D+F",
+   "cantidad_reglas": 3,
+   "prioridad": "CRITICA"
+  },
+  {
+   "id_estudiante": 9005,
+   "ci": "9000005",
+   "codigo_estudiante": "ZZ-5",
+   "nombre_completo": "Nombre Ficticio Cinco",
+   "nombre_enmascarado": "N•••• F•••• C••••",
+   "programa": "DIPLOMADO INTERNACIONAL DE ALTO NIVEL EN MEDICINA ESTÉTICA, LÁSER Y ANTIENVEJECIMIENTO",
+   "modulo": "Introducción a la Medicina Estética, Med",
+   "docente": "Docente Ficticio E",
+   "periodo": "2024–2025 (Auto)",
+   "promedio_notas": 10,
+   "incumplimiento_pct": 0,
+   "asistencia_pct": null,
+   "cuotas_mora": 6,
+   "deuda_mora_bs": 0,
+   "regla_academico": true,
+   "regla_desercion": true,
+   "regla_financiero": true,
+   "tag": "A+D+F",
+   "cantidad_reglas": 3,
+   "prioridad": "CRITICA"
+  }
+ ]
+}

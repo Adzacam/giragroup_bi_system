@@ -163,14 +163,14 @@ export default function ReviewActionRenderer({
 
       {!readOnly && (
         <>
-          <div role="tablist" aria-label="Acciones disponibles" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+          <div role="group" aria-label="Acciones disponibles" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
             {acciones.map((a, i) => (
               <Button
                 key={a.codigo}
                 type="button"
                 variant="ghost"
-                role="tab"
-                aria-selected={i === idx}
+                aria-pressed={i === idx}
+                aria-keyshortcuts={String(a.codigo || '').includes('DESCARTAR') ? 'D' : (i === 0 ? 'A' : undefined)}
                 disabled={busy}
                 onClick={() => setIdx(i)}
                 style={{

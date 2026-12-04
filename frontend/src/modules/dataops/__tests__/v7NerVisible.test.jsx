@@ -102,7 +102,7 @@ describe('F5V V-7 y V-3 — Etiquetas del modelo, origen de confianza y claridad
     expect(html).toContain('Encabezado del archivo');
     expect(html).toContain('BETO p = 0,73');
     expect(html).toContain('Regla por encabezado: similitud 0,96 · valor validado');
-    expect(html).toContain('Cascada de resolución:');
+    expect(html).toContain('Cascada de resolución</button>:');
     expect(html).toContain('Banda 60–85 % de lectura; el paso ③ agrupa también casos por identidad o catálogo.');
     expect(html).toContain('role="progressbar"');
   });

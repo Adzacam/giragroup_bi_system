@@ -60,8 +60,8 @@ def test_coincidencia_parcial_wratio_no_es_un_clic(texto, candidato):
 
 
 @pytest.mark.parametrize("texto, candidato", [
-    ("JAIME INES ROBERTO", "Jaime Ines Roberto"),
-    ("Caero Foronda Nataly", "JAIME INES ROBERTO"),
+    ("NOELIA CUETO FUENTES", "Noelia Cueto Fuentes"),
+    ("Cueto Fuentes Noelia", "NOELIA CUETO FUENTES"),
     ("Ana Lucia Torrez Rojas", "Ana Lucía Torrez Rojas"),
 ])
 def test_mismo_nombre_completo_es_un_clic(texto, candidato):
@@ -118,15 +118,15 @@ def test_confirm_descarta_fila_de_estados_y_no_la_manda_a_revision(sqlite_dw, mo
 
 
 # ── Un clic: nombre extraído vs nombre del candidato (casos reales de la bandeja del lote) ──
-LINEA_STAGING_EDGAR = ("N°: 2 | POS - ACTAS: 5314 | CÉDULA DE IDENTIDAD: 8073472 | MES INICO: 11 | AÑO INCIO: 2024 | "
-                       "APELLIDO MATERNO: CAYO | NOMBRES: EDGAR | MÓDULO 1: 83 | MÓDULO 2: 70")
-DISCORDANTE = "CI: 1054372 | Nombre: ROBERTO NINA UGARTE MAMANI (Discordante con: OSCAR CHAMBI JOSE BRUNO)"
+LINEA_STAGING_ELMER = ("N°: 2 | POS - ACTAS: 5314 | CÉDULA DE IDENTIDAD: 2555409 | MES INICO: 11 | AÑO INCIO: 2024 | "
+                       "APELLIDO MATERNO: CANO | NOMBRES: ELMER | MÓDULO 1: 83 | MÓDULO 2: 70")
+DISCORDANTE = "CI: 3475661 | Nombre: FERNANDA MELISSA ARANDA RAMIREZ (Discordante con: PERLA GRACIELA REYES LARA)"
 
 
 def test_nombre_extraido_de_cada_tipo_de_caso():
     from services.sugerencia_hitl import nombre_extraido
-    assert nombre_extraido(LINEA_STAGING_EDGAR) == "EDGAR CAYO"
-    assert nombre_extraido(DISCORDANTE) == "ROBERTO NINA UGARTE MAMANI"
+    assert nombre_extraido(LINEA_STAGING_ELMER) == "ELMER CANO"
+    assert nombre_extraido(DISCORDANTE) == "FERNANDA MELISSA ARANDA RAMIREZ"
     assert nombre_extraido("JUAN PEREZ (Programa entrante: POS-5295)") == "JUAN PEREZ"
 
 
@@ -138,11 +138,11 @@ def test_un_clic_compara_nombre_extraido_y_no_la_linea_completa(sqlite_dw, monke
     parchear(monkeypatch, "_evaluar_documentos_lote", lambda *a, **k: None)
     sqlite_dw.add(DimOrigenDocumental(id_documento=1, nombre_archivo="ARCA_lote1387_860_filas.xlsx", tipo_fuente="ACTA"))
     sqlite_dw.add_all([
-        StagingEntidadNoResuelta(id_staging=1, id_documento=1, tipo_entidad="ESTUDIANTE", texto_original=LINEA_STAGING_EDGAR[:250],
-                                 mejor_candidato="EDGAR CAYO", motivo="BAJA_CONFIANZA_IA", resuelto=False,
-                                 payload_json={"raw_line": LINEA_STAGING_EDGAR}),
+        StagingEntidadNoResuelta(id_staging=1, id_documento=1, tipo_entidad="ESTUDIANTE", texto_original=LINEA_STAGING_ELMER[:250],
+                                 mejor_candidato="ELMER CANO", motivo="BAJA_CONFIANZA_IA", resuelto=False,
+                                 payload_json={"raw_line": LINEA_STAGING_ELMER}),
         StagingEntidadNoResuelta(id_staging=2, id_documento=1, tipo_entidad="ESTUDIANTE", texto_original=DISCORDANTE,
-                                 mejor_candidato="OSCAR CHAMBI JOSE BRUNO", motivo="CI_NOMBRE_DISCORDANTE", resuelto=False),
+                                 mejor_candidato="PERLA GRACIELA REYES LARA", motivo="CI_NOMBRE_DISCORDANTE", resuelto=False),
     ])
     sqlite_dw.commit()
 

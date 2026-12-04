@@ -75,7 +75,7 @@ def test_los_avisos_son_agregados_y_no_publican_el_valor(dw_a, entorno):
     for clave in (("NOTA_FUERA_DE_RANGO", "nota_modulo", "PENDIENTE"), ("VALOR_FUERA_DE_CATALOGO", "nota_modulo", "PENDIENTE")):
         aviso = avisos(dw_a)[clave]
         assert aviso.fila_origen is None
-        assert "2707436" not in aviso.valor_recibido and "LOZADA" not in aviso.valor_recibido.upper()
+        assert "3352353" not in aviso.valor_recibido and "LOZADA" not in aviso.valor_recibido.upper()
         assert "1 celda" in aviso.descripcion
 
 

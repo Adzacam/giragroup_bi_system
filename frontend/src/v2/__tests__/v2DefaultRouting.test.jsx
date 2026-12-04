@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { UiVersionProvider, useUiVersion } from '../context/UiVersionContext';
+import { FuenteProvider, useFuente } from '../context/FuenteContext';
 import { AuthProvider } from '../../context/AuthContext';
 import { NotificationProvider } from '../../context/NotificationContext';
 import TareasSegundoPlano from '../../components/shared/TareasSegundoPlano';
@@ -22,18 +22,19 @@ describe('V2 como vista principal y prevención de 401 en login', () => {
     };
   });
 
-  it('UiVersionProvider expone uiVersion="v2" por defecto', () => {
+  it('FuenteProvider expone la fuente por defecto y no conserva el modo v1 (F4)', () => {
     let captured = null;
     function Probe() {
-      captured = useUiVersion();
+      captured = useFuente();
       return null;
     }
     renderToStaticMarkup(
-      <UiVersionProvider>
+      <FuenteProvider>
         <Probe />
-      </UiVersionProvider>
+      </FuenteProvider>
     );
-    expect(captured?.uiVersion).toBe('v2');
+    expect(captured?.fontPreset).toBe('augen');
+    expect(captured).not.toHaveProperty('uiVersion');
   });
 
   it('TareasSegundoPlano no dispara getTareasActivas sin sesión o en rutas de login', () => {

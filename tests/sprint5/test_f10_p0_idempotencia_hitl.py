@@ -35,7 +35,7 @@ def test_f10_1_casos_estructurados_4233_4149_5888():
     cob_4149 = campos_por_encabezado([
         "TIPO DE PROGRAMA: DIPLOMADO",
         "POS: POS-4980",
-        "CI: 3551568",
+        "CI: 6830867",
         "NOMBRES: FABIOLA KAREN",
         "PATERNO: HUAITA",
         "MATERNO: CABRERA",
@@ -48,7 +48,7 @@ def test_f10_1_casos_estructurados_4233_4149_5888():
     mkt_4233 = campos_por_encabezado([
         "NUMEROPROYECTO: POS-4519",
         "NOMBRE DEL PROGRAMA: PROGRAMA EXPERTO EN MICROSOFT POWER BI",
-        "CI: 1447790",
+        "CI: 3699184",
         "NOMBRES: JUAN JOSE",
         "PATERNO: PARADA",
         "MATERNO: MENDEZ",
@@ -58,7 +58,7 @@ def test_f10_1_casos_estructurados_4233_4149_5888():
     # #5888 (ARCA MODULOS: asignacion docente sin CI)
     asig_5888 = campos_por_encabezado([
         "POS - MODULO: POS-5358",
-        "DOCENTE: Poma Gonzales Ortiz",
+        "DOCENTE: Yesenia Alcala Ayala",
         "MODULO: 1",
         "NOMBRE DEL PROGRAMA: Curso de Interpretacion de Electrocardiograma",
     ])

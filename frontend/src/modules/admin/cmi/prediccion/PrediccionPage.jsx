@@ -4,7 +4,7 @@ import usePaginacion from '../../../../hooks/usePaginacion';
 import { useTheme } from '../../../../context/ThemeContext';
 import CachedSubTabsV2 from '../../../../v2/components/CachedSubTabsV2';
 import AnimatedNumberV2 from '../../../../v2/motion/AnimatedNumberV2';
-import { buildCaso1Data, buildCaso3Data, buildCaso4Data, buildChartOptions } from './chartConfig';
+import { buildCaso1Data, buildCaso3Data, buildCaso4Data, buildPrediccionOptions } from './chartConfig';
 import Caso1Demanda from './Caso1Demanda';
 import Caso2Programas from './Caso2Programas';
 import Caso3MetasMensuales from './Caso3MetasMensuales';
@@ -45,7 +45,7 @@ export default function PrediccionPage({
   const chartCaso1Data = useMemo(() => buildCaso1Data(macroData, isDark), [macroData, isDark]);
   const chartCaso3Data = useMemo(() => buildCaso3Data(macroData, isDark), [macroData, isDark]);
   const chartCaso4Data = useMemo(() => buildCaso4Data(macroData, isDark), [macroData, isDark]);
-  const chartOptions = useMemo(() => buildChartOptions(isDark), [isDark]);
+  const chartOptions = useMemo(() => buildPrediccionOptions(isDark), [isDark]);
 
   const c1 = macroData?.caso1_demanda_global;
   const c3 = macroData?.caso3_metas_mensuales;

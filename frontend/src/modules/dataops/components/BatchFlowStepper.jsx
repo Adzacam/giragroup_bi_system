@@ -45,7 +45,7 @@ export function usePublicarEstadoPasos(paso, estados) {
 const COLOR_ESTADO = {
   pendiente: 'var(--color-slate-gray)',
   en_curso: 'var(--dataops-info-text)',
-  listo: 'var(--dataops-success-text, #1B8754)',
+  listo: 'var(--dataops-success-text)',
 };
 
 export default function BatchFlowStepper({ currentStep = 1, batchId = null, pendientesCount = 0, allCompleted = false, estadosPasos = null }) {
@@ -170,11 +170,11 @@ export default function BatchFlowStepper({ currentStep = 1, batchId = null, pend
                   alignItems: 'center',
                   justifyContent: 'center',
                   backgroundColor: isCompleted
-                    ? '#1B8754'
+                    ? 'var(--dataops-success-text)'
                     : isRunning
-                    ? 'var(--color-gira-gold, #D99B26)'
+                    ? 'var(--color-gira-gold)'
                     : 'var(--color-paper-white)',
-                  color: isCompleted || isRunning ? '#ffffff' : 'var(--color-slate-gray)',
+                  color: isCompleted || isRunning ? 'var(--color-pure-white)' : 'var(--color-slate-gray)',
                   border: isCompleted || isRunning ? 'none' : '2px solid var(--color-border)',
                   boxShadow: isRunning
                     ? '0 0 0 5px rgba(217, 155, 38, 0.25)'
@@ -192,9 +192,9 @@ export default function BatchFlowStepper({ currentStep = 1, batchId = null, pend
                     position: 'absolute',
                     top: '-4px',
                     right: '-4px',
-                    backgroundColor: '#ef4444',
-                    color: '#ffffff',
-                    fontSize: '11px',
+                    backgroundColor: 'var(--dataops-danger-text)',
+                    color: 'var(--color-pure-white)',
+                    fontSize: '12px',
                     fontWeight: '700',
                     borderRadius: '9999px',
                     padding: '2px 6px',
@@ -216,8 +216,8 @@ export default function BatchFlowStepper({ currentStep = 1, batchId = null, pend
                   {step.num === 1 ? '①' : step.num === 2 ? '②' : step.num === 3 ? '③' : '④'} {step.title}
                 </div>
                 <div style={{
-                  fontSize: '11px',
-                  color: 'var(--color-ash-gray)',
+                  fontSize: '12px',
+                  color: 'var(--color-slate-gray)',
                   marginTop: '2px',
                   lineHeight: '1.2'
                 }}>
@@ -232,7 +232,7 @@ export default function BatchFlowStepper({ currentStep = 1, batchId = null, pend
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '4px',
-                    fontSize: '11.5px',
+                    fontSize: '12px',
                     fontWeight: 700,
                     color: COLOR_ESTADO[estado],
                   }}

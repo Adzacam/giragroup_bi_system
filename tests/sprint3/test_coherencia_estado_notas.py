@@ -12,7 +12,7 @@ from services.extraccion_por_encabezado import (
 
 
 def _fila(pos, notas, estado_aca, estado_tut="Aprobado"):
-    celdas = [f"POS - ACTAS: {pos}", "CÉDULA DE IDENTIDAD: 5559081", "MES INICIO: 11", "AÑO INICIO: 2024",
+    celdas = [f"POS - ACTAS: {pos}", "CÉDULA DE IDENTIDAD: 9908627", "MES INICIO: 11", "AÑO INICIO: 2024",
               "APELLIDO PATERNO: SOZA", "APELLIDO MATERNO: ALVAREZ", "NOMBRES: CINTHIA MABEL"]
     celdas += [f"MÓDULO {i}: {n}" for i, n in enumerate(notas, start=1)]
     celdas += [f"ESTADO ACADEMICO: {estado_aca}", f"ESTADO TUTORIA: {estado_tut}", "ESTADO ARCA: No titulado"]

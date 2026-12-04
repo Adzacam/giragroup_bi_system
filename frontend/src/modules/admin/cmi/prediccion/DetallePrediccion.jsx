@@ -1,58 +1,20 @@
-import React, { useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import React from 'react';
+import { PanelLateral } from '../../../../components/tablero';
 import { fmtBs } from './chartConfig';
+import './prediccion-v11.css';
 
+// V1.1-C7: el detalle se presenta como PanelLateral (Esc cierra, foco atrapado, devuelve el foco al disparador).
 export default function DetallePrediccion({ modalDetail, onClose }) {
-  const closeBtnRef = useRef(null);
-  const triggerRef = useRef(null);
-
-  useEffect(() => {
-    if (!modalDetail) return undefined;
-    triggerRef.current = modalDetail.triggerEl || document.activeElement;
-    closeBtnRef.current?.focus();
-
-    const onKey = (e) => {
-      if (e.key === 'Escape') {
-        onClose();
-        triggerRef.current?.focus?.();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [modalDetail, onClose]);
-
-  const handleClose = () => {
-    onClose();
-    triggerRef.current?.focus?.();
-  };
-
   if (!modalDetail) return null;
 
-  const drawerNode = (
-    <div className="cmi-drawer-backdrop" onClick={handleClose}>
-      <aside
-        className="cmi-card cmi-drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="cmi-pred-drawer-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="cmi-modal-header">
-          <h3 id="cmi-pred-drawer-title" className="cmi-pred-modal-title">
-            {modalDetail.titulo}
-          </h3>
-          <button
-            ref={closeBtnRef}
-            type="button"
-            className="cmi-btn cmi-modal-cerrar"
-            onClick={handleClose}
-            aria-label="Cerrar panel lateral"
-          >
-            <X size={20} aria-hidden="true" />
-          </button>
-        </div>
-
+  return (
+    <PanelLateral
+      abierto
+      onCerrar={onClose}
+      titulo={modalDetail.titulo}
+      className="pv11-panel"
+    >
+      <div>
         {modalDetail.tipo === 'caso1' && modalDetail.data && (
           <div>
             <p className="cmi-pred-modal-desc">
@@ -245,11 +207,7 @@ export default function DetallePrediccion({ modalDetail, onClose }) {
             </div>
           </div>
         )}
-      </aside>
-    </div>
+      </div>
+    </PanelLateral>
   );
-
-  return typeof document !== 'undefined' && document.body?.appendChild
-    ? createPortal(drawerNode, document.body)
-    : drawerNode;
 }

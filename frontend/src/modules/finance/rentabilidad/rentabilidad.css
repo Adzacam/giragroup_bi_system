@@ -1,0 +1,30 @@
+/* V1.1-D4/D5: rentabilidad y convenios. Solo tokens del tablero. */
+.rp-subtabs { display: flex; gap: 4px; border-bottom: 1px solid var(--v2-tab-border); }
+.rp-subtab {
+  position: relative; padding: 8px 14px 10px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+  background: none; border: 0; color: var(--v2-tab-text-muted); border-radius: 8px 8px 0 0;
+}
+.rp-subtab::after {
+  content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px;
+  background: var(--v2-tab-text); transform: scaleX(0);
+}
+.rp-subtab:hover { color: var(--v2-tab-text); }
+.rp-subtab[aria-selected='true'] { color: var(--v2-tab-text); font-weight: 600; }
+.rp-subtab[aria-selected='true']::after { transform: scaleX(1); }
+.rp-subtab:focus-visible { outline: 2px solid var(--v2-tab-text); outline-offset: -2px; }
+.rp-busqueda { display: flex; flex-direction: column; gap: 4px; max-width: 360px; font-size: 13px; color: var(--v2-tab-text-muted); }
+.rp-busqueda input {
+  font: inherit; padding: 6px 10px; color: var(--v2-tab-text); background: var(--v2-tab-surface);
+  border: 1px solid var(--v2-tab-border); border-radius: 8px;
+}
+.rp-busqueda input:focus-visible { outline: 2px solid var(--v2-tab-text); outline-offset: 1px; }
+.rp-programa { white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.rp-btn-programa {
+  background: none; border: 0; padding: 0; font: inherit; color: var(--v2-tab-text); text-align: left; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--v2-tab-border); text-underline-offset: 3px;
+}
+.rp-btn-programa:hover { text-decoration-color: var(--v2-tab-text); }
+.rp-btn-programa:focus-visible { outline: 2px solid var(--v2-tab-text); outline-offset: 2px; border-radius: 4px; }
+.rp-neg { color: var(--v2-tab-bad); }
+.rp-dispersion { height: 340px; }
+.rp-comparacion { height: 320px; }

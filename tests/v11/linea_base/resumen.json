@@ -1,0 +1,191 @@
+{
+ "gestiones": [
+  2024,
+  2025,
+  2026
+ ],
+ "global_por_gestion": [
+  {
+   "gestion": 2024,
+   "indice": 78.7,
+   "verdes": 8.0,
+   "ambar": 3.0,
+   "rojos": 2.0,
+   "sin_evaluar": 10.0
+  },
+  {
+   "gestion": 2025,
+   "indice": 72.2,
+   "verdes": 8.0,
+   "ambar": 4.0,
+   "rojos": 3.0,
+   "sin_evaluar": 8.0
+  },
+  {
+   "gestion": 2026,
+   "indice": 49.4,
+   "verdes": 3.0,
+   "ambar": 2.0,
+   "rojos": 5.0,
+   "sin_evaluar": 13.0
+  }
+ ],
+ "perspectivas_por_gestion": [
+  {
+   "gestion": 2024,
+   "codigo": "FINANCIERA",
+   "nombre": "Financiera",
+   "peso": 30.0,
+   "orden": 1,
+   "indicadores": 9,
+   "verdes": 2,
+   "ambar": 1,
+   "rojos": 1,
+   "sin_evaluar": 5,
+   "indice": 70.0
+  },
+  {
+   "gestion": 2024,
+   "codigo": "CLIENTES",
+   "nombre": "Estudiantes y mercado",
+   "peso": 25.0,
+   "orden": 2,
+   "indicadores": 5,
+   "verdes": 1,
+   "ambar": 1,
+   "rojos": 0,
+   "sin_evaluar": 3,
+   "indice": 80.0
+  },
+  {
+   "gestion": 2024,
+   "codigo": "PROCESOS_INTERNOS",
+   "nombre": "Procesos internos",
+   "peso": 20.0,
+   "orden": 3,
+   "indicadores": 4,
+   "verdes": 3,
+   "ambar": 0,
+   "rojos": 1,
+   "sin_evaluar": 0,
+   "indice": 80.0
+  },
+  {
+   "gestion": 2024,
+   "codigo": "APRENDIZAJE",
+   "nombre": "Aprendizaje y crecimiento",
+   "peso": 25.0,
+   "orden": 4,
+   "indicadores": 5,
+   "verdes": 2,
+   "ambar": 1,
+   "rojos": 0,
+   "sin_evaluar": 2,
+   "indice": 86.7
+  },
+  {
+   "gestion": 2025,
+   "codigo": "FINANCIERA",
+   "nombre": "Financiera",
+   "peso": 30.0,
+   "orden": 1,
+   "indicadores": 9,
+   "verdes": 3,
+   "ambar": 1,
+   "rojos": 1,
+   "sin_evaluar": 4,
+   "indice": 76.0
+  },
+  {
+   "gestion": 2025,
+   "codigo": "CLIENTES",
+   "nombre": "Estudiantes y mercado",
+   "peso": 25.0,
+   "orden": 2,
+   "indicadores": 5,
+   "verdes": 0,
+   "ambar": 2,
+   "rojos": 1,
+   "sin_evaluar": 2,
+   "indice": 46.7
+  },
+  {
+   "gestion": 2025,
+   "codigo": "PROCESOS_INTERNOS",
+   "nombre": "Procesos internos",
+   "peso": 20.0,
+   "orden": 3,
+   "indicadores": 4,
+   "verdes": 3,
+   "ambar": 0,
+   "rojos": 1,
+   "sin_evaluar": 0,
+   "indice": 80.0
+  },
+  {
+   "gestion": 2025,
+   "codigo": "APRENDIZAJE",
+   "nombre": "Aprendizaje y crecimiento",
+   "peso": 25.0,
+   "orden": 4,
+   "indicadores": 5,
+   "verdes": 2,
+   "ambar": 1,
+   "rojos": 0,
+   "sin_evaluar": 2,
+   "indice": 86.7
+  },
+  {
+   "gestion": 2026,
+   "codigo": "FINANCIERA",
+   "nombre": "Financiera",
+   "peso": 30.0,
+   "orden": 1,
+   "indicadores": 9,
+   "verdes": 3,
+   "ambar": 0,
+   "rojos": 2,
+   "sin_evaluar": 4,
+   "indice": 68.0
+  },
+  {
+   "gestion": 2026,
+   "codigo": "CLIENTES",
+   "nombre": "Estudiantes y mercado",
+   "peso": 25.0,
+   "orden": 2,
+   "indicadores": 5,
+   "verdes": 0,
+   "ambar": 1,
+   "rojos": 1,
+   "sin_evaluar": 3,
+   "indice": 40.0
+  },
+  {
+   "gestion": 2026,
+   "codigo": "PROCESOS_INTERNOS",
+   "nombre": "Procesos internos",
+   "peso": 20.0,
+   "orden": 3,
+   "indicadores": 4,
+   "verdes": 0,
+   "ambar": 0,
+   "rojos": 2,
+   "sin_evaluar": 2,
+   "indice": 20.0
+  },
+  {
+   "gestion": 2026,
+   "codigo": "APRENDIZAJE",
+   "nombre": "Aprendizaje y crecimiento",
+   "peso": 25.0,
+   "orden": 4,
+   "indicadores": 5,
+   "verdes": 0,
+   "ambar": 1,
+   "rojos": 0,
+   "sin_evaluar": 4,
+   "indice": 60.0
+  }
+ ]
+}

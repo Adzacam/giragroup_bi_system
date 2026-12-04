@@ -44,7 +44,7 @@ export default function IngestRulesPanel({ isProcessing, uploadProgress, uploadS
               <RefreshCw size={13} className="animate-spin" color="var(--color-gira-gold)" />
               {uploadProgress < 100 ? 'Subiendo archivos...' : 'Procesando en servidor...'}
             </span>
-            <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-gira-gold)' }}>{uploadProgress}%</span>
+            <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-ink-black)' }}>{uploadProgress}%</span>
           </div>
           <div style={{ width: '100%', height: '8px', borderRadius: '4px', backgroundColor: 'var(--color-border)', overflow: 'hidden', position: 'relative' }}>
             <div style={{ width: `${Math.max(5, uploadProgress)}%`, height: '100%', background: 'var(--color-gira-gold)', borderRadius: '4px', transition: 'width 0.3s ease-in-out' }} />

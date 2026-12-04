@@ -62,7 +62,7 @@ def test_programa_codigo_por_variantes_de_encabezado(encabezado):
 
 def test_codigo_que_no_pasa_el_patron_no_es_programa():
     # 'POS-CI INCRITOS' guarda POS + CI concatenados: no es el código del programa
-    ents, _, _ = _leer("POS-CI INCRITOS: 4543-9589382 | NOMBRE DEL PROGRAMA: DIPLOMADO EN GESTION DEL TALENTO HUMANO")
+    ents, _, _ = _leer("POS-CI INCRITOS: 4543-3919050 | NOMBRE DEL PROGRAMA: DIPLOMADO EN GESTION DEL TALENTO HUMANO")
     prog = _ent(ents, "PROGRAMA")
     assert prog["posCodigo"] is None and prog["token"] == "DIPLOMADO EN GESTION DEL TALENTO HUMANO"
 

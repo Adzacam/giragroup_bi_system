@@ -1,0 +1,21 @@
+/* V1.1-E5: catálogo de programas y módulos. Solo tokens del tablero. */
+.cc-top { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cc-top__fila { display: grid; grid-template-columns: minmax(0, 2fr) minmax(60px, 1fr) auto; gap: 8px; align-items: center; font-size: 0.875rem; color: var(--v2-tab-text); }
+.cc-top__nombre { overflow-wrap: anywhere; }
+.cc-top__pista { height: 8px; background: var(--v2-tab-border); border-radius: 4px; overflow: hidden; }
+.cc-top__pista > span { display: block; height: 100%; background: var(--v2-seq-navy-3); }
+.cc-top__pista--oro > span { background: var(--v2-seq-gold-3); }
+.cc-top__valor { font-variant-numeric: tabular-nums; text-align: right; }
+.cc-btn {
+  background: none; border: 0; padding: 0; font: inherit; color: var(--v2-tab-text); text-align: left; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--v2-tab-border); text-underline-offset: 3px; overflow-wrap: break-word; display: inline-block; min-width: 16ch;
+}
+.cc-btn:hover { text-decoration-color: var(--v2-tab-text); }
+.cc-btn:focus-visible { outline: 2px solid var(--v2-tab-text); outline-offset: 2px; border-radius: 4px; }
+.cc-buscador { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 8px 0 12px; }
+.cc-buscador input {
+  min-width: 260px; max-width: 420px; flex: 1; padding: 8px 12px; font: inherit;
+  background: var(--v2-tab-surface, transparent); color: var(--v2-tab-text); border: 1px solid var(--v2-tab-border); border-radius: 8px;
+}
+.cc-buscador input:focus-visible { outline: 2px solid var(--v2-tab-text); outline-offset: 2px; }
+.cc-nota { color: var(--v2-tab-text-muted); font-size: 0.8125rem; margin: 6px 0 0; }

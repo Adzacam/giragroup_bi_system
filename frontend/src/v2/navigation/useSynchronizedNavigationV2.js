@@ -1,8 +1,9 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { toV2Path } from '../utils/v2Routes';
-import { prefetchRouteAndData } from './routeDataPrefetcherV2';
+import { quitarPrefijoV2 } from '../utils/v2Routes';
+import { prefetchRouteAndData, prefetchOnIntent as programarPrefetch } from './routeDataPrefetcherV2';
+import { marcarInicioNavegacion } from './medicionNavegacion';
 
 export function useSynchronizedNavigationV2() {
   const navigate = useNavigate();
@@ -23,19 +24,20 @@ export function useSynchronizedNavigationV2() {
   const prefetchOnIntent = useCallback(
     (targetPath) => {
       if (!targetPath) return;
-      const v2Target = toV2Path(targetPath);
-      prefetchRouteAndData(v2Target, role, { timeoutMs: 1500 });
+      const v2Target = quitarPrefijoV2(targetPath);
+      programarPrefetch(v2Target, role);
     },
     [role]
   );
 
   const navigateV2 = useCallback(
     async (targetPath, { direction = null, replace = false, state = undefined } = {}) => {
-      const v2Target = toV2Path(targetPath);
+      const v2Target = quitarPrefijoV2(targetPath);
       if (v2Target === location.pathname && !state) {
         return;
       }
 
+      marcarInicioNavegacion(v2Target);
       if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
       const navId = ++activeNavIdRef.current;
 

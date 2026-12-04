@@ -162,7 +162,7 @@ def fusionar_hechos_financieros(previo: Dict[str, Any], nuevo: Dict[str, Any]) -
     return out
 
 
-# Títulos y grados que acompañan al nombre del docente ('Fabian Mendivil Mgr.', 'Lic. Ana Pérez'): no son parte
+# Títulos y grados que acompañan al nombre del docente ('Fabian Montero Mgr.', 'Lic. Ana Pérez'): no son parte
 # del nombre; sin quitarlos, la misma persona queda como dos docentes
 _TITULOS_GRADO = {
     "MGR": "Magister", "MG": "Magister", "MSC": "Magister", "MAGISTER": "Magister", "MBA": "Magister",
@@ -177,10 +177,10 @@ _RE_PARENTESIS = re.compile(r"\([^)]*\)")
 
 
 def separar_grado(nombre: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
-    """'Fabian Mendivil Mgr.' -> ('Hugo Beatriz', 'Magister'). Quita títulos al inicio o al final."""
+    """'Fabian Montero Mgr.' -> ('Fabian Montero', 'Magister'). Quita títulos al inicio o al final."""
     if not nombre:
         return nombre, None
-    # 'Sergio Julio (La Vargas)' -> 'Ana Quiroz'; 'A / B' (dos docentes) -> 'A'; 'Abog.Ing. X' -> 'Abog. Ing. X'
+    # 'Ana Torrez (La Paz)' -> 'Ana Torrez'; 'A / B' (dos docentes) -> 'A'; 'Abog.Ing. X' -> 'Abog. Ing. X'
     texto = _RE_PARENTESIS.sub(" ", nombre).split(" / ")[0]
     texto = re.sub(r"\.(?=[A-Za-zÁÉÍÓÚÑáéíóúñ])", ". ", texto).replace(" - ", " ")
     texto = re.sub(r"\bM\.?\s*Sc\b\.?", "MSc", texto, flags=re.I)
@@ -204,7 +204,7 @@ def es_nombre_persona(nombre: Optional[str]) -> bool:
     """
     Al menos dos palabras con letras ('Claudia Heredia'). Descarta valores que no son personas y que llegaban a
     dim_docente desde columnas mal alineadas: una sola palabra ('AFEDES', 'España') o una tira de siglas en
-    mayúsculas ('MIGUEL ORTIZ SOFIA NATALIA CASTRO'). Un nombre real en mayúsculas ('JUAN PEREZ') sí pasa.
+    mayúsculas ('CJA GEM EPC CPMGA IME'). Un nombre real en mayúsculas ('JUAN PEREZ') sí pasa.
     """
     palabras = [t for t in (nombre or "").split() if re.search(r"[A-Za-zÁÉÍÓÚÑáéíóúñ]{2,}", t)]
     if len(palabras) < 2:
@@ -342,8 +342,14 @@ class DWLoaderService:
             DimEstudiante.codigo_estudiante,
             DimEstudiante.nombre_completo,
             DimEstudiante.programa_origen,
+            DimEstudiante.genero,
+            DimEstudiante.ciudad,
+            DimEstudiante.nivel_academico,
+            DimEstudiante.edad,
+            DimEstudiante.ocupacion,
+            DimEstudiante.estado_civil,
         ).filter(DimEstudiante.deprecado == False).order_by(DimEstudiante.id_estudiante).all()
-        for id_e, ci_v, ci_n, ci_c, cod, nom, prog in filas:
+        for id_e, ci_v, ci_n, ci_c, cod, nom, prog, gen, ciu, niv, eda, ocu, eciv in filas:
             self._est_meta[id_e] = {
                 "id_estudiante": id_e,
                 "ci": ci_v,
@@ -352,6 +358,12 @@ class DWLoaderService:
                 "codigo_estudiante": cod,
                 "nombre_completo": nom,
                 "programa_origen": prog,
+                "genero": gen,
+                "ciudad": ciu,
+                "nivel_academico": niv,
+                "edad": eda,
+                "ocupacion": ocu,
+                "estado_civil": eciv,
             }
             if ci_v:
                 self._est_por_ci.setdefault(ci_v, id_e)
@@ -649,6 +661,7 @@ class DWLoaderService:
         fecha: Optional[Any] = None,
         ci_complemento: Optional[str] = None,
         ci_numero: Optional[str] = None,
+        demograficos: Optional[Dict[str, Any]] = None,
     ) -> Tuple[Optional[int], str]:
         """
         Retorna (id_estudiante, fk_estado).
@@ -779,6 +792,10 @@ class DWLoaderService:
                     updates["ci_complemento"] = ci_comp
                 if programa and not est_d["programa_origen"]:
                     updates["programa_origen"] = programa
+                if demograficos:
+                    for col_d in ("genero", "ciudad", "nivel_academico", "edad", "ocupacion", "estado_civil"):
+                        if demograficos.get(col_d) is not None and not est_d.get(col_d):
+                            updates[col_d] = demograficos[col_d]
 
                 if updates:
                     orm_est = est_d.get("_orm") or self.db.query(DimEstudiante).filter(DimEstudiante.id_estudiante == id_est_found).first()
@@ -808,6 +825,12 @@ class DWLoaderService:
                 identidad_verificada=True,
                 id_institucion=id_inst,
                 programa_origen=programa,
+                genero=(demograficos or {}).get("genero"),
+                ciudad=(demograficos or {}).get("ciudad"),
+                nivel_academico=(demograficos or {}).get("nivel_academico"),
+                edad=(demograficos or {}).get("edad"),
+                ocupacion=(demograficos or {}).get("ocupacion"),
+                estado_civil=(demograficos or {}).get("estado_civil"),
                 deprecado=False
             )
             self.db.add(nuevo_est)
@@ -1331,8 +1354,8 @@ class DWLoaderService:
                     "leads = COALESCE(f.leads, 0) + v.leads, "
                     "reservas = COALESCE(f.reservas, 0) + v.reservas, "
                     "inscritos = COALESCE(f.inscritos, 0) + v.inscritos, "
-                    "leads_captacion = CASE WHEN v.lc IS NOT NULL THEN COALESCE(f.leads_captacion, 0) + v.lc ELSE f.leads_captacion END, "
-                    "inscritos_captacion = CASE WHEN v.ic IS NOT NULL THEN COALESCE(f.inscritos_captacion, 0) + v.ic ELSE f.inscritos_captacion END "
+                    "leads_captacion = CASE WHEN v.lc IS NOT NULL THEN COALESCE(f.leads_captacion, 0) + v.lc::int ELSE f.leads_captacion END, "
+                    "inscritos_captacion = CASE WHEN v.ic IS NOT NULL THEN COALESCE(f.inscritos_captacion, 0) + v.ic::int ELSE f.inscritos_captacion END "
                     "FROM (VALUES %s) AS v(id_hecho, leads, reservas, inscritos, lc, ic) "
                     "WHERE f.id_hecho_mkt = v.id_hecho"
                 )
@@ -2119,6 +2142,11 @@ class DWLoaderService:
         # FU-L2: los pagos mensuales de una fila de cobranza resuelven la identidad con la fecha de la fila
         # (`fecha_identidad`), no con la del mes del pago: mismo estudiante para la situación y sus pagos.
         fecha_identidad = resoluciones["fecha_identidad"] if "fecha_identidad" in resoluciones else fecha_encontrada
+        demograficos_est = {
+            k: fk_res[k]
+            for k in ("genero", "ciudad", "nivel_academico", "edad", "ocupacion", "estado_civil")
+            if isinstance(fk_res, dict) and fk_res.get(k) is not None
+        } or None
         clave_est = (ci_est, ci_num_est, ci_comp_est, nombre_est, doc_id, confianza_ia, institucion, nombre_programa or nombre_modulo,
                      es_resuelto_humano, nombre_modulo, str(fecha_identidad))
         if clave_est in self._cache_estudiante:
@@ -2136,6 +2164,7 @@ class DWLoaderService:
                 fecha=fecha_identidad,
                 ci_complemento=ci_comp_est,
                 ci_numero=ci_num_est,
+                demograficos=demograficos_est,
             )
             self._cache_estudiante[clave_est] = (id_est, fk_estado_est)
         id_tiempo = self.resolver_o_crear_tiempo(fecha_encontrada)

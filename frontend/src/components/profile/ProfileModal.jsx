@@ -146,7 +146,7 @@ export default function ProfileModal({ isOpen, onClose }) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Perfil de Usuario y Cambio de Contraseña"
+      aria-label="Mi perfil y cambio de contraseña"
       className={`modal-backdrop v2-modal-backdrop${isClosing ? ' is-closing' : ''}`}
       onClick={(e) => {
         if (e.target === e.currentTarget && !loading) onClose();
@@ -157,7 +157,7 @@ export default function ProfileModal({ isOpen, onClose }) {
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: 'rgba(23, 25, 28, 0.5)',
+        backgroundColor: 'var(--v2-tab-overlay)',
         backdropFilter: 'blur(8px)',
         display: 'flex',
         alignItems: 'center',
@@ -182,11 +182,11 @@ export default function ProfileModal({ isOpen, onClose }) {
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
           <div>
-            <span style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--color-slate-gray)', fontWeight: 600 }}>
-              GIRA Group · Control de Identidad
+            <span style={{ fontSize: '12px', color: 'var(--color-slate-gray)', fontWeight: 600 }}>
+              Cuenta de la sesión actual
             </span>
             <h3 className="serif-heading" style={{ fontSize: '24px', margin: '4px 0 0 0', color: 'var(--color-ink-black)' }}>
-              Perfil de Usuario &amp; Credenciales
+              Mi perfil y credenciales
             </h3>
           </div>
           <button
@@ -194,6 +194,7 @@ export default function ProfileModal({ isOpen, onClose }) {
             type="button"
             style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-slate-gray)', padding: '6px' }}
             title="Cerrar ventana"
+            aria-label="Cerrar ventana"
           >
             <X size={20} />
           </button>

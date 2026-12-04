@@ -1,0 +1,23 @@
+/* V1.1-E6: proyección de alumnos. Solo tokens del tablero. */
+.pa-controles { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; min-width: 0; max-width: 100%; }
+.pa-grupo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--v2-tab-text-muted); max-width: 100%; }
+.pa-segmento { display: inline-flex; max-width: 100%; border: 1px solid var(--v2-tab-border); border-radius: 8px; overflow-x: auto; }
+.pa-segmento button { all: unset; cursor: pointer; padding: 6px 12px; font-size: 13px; color: var(--v2-tab-text); }
+.pa-segmento button + button { border-left: 1px solid var(--v2-tab-border); }
+.pa-segmento button[aria-pressed='true'] { background: var(--v2-seq-navy-2); font-weight: 600; }
+.pa-segmento button:focus-visible { outline: 2px solid var(--v2-tab-text); outline-offset: -2px; }
+.pa-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; list-style: none; padding: 0; margin: 0; }
+.pa-grafica { position: relative; height: 340px; }
+.pa-boton { all: unset; cursor: pointer; padding: 8px 14px; font-size: 13px; font-weight: 600; border: 1px solid var(--v2-tab-border); border-radius: 8px; color: var(--v2-tab-text); background: var(--v2-tab-surface); }
+.pa-boton:hover { background: var(--v2-seq-navy-1); }
+.pa-boton:focus-visible { outline: 2px solid var(--v2-tab-text); outline-offset: 2px; }
+.pa-busqueda { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; font-size: 13px; color: var(--v2-tab-text-muted); }
+.pa-busqueda input { padding: 8px 10px; border: 1px solid var(--v2-tab-border); border-radius: 8px; background: var(--v2-tab-surface); color: var(--v2-tab-text); font-size: 13px; }
+.pa-decision { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--v2-tab-border); color: var(--v2-tab-text); white-space: nowrap; }
+.pa-decision--ok { border-color: var(--v2-tab-ok); }
+.pa-decision--warn { border-color: var(--v2-tab-warn); }
+.pa-decision--bad { border-color: var(--v2-tab-bad); }
+.pa-detalle { margin: 0; padding: 8px 4px; color: var(--v2-tab-text); font-size: 13px; line-height: 1.5; }
+.pa-detalle dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 8px 0 0; }
+.pa-detalle dt { font-size: 12px; color: var(--v2-tab-text-muted); }
+.pa-detalle dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }

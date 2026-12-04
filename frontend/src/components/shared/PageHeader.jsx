@@ -11,11 +11,11 @@ const PageHeader = memo(function PageHeader({ category, title, italicWord, subti
             <span
               style={{
                 fontFamily: 'var(--font-sohne)',
-                fontSize: '11.5px',
+                fontSize: '12.5px',
                 fontWeight: 600,
-                textTransform: 'uppercase',
-                letterSpacing: '1.2px',
-                color: 'var(--color-gira-gold)',
+                letterSpacing: '0.3px',
+                // Texto con contraste AA en ambos temas (el dorado puro queda en 2,3:1 sobre claro)
+                color: 'var(--color-sienna-brown)',
                 display: 'block',
                 marginBottom: '6px',
               }}

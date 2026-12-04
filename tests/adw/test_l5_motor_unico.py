@@ -114,7 +114,10 @@ def test_calidad_nlp_cuenta_las_entidades_pendientes(db):
     pend = db.execute(text("SELECT count(*) FROM stg_entidad_no_resuelta WHERE NOT resuelto")).scalar()
     esperado = round(100.0 - 100.0 * (hechos[1] + pend) / (hechos[0] + pend), 2)
     assert k["tasa_calidad_nlp_pct"] == pytest.approx(esperado, abs=0.01)
-    assert k["tasa_calidad_nlp_pct"] < round(100.0 - 100.0 * hechos[1] / hechos[0], 2), "los pendientes deben bajar la tasa"
+    if pend > 0:
+        assert k["tasa_calidad_nlp_pct"] < round(100.0 - 100.0 * hechos[1] / hechos[0], 2), "los pendientes deben bajar la tasa"
+    else:
+        assert k["tasa_calidad_nlp_pct"] == round(100.0 - 100.0 * hechos[1] / hechos[0], 2)
 
 
 def test_sin_vistas_bi_el_servicio_conserva_su_calculo_y_lo_declara(dw_sqlite):

@@ -61,6 +61,10 @@ export const filaTieneDocente = (record) =>
   lineaTieneDocente(record.raw_text || record.lectura?.texto || '') ||
   (record.lectura?.entidades || []).some((e) => ETIQUETA_DOCENTE.test(String(e?.label || '')));
 
+const MODULO_NO_DETECTADO = (m) => !m || m === 'No detectado';
+/** La fila no trae módulo ni concepto: se muestra compacta y se cuenta aparte en la vista (F1-BETO-02). */
+export const filaSinModulo = (record) => MODULO_NO_DETECTADO(record.modulo);
+
 export default function RegistroBetoRow({ record }) {
   // Un hook por fila: lo revelado con un botón se ve también en las entidades y en la línea original (F14B-S5).
   const rev = useRevealCampo();
@@ -84,7 +88,7 @@ export default function RegistroBetoRow({ record }) {
   };
   return (
     <tr>
-      <td style={{ overflowWrap: 'anywhere', verticalAlign: 'top' }}>
+      <td className="dataops-celda-controles" style={{ overflowWrap: 'anywhere', verticalAlign: 'top' }}>
         <strong>Fila {record.line_number ?? 'Sin dato'}</strong>
         <p style={{ fontSize: 12, color: 'var(--color-slate-gray)', margin: '6px 0' }}>{record.nombre_archivo || 'Sin dato'}</p>
         <div style={{ display: 'grid', gap: 6, marginTop: 6, fontSize: 12 }}>
@@ -99,13 +103,15 @@ export default function RegistroBetoRow({ record }) {
         <BotonOcultarTodo flotante />
       </td>
       <td style={{ overflowWrap: 'anywhere', verticalAlign: 'top' }}>
-        <p>{record.modulo && record.modulo !== 'No detectado' ? record.modulo : 'Sin módulo o concepto identificado'}</p>
-        <p style={{ fontSize: 12, color: 'var(--color-slate-gray)', marginTop: 6 }}>{AREAS[record.area] || 'Sin dato'}</p>
+        {filaSinModulo(record)
+          ? <p style={{ color: 'var(--color-slate-gray)' }}>Sin módulo</p>
+          : <p>{record.modulo}</p>}
+        {AREAS[record.area] && <p style={{ fontSize: 12, color: 'var(--color-slate-gray)', marginTop: 6 }}>{AREAS[record.area]}</p>}
         {record.nota_normalizada != null && <p style={{ marginTop: 6 }}>Nota: {record.nota_normalizada}/100</p>}
         {record.monto != null && <p style={{ marginTop: 6 }}>Monto: {record.monto}</p>}
       </td>
       <td style={{ verticalAlign: 'top', fontVariantNumeric: 'tabular-nums' }}>{record.indice_registro == null ? 'Sin dato' : `${fmt(record.indice_registro)} %`}</td>
-      <td style={{ overflowWrap: 'anywhere', verticalAlign: 'top' }}>
+      <td className="dataops-celda-controles" style={{ overflowWrap: 'anywhere', verticalAlign: 'top' }}>
         <strong style={{ color: record.estado === 'AUTOMATICO' ? 'var(--dataops-success-text)' : 'var(--dataops-warning-text)' }}>{ESTADOS[record.estado] || 'Sin dato'}</strong>
         <p style={{ fontSize: 12, color: 'var(--color-slate-gray)', marginTop: 4 }}>{record.decision?.motivo_llano || 'Sin observaciones adicionales.'}</p>
         {(record.lectura?.entidades || []).length > 0 && (
@@ -114,7 +120,7 @@ export default function RegistroBetoRow({ record }) {
               const info = ORIGEN_INFO[e.origen_confianza || e.fuente_resolucion || 'REGLA_ENCABEZADO'] || ORIGEN_INFO.REGLA_ENCABEZADO;
               const conf = e.confianza ?? e.betoConfidence;
               return (
-                <span key={idx} style={{ fontSize: 10.5, padding: '2px 7px', borderRadius: 999, background: info.bg, color: info.color }}>
+                <span key={idx} style={{ fontSize: 12, padding: '2px 7px', borderRadius: 999, background: info.bg, color: info.color }}>
                   {modeloEtiqueta(e)}: {verToken(e.token, e) ?? 'Sin dato'}{conf != null ? ` (${Math.round(Number(conf) * 100)}%)` : ''}
                 </span>
               );
@@ -150,20 +156,20 @@ export default function RegistroBetoRow({ record }) {
               <div key={index} style={{ marginTop: 10, paddingTop: 8, borderTop: index > 0 ? '1px solid var(--color-border)' : 'none' }}>
                 <dt style={{ fontSize: 12, fontWeight: 600, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
                   <span>{String(entity.label || 'Dato').replaceAll('_', ' ').toLocaleLowerCase('es')}</span>
-                  <span style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', padding: '2px 7px', borderRadius: 999, background: 'var(--color-mist-gray)', border: '1px solid var(--color-border)', color: 'var(--color-ink-black)' }}>{modeloEtiqueta(entity)}</span>
-                  <span style={{ fontSize: 10.5, padding: '2px 8px', borderRadius: 999, background: info.bg, color: info.color }}>{info.label}</span>
+                  <span style={{ fontSize: 12, fontFamily: 'var(--font-mono)', padding: '2px 7px', borderRadius: 999, background: 'var(--color-mist-gray)', border: '1px solid var(--color-border)', color: 'var(--color-ink-black)' }}>{modeloEtiqueta(entity)}</span>
+                  <span style={{ fontSize: 12, padding: '2px 8px', borderRadius: 999, background: info.bg, color: info.color }}>{info.label}</span>
                 </dt>
                 <dd style={{ fontSize: 12, marginTop: 4 }}>
                   {verToken(entity.token, entity) ?? 'Sin dato'}{entity.matchedCanonical != null && entity.matchedCanonical !== entity.token ? ` · Catálogo: ${verToken(entity.matchedCanonical, entity)}` : ''}
-                  <p style={{ fontSize: 11, color: 'var(--color-slate-gray)', marginTop: 3 }}>{textoConfianzaEntidad(entity, info)}</p>
+                  <p style={{ fontSize: 12, color: 'var(--color-slate-gray)', marginTop: 3 }}>{textoConfianzaEntidad(entity, info)}</p>
                   {(lecturaMod != null || confFinal != null) && (
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: 8, marginTop: 5 }}>
                       {lecturaMod != null && <div>
-                        <span style={{ fontSize: 10.5, color: 'var(--color-slate-gray)' }}>Lectura del modelo ({Math.round(Number(lecturaMod) * 100)} %)</span>
+                        <span style={{ fontSize: 12, color: 'var(--color-slate-gray)' }}>Lectura del modelo ({Math.round(Number(lecturaMod) * 100)} %)</span>
                         <AnimatedProgressBarV2 value={Number(lecturaMod) * 100} color="var(--color-gira-gold)" height={6} ariaLabel="Lectura del modelo" />
                       </div>}
                       {confFinal != null && <div>
-                        <span style={{ fontSize: 10.5, color: 'var(--color-slate-gray)' }}>Confianza medida ({Math.round(Number(confFinal) * 100)} %)</span>
+                        <span style={{ fontSize: 12, color: 'var(--color-slate-gray)' }}>Confianza medida ({Math.round(Number(confFinal) * 100)} %)</span>
                         <AnimatedProgressBarV2 value={Number(confFinal) * 100} color={info.bar} height={6} ariaLabel="Confianza medida" />
                       </div>}
                     </div>

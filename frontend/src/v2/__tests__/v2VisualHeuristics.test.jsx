@@ -14,23 +14,7 @@ describe('Correcciones visuales y heurísticas V2', () => {
     const html = renderToStaticMarkup(
       <IngestBatchFilesTable
         prepKpis={[['Registros', 10]]}
-        inspectedPagination={{
-          visibles: [{
-            key: 'doc-1',
-            nombre: 'notas_2025.xlsx',
-            origen: 'ACADEMICO',
-            filas: 120,
-            fechas: '2025',
-            estado: 'Texto listo',
-          }],
-          pagina: 1,
-          totalPaginas: 1,
-          total: 1,
-          filasPorPagina: 10,
-          setPagina: () => {},
-        }}
-        expandedDetailKey={null}
-        onToggleExpand={() => {}}
+        inspectedFiles={[{ key: 'doc-1', nombre: 'notas_2025.xlsx', origen: 'ACADEMICO', filas: 120, fechas: '2025', estado: 'Texto listo' }]}
       />
     );
     expect(html).toContain('Texto listo');

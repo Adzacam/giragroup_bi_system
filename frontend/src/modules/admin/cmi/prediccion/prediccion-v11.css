@@ -1,0 +1,14 @@
+/* V1.1-C7: precisión del pronóstico y panel lateral. Solo tokens --v2-*. */
+.pv11-precision { max-width: 260px; margin: 0 0 12px; }
+.pv11-banda {
+  margin: 6px 0 0; font-size: 13px; font-weight: 700;
+  color: var(--v2-tab-text-muted);
+}
+.pv11-banda--ok { color: var(--v2-tab-ok); }
+.pv11-banda--warn { color: var(--v2-tab-warn); }
+.pv11-banda--bad { color: var(--v2-tab-bad); }
+.pv11-banda-nota { margin: 2px 0 0; font-size: 12px; color: var(--v2-tab-text-muted); }
+.pv11-titulo-fila { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pv11-panel .cmi-pred-table-scroll-lg { max-height: none; }
+.tb-panel.pv11-panel { width: min(760px, 100%); }
+.pv11-panel .cmi-pred-table-scroll { overflow-x: auto; }

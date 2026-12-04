@@ -1,0 +1,51 @@
+/* V1.1-C4: drilldown de KPI. Solo variables de v2-tokens.css (cero colores literales). */
+.drill-tabs__lista { display: flex; gap: 4px; border-bottom: 1px solid var(--v2-tab-border); margin-bottom: 12px; overflow-x: auto; }
+.drill-tabs__tab {
+  background: transparent; border: 0; border-bottom: 3px solid transparent; padding: 8px 14px; cursor: pointer;
+  font: inherit; font-weight: 500; color: var(--v2-tab-text-muted); white-space: nowrap;
+}
+.drill-tabs__tab:hover { color: var(--v2-tab-text); background: var(--v2-tab-canvas); }
+.drill-tabs__tab.is-activa { color: var(--v2-tab-text); border-bottom-color: var(--v2-tab-text); }
+.drill-tabs__tab:focus-visible, .drill-tabs__panel:focus-visible, .drill-fila-btn:focus-visible,
+.drill-campo select:focus-visible { outline: 2px solid var(--v2-tab-text); outline-offset: 2px; }
+.drill-tabs__panel { display: flex; flex-direction: column; gap: 12px; color: var(--v2-tab-text); }
+
+.drill-lectura { font-size: 1.05rem; font-weight: 500; margin: 0; }
+.drill-resumen { display: flex; flex-direction: column; gap: 14px; }
+.drill-resumen__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: start; }
+.drill-estado { margin: 0; color: var(--v2-tab-text-muted); }
+
+.drill-evolucion__chart { position: relative; height: 260px; }
+.drill-tabla-wrap { overflow-x: auto; }
+.drill-tabla { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.drill-tabla th, .drill-tabla td { padding: 6px 8px; border-bottom: 1px solid var(--v2-tab-border); text-align: left; }
+.drill-tabla .drill-num { text-align: right; }
+
+.drill-ficha { display: grid; gap: 10px; margin: 0; }
+.drill-ficha__fila { display: grid; grid-template-columns: minmax(110px, 30%) 1fr; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--v2-tab-border); }
+.drill-ficha dt { color: var(--v2-tab-text-muted); font-size: 0.85rem; }
+.drill-ficha dd { margin: 0; overflow-wrap: anywhere; }
+
+.drill-desglose { display: flex; flex-direction: column; gap: 10px; }
+.drill-desglose__barra { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.drill-campo { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--v2-tab-text-muted); }
+.drill-campo select {
+  background: var(--v2-tab-surface); color: var(--v2-tab-text); border: 1px solid var(--v2-tab-border);
+  border-radius: 8px; padding: 6px 10px; font: inherit;
+}
+.drill-chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 999px;
+  background: var(--v2-tab-resalte); border: 1px solid var(--v2-tab-border); color: var(--v2-tab-text); font-size: 0.85rem;
+}
+.drill-chip__x { background: transparent; border: 0; cursor: pointer; font-size: 1.1rem; line-height: 1; color: var(--v2-tab-text); }
+.drill-fila-btn { background: transparent; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; text-decoration: underline dotted; }
+.drill-fila-btn[aria-pressed="true"] { font-weight: 700; }
+.drill-aviso {
+  border: 1px solid var(--v2-tab-warn); border-left-width: 4px; background: var(--v2-tab-resalte);
+  color: var(--v2-tab-text); padding: 10px 12px; border-radius: 8px;
+}
+.drill-error { border: 1px solid var(--v2-tab-bad); color: var(--v2-tab-text); padding: 12px; border-radius: 8px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.drill-error p { margin: 0; }
+.drill-nota, .drill-total { margin: 0; font-size: 0.85rem; color: var(--v2-tab-text-muted); }
+.drill-total strong { color: var(--v2-tab-text); }
+.drill-sub { display: block; font-size: 0.75rem; color: var(--v2-tab-text-muted); }

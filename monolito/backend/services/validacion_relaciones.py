@@ -270,10 +270,12 @@ def validar_registro(reg_item: Dict[str, Any], ctx: ContextoRelaciones) -> List[
     if (r := ctx.reglas.get("DOCENTE_MODULO_BRIDGE")) and r.activa:
         if doc_nom and pos_code:
             sin_vincular = False
-            if num_mod is not None and ctx.bridge_docente_modulo:
-                sin_vincular = (_norm(doc_nom), pos_code, int(num_mod)) not in ctx.bridge_docente_modulo
+            if num_mod is not None and ctx.bridge_docente_modulo and (_norm(doc_nom), pos_code, int(num_mod)) in ctx.bridge_docente_modulo:
+                sin_vincular = False
             elif ctx.bridge_docente_pos:
-                sin_vincular = (_norm(doc_nom), pos_code) not in ctx.bridge_docente_pos
+                doc_limpio = re.sub(r"\b(?:DR|DRA|LIC|ING|MSC|M\.SC|MGR|MG|PROF|ABG|ARQ)\b\.?", "", _norm(doc_nom)).strip()
+                doc_limpio = " ".join(doc_limpio.split())
+                sin_vincular = (_norm(doc_nom), pos_code) not in ctx.bridge_docente_pos and (doc_limpio, pos_code) not in ctx.bridge_docente_pos
             if sin_vincular:
                 motivo_sv = r.parametros.get("motivo_sin_vincular", "DOCENTE_SIN_VINCULAR")
                 val_rel = f"{doc_nom} · {pos_code}" + (f" · Mód. {num_mod}" if num_mod is not None else "")

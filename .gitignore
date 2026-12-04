@@ -48,7 +48,9 @@ uploads/data/*
 !uploads/.gitkeep
 !uploads/test/
 !uploads/test/*
-data/landing/
+# Copias de los lotes subidos: no se versionan, pero la carpeta debe existir en un clon limpio
+data/landing/*
+!data/landing/.gitkeep
 monolito/backend/data/
 
 # No subir logs pesados de la IA o el sistema

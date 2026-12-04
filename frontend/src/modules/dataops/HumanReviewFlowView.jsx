@@ -11,6 +11,9 @@ import { useRevealCampo } from './hooks/useRevealCi';
 import AvisosTab from './components/AvisosTab';
 import Button from '../../components/shared/Button';
 import Paginacion from '../../components/shared/Paginacion';
+import { BarraFiltros, EstadoVacio } from '../../components/tablero';
+import { GlosarioContextual } from '../../components/tablero/glosario';
+import { TERMINOS_DATAOPS, TITULO_GLOSARIO_DATAOPS } from './constants/glosarioDataops';
 import { useDraftState, useLoteFlow } from './context/LoteFlowContext';
 import useRevision from './hooks/useRevision';
 import useRevisionAcciones from './hooks/useRevisionAcciones';
@@ -65,6 +68,7 @@ function RevisionBandeja({ batchId }) {
   const [justificacionBatch, setJustificacionBatch] = useState('');
   const [activeActionIdx, setActiveActionIdx] = useState(0);
   const exportLock = useRef(false);
+  const bandejaRef = useRef(null);
   const actions = useRevisionAcciones();
   // Un solo hook para la lista y el panel: la misma cédula se revela una vez y queda una fila de auditoría.
   const revelador = useRevealCampo();
@@ -125,31 +129,29 @@ function RevisionBandeja({ batchId }) {
     }
   }, [items, selectedId]);
 
-  // Atajos de teclado A / D / ↑ / ↓ (DF-L3 e)
-  useEffect(() => {
+  // Atajos A / D / ↑ / ↓ (DF-L3 e): solo actúan con el foco dentro de la bandeja, para no bloquear el desplazamiento
+  // con teclado en el resto de la página (WCAG 2.1.4, F1-REV-02). Se anuncian con aria-keyshortcuts y en la ayuda.
+  const onKeyDownBandeja = (e) => {
     if (!['PENDIENTES', 'RESUELTOS'].includes(filters.vista) || !items.length) return;
-    const onKeyDown = (e) => {
-      const tag = (e.target?.tagName || '').toUpperCase();
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || e.target?.isContentEditable) return;
-      const curIdx = Math.max(0, items.findIndex(it => String(it.id) === String(selectedItem?.id)));
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        const next = items[Math.min(items.length - 1, curIdx + 1)];
-        if (next) { setSelectedId(next.id); setActiveActionIdx(0); }
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        const prev = items[Math.max(0, curIdx - 1)];
-        if (prev) { setSelectedId(prev.id); setActiveActionIdx(0); }
-      } else if ((e.key === 'a' || e.key === 'A') && selectedItem && !readOnly && filters.vista === 'PENDIENTES') {
-        setActiveActionIdx(0);
-      } else if ((e.key === 'd' || e.key === 'D') && selectedItem && !readOnly && filters.vista === 'PENDIENTES') {
-        const dIdx = (selectedItem.acciones || []).findIndex(a => String(a.codigo || '').includes('DESCARTAR'));
-        if (dIdx >= 0) setActiveActionIdx(dIdx);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [filters.vista, items, selectedItem, readOnly]);
+    const tag = (e.target?.tagName || '').toUpperCase();
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || e.target?.isContentEditable) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const curIdx = Math.max(0, items.findIndex(it => String(it.id) === String(selectedItem?.id)));
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const next = items[Math.min(items.length - 1, curIdx + 1)];
+      if (next) { setSelectedId(next.id); setActiveActionIdx(0); }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const prev = items[Math.max(0, curIdx - 1)];
+      if (prev) { setSelectedId(prev.id); setActiveActionIdx(0); }
+    } else if ((e.key === 'a' || e.key === 'A') && selectedItem && !readOnly && filters.vista === 'PENDIENTES') {
+      setActiveActionIdx(0);
+    } else if ((e.key === 'd' || e.key === 'D') && selectedItem && !readOnly && filters.vista === 'PENDIENTES') {
+      const dIdx = (selectedItem.acciones || []).findIndex(a => String(a.codigo || '').includes('DESCARTAR'));
+      if (dIdx >= 0) setActiveActionIdx(dIdx);
+    }
+  };
 
   const triggerPrepManual = async () => {
     if (retryingPrep) return;
@@ -185,7 +187,7 @@ function RevisionBandeja({ batchId }) {
       queryClient.invalidateQueries({ queryKey: DATAOPS_QUERY_KEY });
       return;
     }
-    sileoToast.error({ title: 'No se pudo consultar la revisión', description: mensajeError(error) });
+    // El aviso queda en línea (un solo mensaje con acción); no se duplica con un toast (F1-REV-01).
   }, [error, filters.grupo, setFilters]);
 
   // Mantener sincronizado el contador del stepper/header sin requerir F5
@@ -242,6 +244,8 @@ function RevisionBandeja({ batchId }) {
 
   const total = filters.vista === 'GRUPOS' ? data?.total_casos : data?.total;
   const showMasterDetail = ['PENDIENTES', 'RESUELTOS'].includes(filters.vista);
+  // Si la consulta falló no hay cifras que mostrar: se oculta «Sin dato» y el botón de consolidar (F1-REV-01).
+  const sinConsulta = Boolean(error) && !data && filters.vista !== 'AVISOS';
 
   if (!batchId) {
     return (
@@ -257,18 +261,21 @@ function RevisionBandeja({ batchId }) {
   return (
     <BatchFlowLayout currentStep={3} showReadOnlyContent selectionDisabled={actions.busy} selectedDocId={filters.docId} onSelectDocId={value => { if (!actions.busy) setFilter('docId', value); }}>
       <div className="floating-artifact" style={{ padding: 24, marginBottom: 20 }}>
-        <h2 className="serif-heading" style={{ fontSize: 22 }}>Revisión y consolidación</h2>
-        <p style={{ fontSize: 13, color: 'var(--color-slate-gray)', margin: '10px 0' }}>Cada caso ofrece acciones propias según su motivo. Usa ↑/↓ para recorrer casos, A para la acción principal y D para descartar.</p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, margin: '16px 0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <h2 className="serif-heading" style={{ fontSize: 22, margin: 0 }}>Revisión y consolidación</h2>
+          <GlosarioContextual titulo={TITULO_GLOSARIO_DATAOPS} etiqueta="la revisión humana" terminos={TERMINOS_DATAOPS} terminoInicial="Atajos de teclado de la bandeja" />
+        </div>
+        <p style={{ fontSize: 13, color: 'var(--color-slate-gray)', margin: '10px 0' }}>Cada caso ofrece acciones propias según su motivo.</p>
+        {!sinConsulta && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, margin: '16px 0' }}>
           <span>Filas de texto: <strong><AnimatedNumberV2 value={fmt(contexto?.total_registros)} animateOnceKey={`rev-${batchId}-filas`} /></strong></span>
           <span>Casos en la selección: <strong>{isFetching ? 'Consultando…' : <AnimatedNumberV2 value={fmt(total)} animateOnceKey={`rev-${batchId}-casos`} />}</strong></span>
           <span>Aceptación directa en la lectura: <strong><AnimatedNumberV2 value={fmt(summary?.autoCount)} animateOnceKey={`rev-${batchId}-auto`} /></strong></span>
-        </div>
-        {!readOnly && <Button disabled={busy || summary?.status !== 'success'} isLoading={actions.sending || processing} loadingText="Procesando…" onClick={consolidate}>Consolidar lote</Button>}
-        {!readOnly && summary?.status !== 'success' && <p style={{ marginTop: 10 }}>Primero consulta o inicia la lectura de BETO en el paso ②.</p>}
+        </div>}
+        {!readOnly && !sinConsulta && <Button disabled={busy || summary?.status !== 'success'} isLoading={actions.sending || processing} loadingText="Procesando…" onClick={consolidate}>Consolidar lote</Button>}
+        {!readOnly && !sinConsulta && summary?.status !== 'success' && <p style={{ marginTop: 10 }}>Primero consulta o inicia la lectura de BETO en el paso ②.</p>}
         {readOnly && <p>El lote está cerrado. Las consultas y exportaciones siguen disponibles.</p>}
       </div>
-      <IntegridadLote key={batchId} batchId={batchId} />
+      {!sinConsulta && <IntegridadLote key={batchId} batchId={batchId} />}
       {actions.pending.map(op => <div key={op.id} className="dataops-banner-info" role="status" style={{ marginBottom: 12 }}><span>{op.title}: se enviará en {op.seconds} s.</span><Button variant="ghost" onClick={() => actions.cancel(op.id)}>Deshacer</Button></div>)}
       {processing && <ProgresoTarea titulo={preparing ? 'Preparando casos de revisión' : 'Consolidando el lote'} tarea={preparing ? prepTask : task} nota={preparing ? 'Preparando casos… se habilita al terminar.' : 'El proceso continúa en segundo plano.'} onCancel={activeTask?.id ? cancelActiveTask : undefined} canceling={cancelingTask} cancelLabel="Cancelar tarea" />}
       {!readOnly && summary?.status === 'success' && !processing && (prepTask === null || prepTask?.estado === 'FALLIDA') && (
@@ -278,17 +285,35 @@ function RevisionBandeja({ batchId }) {
         </div>
       )}
       <div className="floating-artifact" style={{ padding: 20, marginBottom: 20 }}>
-        <div role="tablist" aria-label="Vistas de bandeja" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
+        <div role="group" aria-label="Vistas de bandeja" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
           {[['GRUPOS', 'Por grupos'], ['PENDIENTES', 'Casos pendientes'], ['RESUELTOS', 'Casos resueltos'], ['AVISOS', 'Avisos']].map(([value, label]) => (
-            <Button variant="ghost" role="tab" aria-selected={filters.vista === value} key={value} style={{ borderColor: filters.vista === value ? 'var(--color-gira-gold)' : 'var(--color-border)', background: filters.vista === value ? 'var(--dataops-info-bg)' : undefined, color: filters.vista === value ? 'var(--dataops-info-text)' : undefined }} disabled={actions.busy} onClick={() => setFilter('vista', value)}>{label}</Button>
+            <Button variant="ghost" aria-pressed={filters.vista === value} key={value} style={{ borderColor: filters.vista === value ? 'var(--color-gira-gold)' : 'var(--color-border)', background: filters.vista === value ? 'var(--dataops-info-bg)' : undefined, color: filters.vista === value ? 'var(--dataops-info-text)' : undefined }} disabled={actions.busy} onClick={() => setFilter('vista', value)}>{label}</Button>
           ))}
         </div>
         {filters.vista !== 'AVISOS' && (
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'end' }}>
-            <label style={{ flex: '1 1 240px', fontSize: 12 }}>Buscar en la selección<input className="dataops-input" aria-label="Buscar casos" value={input} onChange={e => setInput(e.target.value)} maxLength={200} disabled={actions.busy} placeholder="Nombre, módulo, archivo o motivo" /></label>
-            {filters.vista !== 'GRUPOS' && <label style={{ fontSize: 12 }}>Área<select aria-label="Área de revisión" className="dataops-select" value={filters.area} disabled={actions.busy} onChange={e => setFilter('area', e.target.value)}><option value="TODAS">Todas</option>{Object.entries(AREAS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
-            {filters.vista !== 'GRUPOS' && <label style={{ fontSize: 12 }}>Prioridad<select aria-label="Prioridad de revisión" className="dataops-select" value={filters.prioridad || 'TODAS'} disabled={actions.busy} onChange={e => setFilter('prioridad', e.target.value)}>{PRIORIDADES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
-            <Button variant="ghost" disabled={actions.busy} onClick={() => { setFilters(INITIAL); setInput(''); }}>Limpiar filtros</Button>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+            <fieldset disabled={actions.busy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0, flex: '1 1 320px' }}>
+              <BarraFiltros
+                nombre="Filtros de la bandeja"
+                etiquetaBusqueda="Buscar casos"
+                filtros={filters.vista === 'GRUPOS' ? [] : [
+                  { id: 'area', etiqueta: 'Área de revisión', opciones: Object.entries(AREAS).map(([valor, etiqueta]) => ({ valor, etiqueta })) },
+                  { id: 'prioridad', etiqueta: 'Prioridad de revisión', opciones: PRIORIDADES.filter(([v]) => v !== 'TODAS').map(([valor, etiqueta]) => ({ valor, etiqueta })) },
+                ]}
+                value={{ busqueda: input, filtros: {
+                  ...(filters.area && filters.area !== 'TODAS' ? { area: filters.area } : {}),
+                  ...(filters.prioridad && filters.prioridad !== 'TODAS' ? { prioridad: filters.prioridad } : {}),
+                } }}
+                onChange={(v) => {
+                  setInput(v.busqueda ?? '');
+                  const area = v.filtros?.area || 'TODAS';
+                  const prioridad = v.filtros?.prioridad || 'TODAS';
+                  if (filters.vista !== 'GRUPOS' && (area !== (filters.area || 'TODAS') || prioridad !== (filters.prioridad || 'TODAS'))) {
+                    setFilters(prev => ({ ...prev, area, prioridad, page: 1 }));
+                  }
+                }}
+              />
+            </fieldset>
             <Button variant="ghost" isLoading={isFetching} loadingText="Consultando…" disabled={actions.busy} onClick={refresh}>Actualizar</Button>
             <Button variant="ghost" isLoading={exporting} loadingText="Exportando…" disabled={!data || actions.busy || isFetching || filters.vista === 'GRUPOS'} onClick={exportCsv}>Exportar incidencias</Button>
             <BotonOcultarTodo />
@@ -305,7 +330,12 @@ function RevisionBandeja({ batchId }) {
       <div aria-busy={isFetching} className="floating-artifact" style={{ padding: 20 }}>
         {filters.vista === 'AVISOS' ? (
           <AvisosTab batchId={batchId} docId={filters.docId} readOnly={readOnly} />
-        ) : error ? <p role="alert">No se pudo consultar la bandeja. Pulsa Actualizar para reintentarlo.</p>
+        ) : error ? (
+          <div role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+            <p style={{ margin: 0 }}>No se pudo consultar la revisión de este lote: {mensajeError(error)}</p>
+            <Button variant="ghost" isLoading={isFetching} loadingText="Consultando…" onClick={refresh}>Reintentar</Button>
+          </div>
+        )
           : isFetching && !data ? <p role="status">Consultando casos…</p>
           : filters.vista === 'GRUPOS' ? (
             <GruposBandeja
@@ -317,7 +347,13 @@ function RevisionBandeja({ batchId }) {
               onVerIndividual={clave => { setInput(''); setFilters(prev => ({ ...prev, vista: 'PENDIENTES', grupo: clave, page: 1, search: '', area: 'TODAS', patron: 'TODOS', motivo: 'TODOS' })); }}
               onResolver={(group, extra = {}) => actions.schedule(`Resolver grupo de ${group.n} casos`, () => dataopsApi.aprobarGrupo({ clave: group.clave, accion: group.accion_grupo, docIds: data.doc_ids, ...extra }))}
             />
-          ) : !items.length ? <p role="status">No hay casos para esta selección.</p>
+          ) : !items.length ? (
+            <EstadoVacio
+              titulo="No hay casos para esta selección"
+              motivo={filters.vista === 'RESUELTOS' ? 'Todavía no se resolvió ningún caso de este lote con estos filtros.' : 'Ningún caso pendiente coincide con la vista, el área, la prioridad o la búsqueda elegidas.'}
+              accion="Cambia o restablece los filtros, o abre otra vista de la bandeja."
+            />
+          )
           : showMasterDetail && (
             <>
               {!readOnly && filters.vista === 'PENDIENTES' && (() => {
@@ -367,7 +403,7 @@ function RevisionBandeja({ batchId }) {
                   </div>
                 );
               })()}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16, alignItems: 'start' }}>
+            <div ref={bandejaRef} onKeyDown={onKeyDownBandeja} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16, alignItems: 'start' }}>
               <div role="listbox" aria-label="Lista de casos" style={{ display: 'grid', gap: 8, maxHeight: 560, overflowY: 'auto' }}>
                 {items.map(it => {
                   const active = String(it.id) === String(selectedItem?.id);

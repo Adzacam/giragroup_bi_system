@@ -38,7 +38,7 @@ def dw(monkeypatch):
     parchear(monkeypatch, "_evaluar_documentos_lote", lambda *a, **k: None)
     s.add_all([
         DimOrigenDocumental(id_documento=1, nombre_archivo="ARCA_lote1387_860_filas.xlsx", tipo_fuente="ACTA"),
-        DimEstudiante(id_estudiante=1, nombre_completo="JAIME INES ROBERTO", ci="6103174", codigo_estudiante="E1"),
+        DimEstudiante(id_estudiante=1, nombre_completo="NOELIA CUETO FUENTES", ci="2732618", codigo_estudiante="E1"),
         DimModulo(id_modulo=1, nombre_modulo="POS-5379 · Módulo 1"),
         DimTiempo(id_tiempo=20241201, gestion=2024, fecha=date(2024, 12, 1)),
         FactRendimientoAcademico(id_hecho_aca=1, id_estudiante=1, id_modulo=1, id_documento=1, id_tiempo=20241201, nota_final=90,
@@ -160,15 +160,15 @@ def test_aprobar_entidad_de_acta_carga_las_notas_reales_y_no_inventa_75(dw):
     from models.staging_entidad import StagingEntidadNoResuelta
     from routers import dataops
 
-    linea = ("N°: 2 | POS - ACTAS: 5314 | CÉDULA DE IDENTIDAD: 8073472 | MES INICO: 11 | AÑO INCIO: 2024 | "
-             "APELLIDO MATERNO: CAYO | NOMBRES: EDGAR | MÓDULO 1: 83 | MÓDULO 2: 70")
+    linea = ("N°: 2 | POS - ACTAS: 5314 | CÉDULA DE IDENTIDAD: 2555409 | MES INICO: 11 | AÑO INCIO: 2024 | "
+             "APELLIDO MATERNO: CANO | NOMBRES: ELMER | MÓDULO 1: 83 | MÓDULO 2: 70")
     dw.add(StagingEntidadNoResuelta(id_staging=50, id_documento=1, tipo_entidad="ESTUDIANTE", texto_original=linea[:250],
-                                    ci_temporal="8073472", mejor_candidato="EDGAR CAYO", motivo="BAJA_CONFIANZA_IA",
+                                    ci_temporal="2555409", mejor_candidato="ELMER CANO", motivo="BAJA_CONFIANZA_IA",
                                     resuelto=False, payload_json={"raw_line": linea}))
     dw.commit()
     antes = {h.id_hecho_aca for h in dw.query(FactRendimientoAcademico).all()}
 
-    dataops.resolve_review_item("50", {"accion": "APROBAR", "estudiante_resuelto": "EDGAR CAYO"}, db=dw, current_user=None)
+    dataops.resolve_review_item("50", {"accion": "APROBAR", "estudiante_resuelto": "ELMER CANO"}, db=dw, current_user=None)
 
     nuevos = [h for h in dw.query(FactRendimientoAcademico).all() if h.id_hecho_aca not in antes]
     assert sorted(float(h.nota_final) for h in nuevos) == [70.0, 83.0]

@@ -16,3 +16,7 @@
 :root:not([data-theme="dark"]) .f14-fase {
   --color-slate-gray: color-mix(in srgb, var(--color-ink-black) 72%, var(--color-paper-white));
 }
+
+/* Controles de la tabla de resultados BETO: mínimo 28 px de alto y 12 px de texto (WCAG 2.5.8, F1-BETO-03). */
+.dataops-celda-controles button { min-height: 28px !important; font-size: 12px !important; }
+@media (max-width: 640px) { .dataops-celda-controles button { min-height: 44px !important; min-width: 44px; } }
